@@ -47,3 +47,18 @@ def write_new(path: Path, data: bytes, limit: int = 10_000) -> Path:
             raise
         return target
     raise FileExistsError(f"Every name like {path.name} is taken in {path.parent}.")
+
+
+def write_exclusive(path: Path, data: bytes) -> Path:
+    """Write data to path only when nothing is there yet; FileExistsError otherwise, and a failed write leaves no file behind."""
+    handle = open(path, "xb")
+    try:
+        with handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(path)
+        raise
+    return path

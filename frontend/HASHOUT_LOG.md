@@ -5441,3 +5441,10 @@ Proof that nothing else moved: 3,608 layouts with no complex script give byte-id
 - logged: v0.63.0 · 2026-11-26
 
 Two faults found under issue 17 are inside the shared dock module: after a slow start the panel takes focus from a field that is being typed in, and the terminal counts an emoji or a wide sign as one cell. FormPath carries the module byte for byte and never edits it, and this version's work was FormPath's alone, so both are still there. The fix belongs to the module's home; what to change is written up in the planning sidecar's change note. Until a new module version is copied in, `imeEscape` in the adapter stays: it is the guard 0.62.0 added from outside so that an Escape belonging to a composition does not end the guide.
+
+### src/io/api.ts, src/automation/agent-bridge.ts, src/dock-adapter.ts · a question about writing a file is never answered by the standing choice
+- refers-to: src/io/api.ts :: asksEachTime, consentOffers; src/automation/agent-bridge.ts :: AgentBridge.loop; src/dock-adapter.ts :: outsideAgents.arrive; tests/agent-consent.test.ts
+- kind: decision
+- logged: v0.63.0 · 2026-11-29
+
+The engine marks the question for an outside agent's file write with `each: true` (backend HASHOUT, the same date). While Outside agents is Allowed the loop answered every `__consent__` itself; it now hands a question with `each: true` to the dialog. `consentOffers` builds the dialog's buttons from the engine's `answers` and never offers Always allow on such a question, and the dialog's note says that writing files asks each time instead of "Each change is one undoable step.", which a written file is not. The shared dock module is unchanged: it already shows only the offered answers.
