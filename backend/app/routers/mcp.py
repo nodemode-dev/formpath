@@ -453,11 +453,39 @@ _FILE_ASKS = {"open_file": "open the file {}", "place_image": "place the file {}
 _WRITES = {"save_project", "export_file"}
 
 
-def _shown_path(raw) -> str:
+def _real(raw) -> str:
     if not isinstance(raw, str) or not raw.strip():
         return ""
-    text = "".join(ch for ch in os.path.expanduser(raw.strip()) if ch.isprintable())
+    text = os.path.expanduser(raw.strip())
+    try:
+        return os.path.realpath(text) if os.path.isabs(text) else text
+    except (OSError, ValueError):
+        return text
+
+
+def _shown_path(raw) -> str:
+    text = "".join(ch for ch in _real(raw) if ch.isprintable())
     return text if len(text) <= 300 else f"...{text[-297:]}"
+
+
+def _exists(raw) -> bool:
+    try:
+        return bool(_real(raw)) and os.path.lexists(_real(raw))
+    except (OSError, ValueError):
+        return False
+
+
+def _folder_what(tool: str, args: dict) -> str:
+    if tool == "actions" and args.get("action") == "batch":
+        out = _shown_path(args.get("out"))
+        if not out:
+            return ""
+        same = args.get("source", "folder") == "folder" and args.get("format", "same") == "same" and _real(args.get("folder")) == _real(args.get("out"))
+        return f"run an action in a batch and save the results into {out}" + (", replacing the files there" if same else "")
+    if tool == "variables" and args.get("action") == "export":
+        folder = _shown_path(args.get("folder"))
+        return f"write data set files into {folder}" if folder else ""
+    return ""
 
 
 def _what(tool: str, args: dict) -> str:
@@ -467,12 +495,8 @@ def _what(tool: str, args: dict) -> str:
     shown = _shown_path(args.get("path")) if tool in _FILE_ASKS else ""
     if shown:
         what = _FILE_ASKS[tool].format(shown)
-        try:
-            replaces = tool in _WRITES and Path(os.path.expanduser(str(args["path"]).strip())).exists()
-        except (OSError, ValueError):
-            replaces = False
-        return f"{what}, replacing the file already there" if replaces else what
-    return f"use {tool.replace('_', ' ')}"
+        return f"{what}, replacing the file already there" if tool in _WRITES and _exists(args.get("path")) else what
+    return _folder_what(tool, args) or f"use {tool.replace('_', ' ')}"
 
 
 def _consent_request() -> dict:

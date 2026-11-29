@@ -112,3 +112,38 @@ def test_a_window_write_without_a_new_name_replaces_the_file_whole(client, tmp_p
     assert r.status_code == 200 and r.json()["path"] == str(tmp_path / "logo.svg")
     assert (tmp_path / "logo.svg").read_bytes() == b"new"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["logo.svg"]
+
+
+def test_the_question_names_the_file_a_link_points_at(tmp_path):
+    real = tmp_path / "contract.pdf"
+    real.write_bytes(b"kept")
+    link = tmp_path / "notes.pdf"
+    link.symlink_to(real)
+    what = mcp()._what("export_file", {"path": str(link)})
+    assert what == f"export to {real}, replacing the file already there"
+
+
+def test_the_question_names_the_folder_a_parent_step_reaches(tmp_path):
+    (tmp_path / "work").mkdir()
+    (tmp_path / "brand.fpth").write_bytes(b"kept")
+    what = mcp()._what("save_project", {"path": f"{tmp_path}/work/../brand.fpth"})
+    assert what == f"save the project to {tmp_path / 'brand.fpth'}, replacing the file already there"
+
+
+def test_the_question_for_a_batch_names_the_output_folder(tmp_path):
+    what = mcp()._what("actions", {"action": "batch", "folder": str(tmp_path / "in"), "out": str(tmp_path / "out"), "format": "png"})
+    assert what == f"run an action in a batch and save the results into {tmp_path / 'out'}"
+
+
+def test_the_question_for_a_batch_into_its_own_folder_says_it_replaces_the_files(tmp_path):
+    what = mcp()._what("actions", {"action": "batch", "folder": str(tmp_path), "out": f"{tmp_path}/"})
+    assert what.endswith("replacing the files there") and str(tmp_path) in what
+
+
+def test_the_question_for_a_data_set_export_names_the_folder(tmp_path):
+    assert mcp()._what("variables", {"action": "export", "folder": str(tmp_path)}) == f"write data set files into {tmp_path}"
+
+
+@pytest.mark.parametrize("args", [{"action": "list"}, {"action": "batch"}, {"action": "batch", "out": ["/x"]}])
+def test_the_question_for_actions_without_a_folder_names_the_tool(args):
+    assert mcp()._what("actions", args) == "use actions"
