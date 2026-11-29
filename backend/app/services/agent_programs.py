@@ -49,7 +49,7 @@ def status(fresh: bool = False) -> dict:
 
 
 def codex_args() -> list[str]:
-    server = f'{{url="{terminal.engine_url()}/mcp",env_http_headers={{"{claude_code.INAPP_HEADER}"="{TOKEN_VAR}"}}}}'
+    server = f"{{url='{terminal.engine_url()}/mcp',env_http_headers={{'{claude_code.INAPP_HEADER}'='{TOKEN_VAR}'}}}}"
     return ["-c", f"mcp_servers.formpath_tab={server}"]
 
 

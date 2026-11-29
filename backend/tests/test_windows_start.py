@@ -8,30 +8,40 @@ SHIM = r"C:\Users\me\AppData\Roaming\npm\codex.cmd"
 SPACED = r"C:\Program Files\nodejs\claude.cmd"
 
 
-@pytest.mark.parametrize("word", ["a\nb", "a\rb", "tab\there", "bell\x07", "del\x7f", "100%", "%PATH%", "wow!", "x!y z"])
+CMD_CHARACTERS = ["&", "|", "<", ">", "^", "(", ")", "!", "%", '"']
+
+
+@pytest.mark.parametrize("word", ["a\nb", "a\rb", "tab\there", "bell\x07", "nul\x00", "esc\x1b", "del\x7f", "100%", "%PATH%", "wow!", "x!y z"])
 def test_a_word_cmd_would_change_anywhere_is_refused(word):
     assert not agent_shim.cmd_safe([SHIM, word])
 
 
-@pytest.mark.parametrize("word", ["a&b", "a|b", "a>b", "a<b", "a^b", "(a)"])
-def test_cmd_characters_in_a_word_subprocess_does_not_quote_are_refused(word):
-    assert not agent_shim.cmd_safe([SHIM, "--flag", word])
+@pytest.mark.parametrize("ch", CMD_CHARACTERS)
+@pytest.mark.parametrize("shape", ["a{}b", "a {} b", '"a {} b"', "{}"])
+def test_a_cmd_character_is_refused_with_or_without_spaces_or_quotes(ch, shape):
+    assert not agent_shim.cmd_safe([SHIM, "--flag", shape.format(ch)])
 
 
-@pytest.mark.parametrize("word", ["a & b", "keep (this) | that", "x\t>y"])
-def test_cmd_characters_inside_a_quoted_word_are_kept(word):
-    assert agent_shim.cmd_safe([SHIM, word]) == ("\t" not in word)
+@pytest.mark.parametrize("ch", CMD_CHARACTERS)
+def test_a_cmd_character_in_the_program_path_is_refused(ch):
+    assert not agent_shim.cmd_safe([rf"C:\tools\a{ch}b\codex.cmd", "--version"])
 
 
-def test_a_line_whose_quotes_cmd_takes_off_is_read_the_way_cmd_reads_it():
-    assert not agent_shim.cmd_safe([SPACED, "a & b"])
-    assert not agent_shim.cmd_safe([SPACED, "-c", "a b", "x&y z"])
-    assert agent_shim.cmd_safe([SPACED, "--version"])
-
-
-def test_plain_words_and_balanced_quotes_pass():
-    assert agent_shim.cmd_safe([SHIM, "-c", 'mcp_servers.formpath_tab={url="http://127.0.0.1:8230/mcp"}'])
+def test_plain_words_pass_with_or_without_spaces():
     assert agent_shim.cmd_safe([SHIM, "--version"])
+    assert agent_shim.cmd_safe([SPACED, "--version"])
+    assert agent_shim.cmd_safe([SPACED, "-c", "a b", "x=y z", r"C:\data\mcp.json"])
+
+
+def test_the_codex_server_entry_passes_through_cmd():
+    import tomllib
+
+    from app.services import agent_programs
+
+    flag, entry = agent_programs.codex_args()
+    assert flag == "-c" and agent_shim.cmd_safe([SHIM, flag, entry])
+    server = tomllib.loads(entry)["mcp_servers"]["formpath_tab"]
+    assert server["url"].endswith("/mcp") and server["env_http_headers"] == {claude_code.INAPP_HEADER: agent_programs.TOKEN_VAR}
 
 
 def test_refusal_applies_only_to_a_batch_file_on_windows():
@@ -89,3 +99,79 @@ def test_the_launcher_does_not_ask_a_changed_batch_path_for_its_version(monkeypa
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(launch, "lookup", lambda name="agent_lookup": agent_shim if name == "agent_shim" else finder)
     assert launch.main([]) == 1 and finder.checked == []
+
+
+NPM_SHIM = """@ECHO off
+GOTO start
+:find_dp0
+SET dp0=%~dp0
+EXIT /b
+:start
+SETLOCAL
+CALL :find_dp0
+
+IF EXIST "%dp0%\\node.exe" (
+  SET "_prog=%dp0%\\node.exe"
+) ELSE (
+  SET "_prog=node"
+  SET PATHEXT=%PATHEXT:;.JS;=;%
+)
+
+endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\tool\\bin\\tool.js" %*
+"""
+
+
+def _npm_folder(tmp_path, shim_text):
+    script = tmp_path / "node_modules" / "tool" / "bin" / "tool.js"
+    script.parent.mkdir(parents=True)
+    script.write_text("")
+    (tmp_path / "node.exe").write_bytes(b"")
+    shim = tmp_path / "tool.cmd"
+    shim.write_text(shim_text)
+    return shim, script
+
+
+def test_an_npm_shim_runs_its_node_script_directly_with_any_words(tmp_path):
+    from app.services import agent_lookup
+
+    shim, script = _npm_folder(tmp_path, NPM_SHIM)
+    words = agent_shim.unshim([str(shim), "--note", 'a & b "c" 100% (d)!'], search_path="", platform="win32")
+    assert words == [str(tmp_path / "node.exe"), str(script), "--note", 'a & b "c" 100% (d)!']
+    assert not agent_shim.through_cmd(words, "win32") and agent_shim.refusal(words, "win32") is None
+    assert agent_lookup.start_argv(words, {"COMSPEC": "cmd.exe"}, "win32") == words
+
+
+def test_an_npm_shim_that_wraps_an_exe_runs_the_exe_directly(tmp_path):
+    from app.services import agent_lookup
+
+    exe = tmp_path / "bin" / "tool.exe"
+    exe.parent.mkdir()
+    exe.write_bytes(b"")
+    shim = tmp_path / "tool.cmd"
+    shim.write_text('@ECHO off\n"%dp0%\\bin\\tool.exe"   %*\n')
+    words = agent_shim.unshim([str(shim), "a|b"], search_path="", platform="win32")
+    assert words == [str(exe), "a|b"]
+    assert agent_lookup.start_argv(words, {"COMSPEC": "cmd.exe"}, "win32") == words
+
+
+def test_a_batch_file_that_is_not_an_npm_shim_stays_behind_cmd_and_is_checked(tmp_path):
+    from app.services import agent_lookup
+
+    shim, _ = _npm_folder(tmp_path, "@ECHO off\nSET other=1\nnode tool.js %*\n")
+    words = agent_shim.unshim([str(shim), "a&b"], search_path="", platform="win32")
+    assert words == [str(shim), "a&b"]
+    assert agent_shim.through_cmd(words, "win32") and agent_shim.refusal(words, "win32")
+    assert agent_lookup.start_argv([str(shim), "--version"], {"COMSPEC": "cmd.exe"}, "win32") == ["cmd.exe", "/c", str(shim), "--version"]
+
+
+def test_the_launcher_hands_cmd_the_server_list_as_a_file(monkeypatch, tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("formpath_claude_launch_file_test", Path(__file__).resolve().parents[2] / "setup" / "claude_launch.py")
+    launch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(launch)
+    monkeypatch.setattr(launch.tempfile, "gettempdir", lambda: str(tmp_path))
+    path = launch.config_file(launch.config())
+    assert Path(path).parent == tmp_path and Path(path).read_text(encoding="utf-8") == launch.config()
+    assert agent_shim.cmd_safe([SHIM, "--mcp-config", path]) == agent_shim.plain(path)

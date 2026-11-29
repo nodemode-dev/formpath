@@ -193,7 +193,7 @@ def argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None
     if resume:
         cmd += ["--resume", resume]
     if prompt and agent_shim.through_cmd(cmd) and not agent_shim.plain(prompt):
-        raise ValueError(f"Claude Code at {path} starts through the Windows command interpreter, which would cut this message at a line break or change its quotes, %, ^, &, |, <, >, ! or brackets. Send it from the Chat tab, or install Claude Code with: {INSTALL_CMD}")
+        raise ValueError(f"Claude Code at {path} starts through the Windows command interpreter, which would change a message holding a line break, a quote or any of % ^ & | < > ! ( ). Send it from the Chat tab, which passes it through standard input, or install Claude Code with: {INSTALL_CMD}")
     if prompt:
         cmd += ["--", prompt]
     return _start(cmd)
