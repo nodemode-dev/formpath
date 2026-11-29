@@ -1,3 +1,4 @@
+import ipaddress
 from urllib.parse import urlsplit
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
@@ -21,6 +22,17 @@ def _origin_key(value: str) -> tuple[str, str, int | None] | None:
     if port is None:
         port = {"http": 80, "https": 443}.get(parts.scheme)
     return parts.scheme.lower(), parts.hostname.lower(), port
+
+
+def _remote_peer(client) -> bool:
+    if not client:
+        return False
+    try:
+        address = ipaddress.ip_address(str(client[0]).split("%", 1)[0])
+    except ValueError:
+        return False
+    mapped = getattr(address, "ipv4_mapped", None)
+    return not (mapped or address).is_loopback
 
 
 class LocalGuard:
@@ -48,7 +60,7 @@ class LocalGuard:
             await self.app(scope, receive, send)
             return
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
-        if self._permitted(headers):
+        if not _remote_peer(scope.get("client")) and self._permitted(headers):
             await self.app(scope, receive, send)
             return
         if scope["type"] == "websocket":
