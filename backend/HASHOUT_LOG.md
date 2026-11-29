@@ -1069,3 +1069,16 @@ Both launchers expanded `%*` or `%2` to `%9` inside a parenthesised block. `cmd`
 - logged: v0.63.0 · 2026-11-26
 
 Package copied every font the document uses and said nothing about licences. It now names the copied fonts whose `fsType` restricts embedding and asks the person to check that the licence also lets them pass the font on before they share the package. No font is ever dropped: a package without its fonts opens wrong on the next computer, and whether a licence allows passing the file on is the person's reading to make, not the app's.
+
+### app/services/agent_lookup.py, claude_code.py, agent_programs.py, setup/claude_launch.py, setup/agents.py · the finder is version 1.1.0, one Windows starter
+- refers-to: app/services/agent_lookup.py :: VERSION, plain_name, batch_file, shim_target, cmd_safe, CommandLineRefused, start_argv; app/services/claude_code.py :: via_cmd, _start, argv, _chat_argv, located; app/services/agent_programs.py :: _claude_signed_in, open_terminal; setup/claude_launch.py :: via_cmd, main; setup/agents.py :: LOOKUP_HASHES, _refused, install_claude; tests/test_windows_start.py
+- kind: decision
+- logged: v0.63.0 · 2026-11-29
+
+The file was replaced whole by FormVis's 1.1.0, SHA-256 `313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e`, and `LOOKUP_HASHES` now holds only that version. The finder itself now does what `agent_shim.py` did on top of it: it reads a program name the way Windows opens it (any letter case, trailing dots or spaces, a `::$DATA` stream name), follows npm, pnpm and bun `.cmd` shims to their node or bun script or their `.exe` and starts that with the words as an argv list, and for any other batch file refuses a word cmd.exe would change with `CommandLineRefused`, an `OSError`. It is stricter than the shim was in one way: a program path with a space may not hold `@` or be followed by a word that has a space or is empty.
+
+Removed: `app/services/agent_shim.py` (`npm_target`, `unshim`, `through_cmd`, `plain`, `cmd_safe`, `refusal`) and `claude_code._direct` and `_wrap`. The refusals before a version check in `claude_code.located`, `agent_programs._claude_signed_in`, `setup/claude_launch.py` and `setup/agents.py` are gone because `check` and `run` go through `start_argv`, which refuses before anything starts, and `check` turns the refusal into a broken finding with its sentence.
+
+Kept, formpath's own: `claude_code._start` turns the refusal into `ValueError`, so the tab routes answer as before; a first message cmd would change is refused with the advice to use the Chat tab; Chat passes its message on standard input when the program still starts through cmd (`via_cmd`); the launcher hands such a program its server list as a file; setup says why it does not add the MCP server.
+
+Tests changed, and why: `tests/test_windows_start.py` called `agent_shim`; it now holds the same cases against the finder, plus pnpm and bun shims, a shim whose runner changes between lines, the spaced-path rule, `plain_name`, and a check that never starts a changed batch path. Not run: Windows, a real npm, pnpm or bun install.

@@ -199,8 +199,7 @@ def dock_problems(folder: Path = DOCK_DIR) -> list[str]:
 
 LOOKUP = ROOT / "backend" / "app" / "services" / "agent_lookup.py"
 LOOKUP_HASHES = {
-    "1.0.0": "252ea9bb9419d4990f174f91914f09800497bc69e98f849f5643bbf4217cc3f3",
-    "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51",
+    "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e",
 }
 
 
@@ -288,18 +287,24 @@ def lookup(path: Path = LOOKUP):
     return module
 
 
+def _refused(finder, cmd: list, env: dict) -> str | None:
+    try:
+        finder.start_argv(cmd, env)
+    except finder.CommandLineRefused as exc:
+        return str(exc)
+    return None
+
+
 def install_claude(home: Path, dry: bool, said: list) -> None:
     said.append("Claude Code:")
-    finder, shim = lookup(), lookup(LOOKUP.with_name("agent_shim.py"))
-    found = finder.find("claude", override_vars=("FORMPATH_CLAUDE_BIN",), home=home)
-    refused = shim.refusal([found.path, "--version"]) if found.path else None
-    found = found if refused else finder.check(found)
-    claude = found.path if found.state == "runs" and not refused else None
-    refused = refused or (shim.refusal([claude, "mcp", "add", "--scope", "user", "formpath", "--", LAUNCH, "mcp"]) if claude else None)
+    finder = lookup()
+    found = finder.check(finder.find("claude", override_vars=("FORMPATH_CLAUDE_BIN",), home=home))
+    claude = found.path if found.state == "runs" else None
+    env = finder.child_env(claude, home=home) if claude else {}
+    refused = _refused(finder, [claude, "mcp", "add", "--scope", "user", "formpath", "--", LAUNCH, "mcp"], env) if claude else None
     if refused:
         said.append(f"  {refused}")
     elif claude:
-        env = finder.child_env(claude, home=home)
         have = finder.run([claude, "mcp", "get", "formpath"], env, 60)
         if have.returncode == 0 and LAUNCH in have.stdout:
             said.append("  MCP server formpath already set (user scope)")

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from app.core import config, seal
-from app.services import agent_lookup, agent_shim, terminal
+from app.services import agent_lookup, terminal
 
 INAPP_HEADER = "x-formpath-inapp"
 TOKENS: dict[str, Path] = {}
@@ -86,10 +86,6 @@ def otherwise(kind: str) -> str:
 
 def located(kind: str, fresh: bool = False) -> agent_lookup.Found:
     found = agent_lookup.find(kind, setting=setting(kind), override_vars=OVERRIDES.get(kind, ()), shell_timeout=SHELL_WAIT, fresh=fresh)
-    said = agent_shim.refusal([found.path, "--version"]) if found.path else None
-    if said:
-        found.state, found.error = "broken", said
-        return found
     return agent_lookup.check(found, child_env(found.path), CHECK_WAIT, fresh)
 
 
@@ -173,30 +169,37 @@ def workdir() -> Path:
     return folder
 
 
-def _direct(cmd: list[str]) -> list[str]:
-    return agent_shim.unshim(cmd, child_env(cmd[0]).get("PATH")) if os.name == "nt" else cmd
+def _start_env(path: str) -> dict | None:
+    return child_env(path) if os.name == "nt" else None
+
+
+def via_cmd(path: str) -> bool:
+    """Whether this program would start through the Windows command interpreter: a .cmd or .bat that is not an npm, pnpm
+    or bun shim the shared finder can start directly."""
+    if not agent_lookup.windows() or not agent_lookup.batch_file(path):
+        return False
+    direct = agent_lookup.shim_target(path, _start_env(path))
+    return not direct or agent_lookup.batch_file(direct[0])
 
 
 def _start(cmd: list[str]) -> list[str]:
-    said = agent_shim.refusal(cmd)
-    if said:
-        raise ValueError(said)
-    return agent_lookup.start_argv(cmd)
-
-
-def _wrap(cmd: list[str]) -> list[str]:
-    return _start(_direct(cmd))
+    try:
+        return agent_lookup.start_argv(cmd, _start_env(cmd[0]))
+    except agent_lookup.CommandLineRefused as exc:
+        raise ValueError(str(exc)) from None
 
 
 def argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None) -> list[str]:
-    cmd = _direct([path, "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab", "--append-system-prompt", NOTE])
+    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab", "--append-system-prompt", NOTE]
     if resume:
         cmd += ["--resume", resume]
-    if prompt and agent_shim.through_cmd(cmd) and not agent_shim.plain(prompt):
-        raise ValueError(f"Claude Code at {path} starts through the Windows command interpreter, which would change a message holding a line break, a quote or any of % ^ & | < > ! ( ). Send it from the Chat tab, which passes it through standard input, or install Claude Code with: {INSTALL_CMD}")
-    if prompt:
-        cmd += ["--", prompt]
-    return _start(cmd)
+    started = _start(cmd)
+    if not prompt:
+        return started
+    try:
+        return agent_lookup.start_argv(cmd + ["--", prompt], _start_env(path))
+    except agent_lookup.CommandLineRefused:
+        raise ValueError(f"Claude Code at {path} starts through the Windows command interpreter, which would change this message (a line break, a quote, any of % ^ & | < > ! ( ), or a space when the program's path has one). Send it from the Chat tab, which passes it through standard input, or install Claude Code with: {INSTALL_CMD}") from None
 
 
 def status() -> dict:
@@ -281,11 +284,11 @@ def chat_image(name: str) -> Path | None:
 
 
 def _chat_argv(path: str, mcp_file: str, text: str, session: str | None) -> tuple[list[str], str | None]:
-    cmd = _direct([path, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-                   "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab", "--append-system-prompt", CHAT_NOTE])
+    cmd = [path, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+           "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab", "--append-system-prompt", CHAT_NOTE]
     if session:
         cmd += ["--resume", session]
-    if agent_shim.through_cmd(cmd):
+    if via_cmd(path):
         return _start(cmd), text
     return _start(cmd + ["--", text]), None
 
