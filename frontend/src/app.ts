@@ -719,7 +719,7 @@ export function startApp(): void {
     if (caps && !useHandles()) {
       const lib = (await api.libraryFolder())?.folder ?? caps.libraryDir;
       const folder = `${lib.replace(/[\\/]$/, '')}/${p.name.replace(/[\\/:*?"<>|]+/g, '_')} Links`;
-      try { f = await links.readPath(await api.writeFile(folder, fname, blob)); } catch (err) { toast(message(err), 'error'); return false; }
+      try { f = await links.readPath(await api.writeFile(folder, fname, blob, true)); } catch (err) { toast(message(err), 'error'); return false; }
     } else if (canLinkHandles()) f = await saveLinkedFile(blob, fname);
     else { await deliver(blob, fname); toast('Saved a copy of the image. This browser cannot link files, so the image stays embedded.'); return false; }
     if (!f) return false;

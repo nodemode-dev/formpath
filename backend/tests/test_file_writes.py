@@ -87,3 +87,28 @@ def test_an_agent_export_that_fails_part_way_leaves_the_old_file(tmp_path, monke
     with pytest.raises(OSError):
         asyncio.run(mcp()._write(target, out))
     assert target.read_bytes() == b"old"
+
+
+WINDOW = {"origin": "http://localhost:5230"}
+
+
+def window_write(client, folder, name, data, **extra):
+    fields = {"folder": str(folder), "name": name, **extra}
+    return client.post("/api/files/write", headers=WINDOW, data=fields, files={"file": (name, data)})
+
+
+def test_the_window_can_ask_for_a_new_name_instead_of_replacing(client, tmp_path):
+    first = window_write(client, tmp_path, "Image.png", b"one", unique="true")
+    second = window_write(client, tmp_path, "Image.png", b"two", unique="true")
+    assert first.status_code == 200 and second.status_code == 200, second.text
+    assert first.json()["path"] == str(tmp_path / "Image.png")
+    assert second.json()["path"] == str(tmp_path / "Image 2.png")
+    assert (tmp_path / "Image.png").read_bytes() == b"one" and (tmp_path / "Image 2.png").read_bytes() == b"two"
+
+
+def test_a_window_write_without_a_new_name_replaces_the_file_whole(client, tmp_path):
+    (tmp_path / "logo.svg").write_bytes(b"old")
+    r = window_write(client, tmp_path, "logo.svg", b"new")
+    assert r.status_code == 200 and r.json()["path"] == str(tmp_path / "logo.svg")
+    assert (tmp_path / "logo.svg").read_bytes() == b"new"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["logo.svg"]
