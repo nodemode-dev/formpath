@@ -19,6 +19,7 @@ rm -rf build/pyinstaller dist-engine
 pyinstaller --noconfirm --clean --onefile "${windowed[@]}" --name formpath-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$root/frontend/dist${sep}frontend_dist" \
+  --add-data "$root/THIRD-PARTY-NOTICES.txt${sep}." \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --collect-data spellchecker --collect-submodules fontTools \
   "$root/backend/formpath_engine.py"
 mkdir -p "$FORMPATH_ROOT/src-tauri/binaries"

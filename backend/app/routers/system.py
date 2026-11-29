@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 from app.core import config, window_key
 
@@ -24,6 +25,21 @@ def window_ticket(request: Request) -> dict:
 @router.get("/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+NOTICES_CAP = 16 * 1024 * 1024
+
+
+@router.get("/notices", response_class=PlainTextResponse)
+def notices() -> PlainTextResponse:
+    try:
+        with open(config.notices_path(), encoding="utf-8") as handle:
+            text = handle.read(NOTICES_CAP + 1)
+    except OSError:
+        raise HTTPException(404, "The third-party notices are not in this build") from None
+    if len(text) > NOTICES_CAP:
+        raise HTTPException(500, "The third-party notices file is larger than expected")
+    return PlainTextResponse(text, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/version")

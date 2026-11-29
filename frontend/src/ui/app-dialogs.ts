@@ -7,6 +7,7 @@ import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHid
 import { LANGUAGES, language, setLanguage, t } from '../i18n';
 import { icon } from './icons';
 import { brandMark } from './brand';
+import { thirdPartyNotices } from './notices';
 import { ANCHOR_SIZES, CHECKER_COLORS, CHECKER_SIZES, SNAP_ANGLE_SETS, loadPrefs, RECOVERY_CHOICES, savePrefs, UNIT_CHOICES, type CheckerColors, type CheckerSize, type Prefs } from './prefs';
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES } from './themes';
 import { toast } from './toast';
@@ -540,7 +541,8 @@ export class AboutDialog extends Dialog {
     this.body.appendChild(el(`<div class="cv-welcome-title">${brandMark(28)}formpath ${VERSION}</div>`));
     this.body.appendChild(el('<p class="cv-note">Vector illustration for the web and the desktop, in the NodeMode design system, driven by people and agents alike.</p>'));
     this.body.appendChild(this.engineLine);
-    this.body.appendChild(el('<p class="cv-note">Apache License 2.0. Copyright 2026 nodemode-ai. Third-party notices are in NOTICE.md.</p>'));
+    this.body.appendChild(el('<p class="cv-note">Apache License 2.0. Copyright 2026 nodemode-ai. The components and their licences are listed in NOTICE.md; their full licence texts are below and in THIRD-PARTY-NOTICES.txt.</p>'));
+    this.body.appendChild(thirdPartyNotices());
     this.button('Close', 'primary', () => this.close());
   }
   show(caps: Capabilities | null): void {

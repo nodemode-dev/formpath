@@ -5441,3 +5441,10 @@ Proof that nothing else moved: 3,608 layouts with no complex script give byte-id
 - logged: v0.63.0 · 2026-11-26
 
 Two faults found under issue 17 are inside the shared dock module: after a slow start the panel takes focus from a field that is being typed in, and the terminal counts an emoji or a wide sign as one cell. FormPath carries the module byte for byte and never edits it, and this version's work was FormPath's alone, so both are still there. The fix belongs to the module's home; what to change is written up in the planning sidecar's change note. Until a new module version is copied in, `imeEscape` in the adapter stays: it is the guard 0.62.0 added from outside so that an Escape belonging to a composition does not end the guide.
+
+### src/ui/notices.ts, src/ui/app-dialogs.ts, src/io/api.ts · About formpath shows the third-party notices
+- refers-to: src/ui/notices.ts :: thirdPartyNotices; src/ui/app-dialogs.ts :: AboutDialog; src/io/api.ts :: api.notices; src/styles/dialogs.css :: .cv-notices, .cv-notices-text
+- kind: decision
+- logged: v0.63.0 · 2026-11-29
+
+About formpath has a closed "Third-party notices" section under the licence line. Opening it asks the engine for `GET /api/notices` once and shows the text in a scrolling block; a failed request says so, names THIRD-PARTY-NOTICES.txt beside the app, and is asked again the next time the section opens. The text is about 1.2 MB, so it is fetched only when the section is opened, never with the dialog. The three new sentences have no translations yet. Not seen in a built window; `tsc --noEmit` passes.

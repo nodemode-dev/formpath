@@ -36,6 +36,7 @@ def selfcheck() -> int:
     info["formpath"] = __version__
     info["mcp_tools"] = len(TOOLS)
     info["dist_bundled"] = os.path.isdir(os.path.join(resource_dir(), "frontend_dist"))
+    info["notices_bundled"] = os.path.isfile(os.path.join(resource_dir(), "THIRD-PARTY-NOTICES.txt"))
     print(json.dumps(info))
     return 0
 

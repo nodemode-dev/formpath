@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 
 from app import __version__
@@ -16,6 +17,7 @@ MAX_ASSET_BYTES = 512 * 1024 * 1024
 SESSION_TTL_SECONDS = 24 * 60 * 60
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
+NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
 
 
 def _load_env_file() -> None:
@@ -75,6 +77,13 @@ def dist_dir() -> Path | None:
     raw = os.environ.get("FORMPATH_DIST")
     candidate = Path(raw) if raw else REPO_DIR / "frontend" / "dist"
     return candidate if (candidate / "index.html").is_file() else None
+
+
+def notices_path() -> Path:
+    """THIRD-PARTY-NOTICES.txt: frozen into the engine beside the window files, or at the root of a checkout."""
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", "")) / NOTICES_NAME
+    return REPO_DIR / NOTICES_NAME
 
 
 def is_desktop() -> bool:
