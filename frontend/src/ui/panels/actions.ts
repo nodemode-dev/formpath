@@ -4,6 +4,7 @@ import { reflow } from '../../engine/flow';
 import { applyDataSetDoc, fileStem } from '../../engine/variables';
 import { api, engineStatus } from '../../io/api';
 import { projectBlob, renderAs, resolveImages } from '../../io/data-merge';
+import { claimFileName } from '../../io/file-names';
 import { zipFiles } from '../../io/zip';
 import type { Command, Commands } from '../commands';
 import { anyDialogOpen, confirmAction, promptName } from '../dialogs';
@@ -448,7 +449,8 @@ export class ActionsPanel {
     if (o.dest === 'folder' && !o.out?.trim()) throw new Error('Give the destination folder as an absolute path, or choose a zip download.');
     const e = this.engine, home = e.current?.id ?? null, log: string[] = [`formpath batch: ${f.set.name} › ${f.action.name}`, `started ${new Date().toISOString()}`], out: Array<{ name: string; blob: Blob }> = [], files: string[] = [];
     let done = 0, failed = 0;
-    const emit = async (name: string, blob: Blob): Promise<void> => { if (o.dest === 'folder') files.push(await api.writeFile(String(o.out).trim(), name, blob)); else { out.push({ name, blob }); files.push(name); } };
+    const claimed = new Set<string>(['formpath-batch-log.txt']);
+    const emit = async (wanted: string, blob: Blob): Promise<void> => { const name = claimFileName(wanted, claimed); if (o.dest === 'folder') files.push(await api.writeFile(String(o.out).trim(), name, blob)); else { out.push({ name, blob }); files.push(name); } };
     const render = async (fmt: string, stem: string): Promise<void> => {
       const p = e.current;
       if (!p) throw new Error('nothing is open');
