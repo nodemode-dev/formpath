@@ -290,10 +290,12 @@ def lookup(path: Path = LOOKUP):
 
 def install_claude(home: Path, dry: bool, said: list) -> None:
     said.append("Claude Code:")
-    finder = lookup()
-    found = finder.check(finder.find("claude", override_vars=("FORMPATH_CLAUDE_BIN",), home=home))
-    claude = found.path if found.state == "runs" else None
-    refused = lookup(LOOKUP.with_name("agent_shim.py")).refusal([claude, "mcp", "add", "--scope", "user", "formpath", "--", LAUNCH, "mcp"]) if claude else None
+    finder, shim = lookup(), lookup(LOOKUP.with_name("agent_shim.py"))
+    found = finder.find("claude", override_vars=("FORMPATH_CLAUDE_BIN",), home=home)
+    refused = shim.refusal([found.path, "--version"]) if found.path else None
+    found = found if refused else finder.check(found)
+    claude = found.path if found.state == "runs" and not refused else None
+    refused = refused or (shim.refusal([claude, "mcp", "add", "--scope", "user", "formpath", "--", LAUNCH, "mcp"]) if claude else None)
     if refused:
         said.append(f"  {refused}")
     elif claude:

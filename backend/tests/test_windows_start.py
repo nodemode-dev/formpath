@@ -57,3 +57,35 @@ def test_a_chat_message_through_cmd_goes_on_stdin(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     cmd, feed = claude_code._chat_argv(SHIM, r"C:\data\mcp.json", "line one\nline & two %x%", None)
     assert feed == "line one\nline & two %x%" and "line one\nline & two %x%" not in cmd
+
+
+@pytest.mark.parametrize("name", [r"C:\npm\codex.CMD", r"C:\npm\codex.cmd.", r"C:\npm\codex.bat ", r"C:\npm\codex.Bat. ."])
+def test_a_batch_file_name_in_any_case_or_with_trailing_dots_is_checked(name):
+    assert agent_shim.refusal([name, "a&b"], "win32")
+
+
+class _Finder:
+    def __init__(self, found):
+        self.found, self.checked = found, []
+
+    def find(self, *_, **__):
+        return self.found
+
+    def check(self, found):
+        self.checked.append(found.path)
+        return found
+
+
+def test_the_launcher_does_not_ask_a_changed_batch_path_for_its_version(monkeypatch):
+    import importlib.util
+    from pathlib import Path
+
+    from app.services import agent_lookup
+
+    spec = importlib.util.spec_from_file_location("formpath_claude_launch_test", Path(__file__).resolve().parents[2] / "setup" / "claude_launch.py")
+    launch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(launch)
+    finder = _Finder(agent_lookup.Found(program="claude", title="Claude Code", path=r"C:\tools\a&b\claude.cmd"))
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(launch, "lookup", lambda name="agent_lookup": agent_shim if name == "agent_shim" else finder)
+    assert launch.main([]) == 1 and finder.checked == []

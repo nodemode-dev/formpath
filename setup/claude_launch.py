@@ -22,8 +22,13 @@ def lookup(name: str = "agent_lookup"):
 
 
 def main(argv: list[str]) -> int:
-    finder = lookup()
-    found = finder.check(finder.find("claude", override_vars=("FORMPATH_CLAUDE_BIN",)))
+    finder, shim = lookup(), lookup("agent_shim")
+    found = finder.find("claude", override_vars=("FORMPATH_CLAUDE_BIN",))
+    said = shim.refusal([found.path, "--version"]) if found.path else None
+    if said:
+        print("[formpath] " + said, file=sys.stderr)
+        return 1
+    found = finder.check(found)
     if found.state != "runs":
         print("[formpath] " + finder.sentence(found, finder.install("claude")), file=sys.stderr)
         return 1
@@ -31,7 +36,6 @@ def main(argv: list[str]) -> int:
         print(config())
         return 0
     env = finder.child_env(found.path, keep=frozenset(k for k in os.environ if k.startswith("CLAUDE")))
-    shim = lookup("agent_shim")
     cmd = shim.unshim([found.path, "--mcp-config", config(), "--allowedTools", "mcp__formpath", *argv], env.get("PATH"))
     said = shim.refusal(cmd)
     if said:

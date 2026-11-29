@@ -20,7 +20,7 @@ def windows(platform: str | None = None) -> bool:
 
 
 def through_cmd(cmd: list, platform: str | None = None) -> bool:
-    return bool(cmd) and windows(platform) and str(cmd[0]).lower().endswith(BATCH)
+    return bool(cmd) and windows(platform) and str(cmd[0]).rstrip(" .").lower().endswith(BATCH)
 
 
 def plain(text: str) -> bool:
