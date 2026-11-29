@@ -757,8 +757,9 @@ ask it questions.
   window. Turn it on in Preferences > Plugins (Allow agents); the first call asks your permission. Connect with
   `./formpath mcp` (a stdio bridge) or the HTTP endpoint the engine prints at boot.
 - An outside agent that wants to write a file on your computer asks you every time, even after you chose Always
-  allow: saving a project, exporting, running an action in a batch and exporting data sets. The question names the
-  file or folder and offers only Deny and Allow once. Saving and exporting never replace a file that is already
+  allow: saving a project, exporting, running an action in a batch, exporting data sets, unembedding an image, and
+  running the Save, Download Project or Unembed menu commands. The question names the file, folder or command and
+  offers only Deny and Allow once. Saving and exporting never replace a file that is already
   there unless the agent says it wants to replace it, and then the question says the file will be replaced. The
   Claude Code tab in formpath's own terminal is not asked.
 - Only the formpath window hands agent requests to your document. When it opens it gets a private session from the

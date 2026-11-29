@@ -187,3 +187,50 @@ def test_the_app_own_claude_code_tab_is_not_asked(window, tmp_path):
         return await m._run("save_project", {"path": str(tmp_path / "a.fpth")})
     assert not asyncio.run(go()).get("isError")
     assert questions(w) == []
+
+
+COMMAND_WRITES = [
+    ("run_command", {"id": "save"}),
+    ("run_command", {"command": "download-project"}),
+    ("run_command", {"id": "link-unembed", "command": "zoom-in"}),
+    ("run_commands", {"steps": [{"id": "select-all"}, {"id": "save"}]}),
+    ("run_commands", {"steps": [{"id": ["save"]}]}),
+    ("links", {"action": "unembed", "id": "img1"}),
+]
+
+
+@pytest.mark.parametrize("name,args", COMMAND_WRITES)
+def test_commands_that_write_a_file_ask_each_time_even_when_agents_are_allowed(window, name, args):
+    w = window({"allowed": True}, True)
+    run_as_agent(name, args)
+    asked = questions(w)
+    assert len(asked) == 1 and asked[0]["each"] is True and asked[0]["answers"] == ["deny", "once"]
+    assert "file" in asked[0]["what"]
+
+
+@pytest.mark.parametrize("name,args", [("run_command", {"id": "zoom-in"}), ("run_commands", {"steps": [{"id": "select-all"}]}), ("links", {"action": "list"})])
+def test_commands_that_write_nothing_run_on_the_standing_yes(window, name, args):
+    w = window({"allowed": False}, True)
+    run_as_agent(name, args)
+    assert questions(w) == []
+
+
+def test_the_question_names_the_command_the_window_runs():
+    what = mcp()._what("run_command", {"id": "link-unembed", "command": "zoom-in"})
+    assert "link-unembed" in what and "zoom-in" not in what
+    assert mcp()._what("run_command", {"id": "group", "command": "zoom-in"}) == "run the command group"
+
+
+def test_the_local_command_route_asks_each_time_for_a_writing_command(window, monkeypatch):
+    commands = importlib.import_module("app.routers.commands")
+    monkeypatch.setattr(commands, "require_local", lambda request: None)
+    w = window({"allowed": True}, True)
+
+    class Request:
+        headers = {}
+
+        async def json(self):
+            return {}
+    asyncio.run(commands.run("save", Request()))
+    asked = questions(w)
+    assert len(asked) == 1 and asked[0]["each"] is True and "save" in asked[0]["what"]

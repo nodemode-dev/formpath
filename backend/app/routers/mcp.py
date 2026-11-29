@@ -39,7 +39,7 @@ STRATEGY = """How to make vector art in formpath with these tools.
 6. Type: add_text for point, area or on-path type, set_text to change its words and style, create_outlines to turn it into paths.
 7. Arrange: group, arrange (stacking order), align (to the selection, the artboard or a key object), transform (move, rotate, scale, reflect, shear, with copy and each), add_layer, move_to_layer and layer_action (duplicate, merge, flatten, release to layers, reverse order, collect).
 8. Live looks: apply_effect adds an editable effect (warp.arc, distort.roughen, stylize.drop_shadow, the Effect Gallery's gallery.watercolor and the rest; call it with list true for the catalogue); three_d extrudes, revolves, inflates or turns art in 3D with materials and lighting; make_blend, envelope, repeat, symbol and apply_brush make live objects; expand bakes any of them into plain paths.
-9. Deliver: save_project writes a .fpth that keeps everything editable; export_file writes SVG, PDF, EPS, DXF, DWG, PNG, GIF, BMP, PSD, TIFF, JPEG or WebP of an artboard, the whole document or the selection. Paths are absolute and the folder must exist. A path that already exists is refused unless you pass replace true, so pick a new name unless the person asked to replace that file. Every save, export, batch and data set export asks the person in the formpath window, even after they allowed outside agents.
+9. Deliver: save_project writes a .fpth that keeps everything editable; export_file writes SVG, PDF, EPS, DXF, DWG, PNG, GIF, BMP, PSD, TIFF, JPEG or WebP of an artboard, the whole document or the selection. Paths are absolute and the folder must exist. A path that already exists is refused unless you pass replace true, so pick a new name unless the person asked to replace that file. Every save, export, batch, data set export and unembed, and the save, download-project and link-unembed commands, ask the person in the formpath window, even after they allowed outside agents.
 10. Mistakes: undo steps back one change at a time. If a tool fails, its message says what to do next: follow it and retry.
 """
 PROMPTS = [{"name": "draw_strategy", "title": "How to draw in formpath", "description": "The decision tree for formpath's tools: looking, planning in points, shapes and curves, paint, Pathfinder, type, arranging, live effects and delivery.", "arguments": []}]
@@ -453,11 +453,30 @@ def _who(request: Request, meta: dict) -> str:
 _FILE_ASKS = {"open_file": "open the file {}", "place_image": "place the file {}", "save_project": "save the project to {}", "export_file": "export to {}"}
 _WRITES = {"save_project", "export_file"}
 EACH_TIME_ANSWERS = ["deny", "once"]
+# Menu commands that write a file without showing the person a dialog first: Save into the library, Download Project and Unembed.
+_WRITING_COMMANDS = {"save", "download-project", "link-unembed"}
+
+
+def _command_id(args: dict) -> str:
+    """The command run_command runs: id when it is a non-empty string, else command, as the window picks it."""
+    given, named = args.get("id"), args.get("command")
+    return given if isinstance(given, str) and given else named if isinstance(named, str) else ""
+
+
+def _writing_commands(tool: str, args: dict) -> list[str]:
+    if tool == "run_command":
+        cid = _command_id(args)
+        return [cid] if cid in _WRITING_COMMANDS else []
+    if tool == "run_commands" and isinstance(args.get("steps"), list):
+        ids = [s.get("id") for s in args["steps"] if isinstance(s, dict)]
+        return [i if isinstance(i, str) else "a command given in another form" for i in ids if not isinstance(i, str) or i in _WRITING_COMMANDS]
+    return []
 
 
 def _writes_files(tool: str, args: dict) -> bool:
     """Calls that write files on this computer: the person answers each one, and a standing yes does not cover them."""
-    return tool in _WRITES or (tool == "actions" and args.get("action") == "batch") or (tool == "variables" and args.get("action") == "export")
+    return (tool in _WRITES or (tool == "actions" and args.get("action") == "batch") or (tool == "variables" and args.get("action") == "export")
+            or (tool == "links" and args.get("action") == "unembed") or bool(_writing_commands(tool, args)))
 
 
 def _real(raw) -> str:
@@ -496,8 +515,13 @@ def _folder_what(tool: str, args: dict) -> str:
 
 
 def _what(tool: str, args: dict) -> str:
-    command = args.get("command") or args.get("id")
-    if tool == "run_command" and isinstance(command, str) and _client_name(command):
+    writing = _writing_commands(tool, args)
+    if writing:
+        return f"run {', '.join(dict.fromkeys(_client_name(w) for w in writing))}, which writes a file on this computer"
+    if tool == "links" and args.get("action") == "unembed":
+        return "write an embedded image to a file and link the image to it"
+    command = _command_id(args)
+    if tool == "run_command" and _client_name(command):
         return f"run the command {_client_name(command)}"
     shown = _shown_path(args.get("path")) if tool in _FILE_ASKS else ""
     if shown:
@@ -758,7 +782,7 @@ async def _call(name: str, args: dict) -> dict:
                     break
         if not _live():
             return _fail("formpath is not open. Start it with ./formpath boot (or open the formpath app), then retry.")
-    each = _caller.get().get("writes") is True
+    each = _caller.get().get("writes") is True or _writes_files(name, args)
     if (each or not _allowed) and not _inapp.get():
         if time.monotonic() < _declined_until:
             return _fail("The person chose not to allow outside agents in formpath just now. Ask them to set Outside agents to Allowed (Preferences > Plugins), then retry.")
