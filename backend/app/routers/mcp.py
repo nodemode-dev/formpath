@@ -13,7 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request, Response
 
 from app import __version__
-from app.core import config
+from app.core import config, files
 from app.services import claude_code
 
 _inapp: contextvars.ContextVar[bool] = contextvars.ContextVar("formpath_inapp", default=False)
@@ -449,10 +449,29 @@ def _who(request: Request, meta: dict) -> str:
             or _client_name(info.get("name") if isinstance(info, dict) else None))
 
 
+_FILE_ASKS = {"open_file": "open the file {}", "place_image": "place the file {}", "save_project": "save the project to {}", "export_file": "export to {}"}
+_WRITES = {"save_project", "export_file"}
+
+
+def _shown_path(raw) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        return ""
+    text = "".join(ch for ch in os.path.expanduser(raw.strip()) if ch.isprintable())
+    return text if len(text) <= 300 else f"...{text[-297:]}"
+
+
 def _what(tool: str, args: dict) -> str:
     command = args.get("command") or args.get("id")
     if tool == "run_command" and isinstance(command, str) and _client_name(command):
         return f"run the command {_client_name(command)}"
+    shown = _shown_path(args.get("path")) if tool in _FILE_ASKS else ""
+    if shown:
+        what = _FILE_ASKS[tool].format(shown)
+        try:
+            replaces = tool in _WRITES and Path(os.path.expanduser(str(args["path"]).strip())).exists()
+        except (OSError, ValueError):
+            replaces = False
+        return f"{what}, replacing the file already there" if replaces else what
     return f"use {tool.replace('_', ' ')}"
 
 
@@ -591,7 +610,7 @@ async def _write(path: Path, out: dict) -> dict:
     if not data:
         return out if out.get("isError") else _fail("formpath gave nothing to write.")
     blob = base64.b64decode(data)
-    await asyncio.to_thread(path.write_bytes, blob)
+    await asyncio.to_thread(files.write_atomic, path, blob)
     notes = [str(n) for n in (out.get("structuredContent") or {}).get("notes") or [] if str(n).strip()]
     said = "".join(f" {n}" for n in notes)
     return {"content": [{"type": "text", "text": f"Wrote {path} ({len(blob):,} bytes).{said}"}], "structuredContent": {"path": str(path), "bytes": len(blob), **({"notes": notes} if notes else {})}}

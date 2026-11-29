@@ -1,0 +1,89 @@
+import asyncio
+import base64
+import importlib
+import os
+
+import pytest
+
+from app.core import files
+
+
+def mcp():
+    return importlib.import_module("app.routers.mcp")
+
+
+def test_the_question_for_saving_names_the_file(tmp_path):
+    target = tmp_path / "poster.fpth"
+    assert mcp()._what("save_project", {"path": str(target)}) == f"save the project to {target}"
+
+
+def test_the_question_for_exporting_says_it_replaces_a_file_already_there(tmp_path):
+    target = tmp_path / "contract.pdf"
+    target.write_bytes(b"kept")
+    what = mcp()._what("export_file", {"path": str(target)})
+    assert str(target) in what and what.endswith("replacing the file already there")
+
+
+@pytest.mark.parametrize("tool", ["open_file", "place_image"])
+def test_the_question_for_reading_names_the_file(tmp_path, tool):
+    target = tmp_path / "art.svg"
+    assert str(target) in mcp()._what(tool, {"path": str(target)})
+
+
+def test_the_question_drops_unprintable_characters_and_keeps_long_paths_short(tmp_path):
+    what = mcp()._what("export_file", {"path": f"{tmp_path}/a\nb{'x' * 600}.svg"})
+    assert "\n" not in what and len(what) < 400 and what.endswith(".svg")
+
+
+def test_the_question_without_a_path_names_the_tool():
+    assert mcp()._what("export_file", {}) == "use export file"
+
+
+def test_a_written_file_replaces_the_old_one_whole(tmp_path):
+    target = tmp_path / "brand.fpth"
+    target.write_bytes(b"old")
+    os.chmod(target, 0o640)
+    files.write_atomic(target, b"new")
+    assert target.read_bytes() == b"new"
+    assert os.stat(target).st_mode & 0o777 == 0o640
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["brand.fpth"]
+
+
+def test_a_write_that_fails_part_way_leaves_the_old_file(tmp_path, monkeypatch):
+    target = tmp_path / "brand.fpth"
+    target.write_bytes(b"old")
+
+    def broken(*_):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(files.os, "replace", broken)
+    with pytest.raises(OSError):
+        files.write_atomic(target, b"new")
+    assert target.read_bytes() == b"old"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["brand.fpth"]
+
+
+def test_writing_through_a_link_changes_the_linked_file(tmp_path):
+    real = tmp_path / "real.svg"
+    real.write_bytes(b"old")
+    link = tmp_path / "link.svg"
+    link.symlink_to(real)
+    files.write_atomic(link, b"new")
+    assert link.is_symlink() and real.read_bytes() == b"new"
+
+
+def test_a_new_file_takes_the_next_free_name(tmp_path):
+    first = files.write_new(tmp_path / "Image.png", b"one")
+    second = files.write_new(tmp_path / "Image.png", b"two")
+    assert first.name == "Image.png" and second.name == "Image 2.png"
+    assert first.read_bytes() == b"one" and second.read_bytes() == b"two"
+
+
+def test_an_agent_export_that_fails_part_way_leaves_the_old_file(tmp_path, monkeypatch):
+    target = tmp_path / "contract.pdf"
+    target.write_bytes(b"old")
+    monkeypatch.setattr(files.os, "replace", lambda *_: (_ for _ in ()).throw(OSError(28, "No space left on device")))
+    out = {"structuredContent": {"data": base64.b64encode(b"new").decode()}}
+    with pytest.raises(OSError):
+        asyncio.run(mcp()._write(target, out))
+    assert target.read_bytes() == b"old"
