@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, File, Form, Request, Response, UploadFile
 
-from app.core import config
+from app.core import config, files
 from app.routers.mcp import _app_origin
 
 router = APIRouter(tags=["batch"])
@@ -148,7 +148,7 @@ async def files_read(request: Request) -> Response:
 
 
 @router.post("/api/files/write")
-async def files_write(request: Request, folder: str = Form(...), name: str = Form(...), file: UploadFile = File(...)) -> Response:
+async def files_write(request: Request, folder: str = Form(...), name: str = Form(...), file: UploadFile = File(...), unique: bool = Form(False)) -> Response:
     if not _app_origin(request):
         return _refuse(403, "Only the formpath window can write files.")
     clean = SAFE.sub("_", Path(name).name).strip(" .") or "output"
@@ -165,7 +165,7 @@ async def files_write(request: Request, folder: str = Form(...), name: str = For
         return _refuse(413, "The file is larger than 512 MiB.")
     target = target_dir / clean
     try:
-        target.write_bytes(data)
+        target = files.write_new(target, data) if unique else files.write_atomic(target, data)
     except OSError as exc:
         return _refuse(422, f"Could not write {clean}: {exc.strerror or exc}.")
     return _json({"path": str(target), "bytes": len(data)})

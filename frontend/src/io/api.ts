@@ -91,7 +91,7 @@ export const api = {
     return { blob: await r.blob(), name: h('X-Formpath-Name') || path.split(/[\\/]/).pop() || path, path: h('X-Formpath-Path') || path, size: Number(r.headers.get('X-Formpath-Size') ?? 0), mtime: Number(r.headers.get('X-Formpath-Mtime') ?? 0) };
   },
   async statFiles(paths: string[]): Promise<Array<{ path: string; exists: boolean; size: number; mtime: number }>> { return (await json<{ files: Array<{ path: string; exists: boolean; size: number; mtime: number }> }>(await request('/files/stat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paths }) }))).files; },
-  async writeFile(folder: string, name: string, blob: Blob): Promise<string> { return (await json<{ path: string }>(await request('/files/write', { method: 'POST', body: form({ folder, name }, [{ name, blob }], 'file') }))).path; },
+  async writeFile(folder: string, name: string, blob: Blob, unique = false): Promise<string> { return (await json<{ path: string }>(await request('/files/write', { method: 'POST', body: form({ folder, name, ...(unique ? { unique: 'true' } : {}) }, [{ name, blob }], 'file') }))).path; },
 
   async colorProfiles(): Promise<ColorProfileInfo[]> { return (await json<{ profiles: ColorProfileInfo[] }>(await request('/color/profiles'))).profiles; },
   async colorUpload(file: File): Promise<ColorProfileInfo> { const f = new FormData(); f.append('file', file, file.name); return json(await request('/color/profiles', { method: 'POST', body: f })); },

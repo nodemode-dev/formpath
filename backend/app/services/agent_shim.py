@@ -9,7 +9,7 @@ from pathlib import Path
 LIMIT = 16384
 BATCH = (".cmd", ".bat")
 ALLOWED_SETS = {"dp0", "_prog", "pathext"}
-UNSAFE = re.compile(r'[\x00-\x1f"%^&|<>!()]')
+UNSAFE = re.compile(r'[\x00-\x1f\x7f"%^&|<>!()]')
 
 
 def windows(platform: str | None = None) -> bool:
@@ -17,11 +17,26 @@ def windows(platform: str | None = None) -> bool:
 
 
 def through_cmd(cmd: list, platform: str | None = None) -> bool:
-    return bool(cmd) and windows(platform) and str(cmd[0]).lower().endswith(BATCH)
+    return bool(cmd) and windows(platform) and str(cmd[0]).rstrip(" .").lower().endswith(BATCH)
 
 
 def plain(text: str) -> bool:
     return not UNSAFE.search(text)
+
+
+def cmd_safe(words: list) -> bool:
+    """Whether every word reaches the program unchanged through cmd.exe /c. A batch file reads its arguments again through
+    %*, and cmd acts on & | < > ^ ( ) ! % and " even between quotes, so a word holding any of them, or a control character,
+    is never passed that way, with or without spaces."""
+    return all(plain(str(w)) for w in words)
+
+
+def refusal(cmd: list, platform: str | None = None) -> str | None:
+    if not through_cmd(cmd, platform) or cmd_safe(cmd):
+        return None
+    return (f"{cmd[0]} starts through the Windows command interpreter, which would change a word of its command line that "
+            'holds & | < > ^ ( ) ! % " or a control character. Pass long text through standard input or a file where the '
+            "program takes one, reinstall it so it starts directly, or use a folder without those characters.")
 
 
 def _local(folder: Path, rel: str) -> Path:

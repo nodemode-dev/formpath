@@ -13,7 +13,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request, Response
 
 from app import __version__
-from app.core import config
+from app.core import config, files
 from app.services import claude_code
 
 _inapp: contextvars.ContextVar[bool] = contextvars.ContextVar("formpath_inapp", default=False)
@@ -449,11 +449,54 @@ def _who(request: Request, meta: dict) -> str:
             or _client_name(info.get("name") if isinstance(info, dict) else None))
 
 
+_FILE_ASKS = {"open_file": "open the file {}", "place_image": "place the file {}", "save_project": "save the project to {}", "export_file": "export to {}"}
+_WRITES = {"save_project", "export_file"}
+
+
+def _real(raw) -> str:
+    if not isinstance(raw, str) or not raw.strip():
+        return ""
+    text = os.path.expanduser(raw.strip())
+    try:
+        return os.path.realpath(text) if os.path.isabs(text) else text
+    except (OSError, ValueError):
+        return text
+
+
+def _shown_path(raw) -> str:
+    text = "".join(ch for ch in _real(raw) if ch.isprintable())
+    return text if len(text) <= 300 else f"...{text[-297:]}"
+
+
+def _exists(raw) -> bool:
+    try:
+        return bool(_real(raw)) and os.path.lexists(_real(raw))
+    except (OSError, ValueError):
+        return False
+
+
+def _folder_what(tool: str, args: dict) -> str:
+    if tool == "actions" and args.get("action") == "batch":
+        out = _shown_path(args.get("out"))
+        if not out:
+            return ""
+        same = args.get("source", "folder") == "folder" and args.get("format", "same") == "same" and _real(args.get("folder")) == _real(args.get("out"))
+        return f"run an action in a batch and save the results into {out}" + (", replacing the files there" if same else "")
+    if tool == "variables" and args.get("action") == "export":
+        folder = _shown_path(args.get("folder"))
+        return f"write data set files into {folder}" if folder else ""
+    return ""
+
+
 def _what(tool: str, args: dict) -> str:
     command = args.get("command") or args.get("id")
     if tool == "run_command" and isinstance(command, str) and _client_name(command):
         return f"run the command {_client_name(command)}"
-    return f"use {tool.replace('_', ' ')}"
+    shown = _shown_path(args.get("path")) if tool in _FILE_ASKS else ""
+    if shown:
+        what = _FILE_ASKS[tool].format(shown)
+        return f"{what}, replacing the file already there" if tool in _WRITES and _exists(args.get("path")) else what
+    return _folder_what(tool, args) or f"use {tool.replace('_', ' ')}"
 
 
 def _consent_request() -> dict:
@@ -591,7 +634,7 @@ async def _write(path: Path, out: dict) -> dict:
     if not data:
         return out if out.get("isError") else _fail("formpath gave nothing to write.")
     blob = base64.b64decode(data)
-    await asyncio.to_thread(path.write_bytes, blob)
+    await asyncio.to_thread(files.write_atomic, path, blob)
     notes = [str(n) for n in (out.get("structuredContent") or {}).get("notes") or [] if str(n).strip()]
     said = "".join(f" {n}" for n in notes)
     return {"content": [{"type": "text", "text": f"Wrote {path} ({len(blob):,} bytes).{said}"}], "structuredContent": {"path": str(path), "bytes": len(blob), **({"notes": notes} if notes else {})}}

@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from app.core import config
-from app.services import agent_lookup, claude_code, terminal
+from app.services import agent_lookup, agent_shim, claude_code, terminal
 
 TOKEN_VAR = "FORMPATH_INAPP_TOKEN"
 PROGRAMS = {
@@ -26,6 +26,8 @@ def find(kind: str) -> str | None:
 def _claude_signed_in(path: str) -> bool | None:
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return True
+    if agent_shim.refusal([path, "auth", "status"]):
+        return None
     try:
         out = agent_lookup.run([path, "auth", "status"], claude_code.child_env(path), claude_code.CHECK_WAIT)
         data = json.loads(out.stdout)
@@ -47,7 +49,7 @@ def status(fresh: bool = False) -> dict:
 
 
 def codex_args() -> list[str]:
-    server = f'{{url="{terminal.engine_url()}/mcp",env_http_headers={{"{claude_code.INAPP_HEADER}"="{TOKEN_VAR}"}}}}'
+    server = f"{{url='{terminal.engine_url()}/mcp',env_http_headers={{'{claude_code.INAPP_HEADER}'='{TOKEN_VAR}'}}}}"
     return ["-c", f"mcp_servers.formpath_tab={server}"]
 
 
