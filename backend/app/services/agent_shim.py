@@ -3,13 +3,16 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 LIMIT = 16384
 BATCH = (".cmd", ".bat")
 ALLOWED_SETS = {"dp0", "_prog", "pathext"}
-UNSAFE = re.compile(r'[\x00-\x1f"%^&|<>!()]')
+UNSAFE = re.compile(r'[\x00-\x1f\x7f"%^&|<>!()]')
+NEVER = re.compile(r'[\x00-\x1f\x7f%!]')
+CMD_SPECIAL = frozenset('^&|<>()')
 
 
 def windows(platform: str | None = None) -> bool:
@@ -22,6 +25,38 @@ def through_cmd(cmd: list, platform: str | None = None) -> bool:
 
 def plain(text: str) -> bool:
     return not UNSAFE.search(text)
+
+
+def _exposed(line: str) -> bool:
+    quoted = False
+    for ch in line:
+        if ch == '"':
+            quoted = not quoted
+        elif not quoted and ch in CMD_SPECIAL:
+            return True
+    return False
+
+
+def cmd_safe(words: list) -> bool:
+    """Whether every word reaches the program unchanged through cmd.exe /c. %, ! and control characters never do. cmd's own
+    characters are kept only between quotes, read as cmd reads the line subprocess builds, and also as it reads it after
+    taking off the first and last quote, which cmd /c does to most lines that start with one."""
+    words = [str(w) for w in words]
+    if any(NEVER.search(w) for w in words):
+        return False
+    line = subprocess.list2cmdline(words)
+    readings = [line]
+    if line.startswith('"'):
+        last = line.rindex('"')
+        readings.append(line[1:last] + line[last + 1:])
+    return not any(_exposed(r) for r in readings)
+
+
+def refusal(cmd: list, platform: str | None = None) -> str | None:
+    if not through_cmd(cmd, platform) or cmd_safe(cmd):
+        return None
+    return (f"{cmd[0]} starts through the Windows command interpreter, which would change part of its command line (%, !, a line "
+            "break, or ^ & | < > ( ) outside quotes). Reinstall it so it starts directly, or use a folder without those characters.")
 
 
 def _local(folder: Path, rel: str) -> Path:

@@ -86,6 +86,10 @@ def otherwise(kind: str) -> str:
 
 def located(kind: str, fresh: bool = False) -> agent_lookup.Found:
     found = agent_lookup.find(kind, setting=setting(kind), override_vars=OVERRIDES.get(kind, ()), shell_timeout=SHELL_WAIT, fresh=fresh)
+    said = agent_shim.refusal([found.path, "--version"]) if found.path else None
+    if said:
+        found.state, found.error = "broken", said
+        return found
     return agent_lookup.check(found, child_env(found.path), CHECK_WAIT, fresh)
 
 
@@ -173,8 +177,15 @@ def _direct(cmd: list[str]) -> list[str]:
     return agent_shim.unshim(cmd, child_env(cmd[0]).get("PATH")) if os.name == "nt" else cmd
 
 
+def _start(cmd: list[str]) -> list[str]:
+    said = agent_shim.refusal(cmd)
+    if said:
+        raise ValueError(said)
+    return agent_lookup.start_argv(cmd)
+
+
 def _wrap(cmd: list[str]) -> list[str]:
-    return agent_lookup.start_argv(_direct(cmd))
+    return _start(_direct(cmd))
 
 
 def argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None) -> list[str]:
@@ -185,7 +196,7 @@ def argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None
         raise ValueError(f"Claude Code at {path} starts through the Windows command interpreter, which would cut this message at a line break or change its quotes, %, ^, &, |, <, >, ! or brackets. Send it from the Chat tab, or install Claude Code with: {INSTALL_CMD}")
     if prompt:
         cmd += ["--", prompt]
-    return agent_lookup.start_argv(cmd)
+    return _start(cmd)
 
 
 def status() -> dict:
@@ -275,8 +286,8 @@ def _chat_argv(path: str, mcp_file: str, text: str, session: str | None) -> tupl
     if session:
         cmd += ["--resume", session]
     if agent_shim.through_cmd(cmd):
-        return agent_lookup.start_argv(cmd), text
-    return agent_lookup.start_argv(cmd + ["--", text]), None
+        return _start(cmd), text
+    return _start(cmd + ["--", text]), None
 
 
 def _feed(proc: subprocess.Popen, text: str) -> None:

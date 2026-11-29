@@ -31,7 +31,12 @@ def main(argv: list[str]) -> int:
         print(config())
         return 0
     env = finder.child_env(found.path, keep=frozenset(k for k in os.environ if k.startswith("CLAUDE")))
-    cmd = lookup("agent_shim").unshim([found.path, "--mcp-config", config(), "--allowedTools", "mcp__formpath", *argv], env.get("PATH"))
+    shim = lookup("agent_shim")
+    cmd = shim.unshim([found.path, "--mcp-config", config(), "--allowedTools", "mcp__formpath", *argv], env.get("PATH"))
+    said = shim.refusal(cmd)
+    if said:
+        print("[formpath] " + said, file=sys.stderr)
+        return 1
     return subprocess.call(finder.start_argv(cmd, env), env=env)
 
 
