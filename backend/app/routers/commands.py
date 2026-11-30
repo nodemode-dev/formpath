@@ -82,9 +82,12 @@ async def run(cid: str, request: Request) -> dict:
     if not isinstance(params, dict):
         raise HTTPException(status_code=422, detail="the body must be a JSON object of parameters")
     token = mcp._inapp.set(claude_code.is_inapp(request.headers.get(claude_code.INAPP_HEADER)))
+    args = {"id": cid, **({"params": params} if params else {})}
+    asked = mcp._caller.set({"tool": "run_command", "client": "", "what": mcp._what("run_command", args), "writes": mcp._writes_files("run_command", args)})
     try:
-        out = await mcp._call("run_command", {"id": cid, **({"params": params} if params else {})})
+        out = await mcp._call("run_command", args)
     finally:
+        mcp._caller.reset(asked)
         mcp._inapp.reset(token)
     texts = [c.get("text", "") for c in out.get("content", []) if isinstance(c, dict)]
     if out.get("isError"):

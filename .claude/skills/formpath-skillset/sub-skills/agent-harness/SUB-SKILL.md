@@ -15,7 +15,7 @@ client -> setup/mcp_stdio.py (stdio) -> POST /mcp (backend/app/routers/mcp.py)
 
 The window bridge is private to the formpath window: it gets a secret from `POST /api/mcp/bridge/session` (issued only to formpath's own Origin) and sends it in `X-Formpath-Bridge` on every bridge call through `io/api.ts`. Never add a bridge endpoint that skips `_bridge_refusal`, and never make one a GET.
 
-The first call queues `__consent__`; the window asks the person once and remembers the answer in Preferences. File tools (`open_file`, `save_project`, `export_file`, `place_image`) run in the backend, which calls the window's `__open`, `__place`, `__project` and `__export` and writes or reads the absolute path itself.
+The first call queues `__consent__`; the window asks the person once and remembers the answer in Preferences. Calls that write files (`save_project`, `export_file`, `actions` batch, `variables` export, `links` unembed, and `run_command` or `run_commands` with an id in `_WRITING_COMMANDS`; `_writes_files`, also checked in `_call` so the `/api/commands` route is covered) queue a `__consent__` with `each: true` and answers `deny`, `once` every time, and the window shows it even when Allowed (`asksEachTime`, `consentOffers` in `io/api.ts`); a yes runs that call only. `save_project` and `export_file` refuse an existing path unless `replace` is true, and write a new file with `files.write_exclusive`. File tools (`open_file`, `save_project`, `export_file`, `place_image`) run in the backend, which calls the window's `__open`, `__place`, `__project` and `__export` and writes or reads the absolute path itself.
 
 ## Adding a tool
 

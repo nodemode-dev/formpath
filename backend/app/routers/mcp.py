@@ -39,7 +39,7 @@ STRATEGY = """How to make vector art in formpath with these tools.
 6. Type: add_text for point, area or on-path type, set_text to change its words and style, create_outlines to turn it into paths.
 7. Arrange: group, arrange (stacking order), align (to the selection, the artboard or a key object), transform (move, rotate, scale, reflect, shear, with copy and each), add_layer, move_to_layer and layer_action (duplicate, merge, flatten, release to layers, reverse order, collect).
 8. Live looks: apply_effect adds an editable effect (warp.arc, distort.roughen, stylize.drop_shadow, the Effect Gallery's gallery.watercolor and the rest; call it with list true for the catalogue); three_d extrudes, revolves, inflates or turns art in 3D with materials and lighting; make_blend, envelope, repeat, symbol and apply_brush make live objects; expand bakes any of them into plain paths.
-9. Deliver: save_project writes a .fpth that keeps everything editable; export_file writes SVG, PDF, EPS, DXF, DWG, PNG, GIF, BMP, PSD, TIFF, JPEG or WebP of an artboard, the whole document or the selection. Paths are absolute and the folder must exist.
+9. Deliver: save_project writes a .fpth that keeps everything editable; export_file writes SVG, PDF, EPS, DXF, DWG, PNG, GIF, BMP, PSD, TIFF, JPEG or WebP of an artboard, the whole document or the selection. Paths are absolute and the folder must exist. A path that already exists is refused unless you pass replace true, so pick a new name unless the person asked to replace that file. Every save, export, batch, data set export and unembed, and the save, download-project and link-unembed commands, ask the person in the formpath window, even after they allowed outside agents.
 10. Mistakes: undo steps back one change at a time. If a tool fails, its message says what to do next: follow it and retry.
 """
 PROMPTS = [{"name": "draw_strategy", "title": "How to draw in formpath", "description": "The decision tree for formpath's tools: looking, planning in points, shapes and curves, paint, Pathfinder, type, arranging, live effects and delivery.", "arguments": []}]
@@ -57,6 +57,7 @@ _COLOR = {"type": ["string", "object"], "description": "A colour (#rrggbb, rgb(r
 _FILL = {"type": ["string", "object"], "description": _COLOR["description"] + " Or a freeform gradient {type: freeform, mode: points|lines, points: [{x, y, color, spread}]} with x, y and spread as fractions 0..1 of each object's bounds (absolute true for document points), or {type: freeform, colors: [...]} to place the points automatically."}
 _BLEND = {"type": "string", "enum": ["normal", "darken", "multiply", "color_burn", "lighten", "screen", "color_dodge", "overlay", "soft_light", "hard_light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]}
 _SHAPES = ["rectangle", "rounded_rectangle", "ellipse", "polygon", "star", "line", "arc", "spiral", "flare", "rectangular_grid", "polar_grid"]
+_REPLACE = {"type": "boolean", "default": False, "description": "true replaces a file already at path. Without it a path that already exists is refused and nothing is written: choose a new path, or pass true only when the person wants that file replaced."}
 _PF = ["unite", "minus_front", "intersect", "exclude", "divide", "trim", "merge", "crop", "outline", "minus_back"]
 _GEN_DETAIL = {"type": ["string", "integer"], "minimum": 1, "maximum": 10, "default": "medium", "description": "Detail 1 (minimal) to 10 (richly detailed), or low (3), medium (5), high (8). It sets the prompt and hard limits on element count, gradients, strokes and compound shapes: elements beyond the limit are dropped smallest first, extra gradients become solid colours."}
 _GEN = {
@@ -80,8 +81,8 @@ TOOLS = [
            "drawing_scale": {"type": "number", "exclusiveMinimum": 0, "default": 1, "description": "DXF only: multiplies the drawing (0.01 opens a 1:100 plan at one hundredth size)."}, "layout": {"type": "string", "default": "Model", "description": "DXF only: Model, or the name of a paper space layout."},
            "merge_layers": {"type": "boolean", "default": False, "description": "DXF only: put every DXF layer into one layer."}, "fit_artboard": {"type": "boolean", "default": False, "description": "DXF only: scale the drawing to fit a Letter artboard instead of using its units."},
            "password": {"type": "string", "description": "PDF only: the password of an encrypted PDF. The empty user password is tried automatically; without a password the window asks for one."}}, ["path"]),
-    _tool("save_project", "Saves the document as a formpath project (.fpth) at an absolute path; everything stays editable.", {"path": {"type": "string"}}, ["path"]),
-    _tool("export_file", "Exports the art to an absolute path; the extension chooses the format: .svg, .pdf (every artboard a page), .ai (PDF-compatible Illustrator file, every artboard a page, reopens fully editable in formpath), .eps (Level 3 PostScript; all_artboards gives a zip of one EPS per artboard), .dxf (AutoCAD 2000 or R12, layers kept), .dwg (AutoCAD 2000 binary drawing, layers kept, written natively), .png (with colors it writes an indexed PNG-8), .jpg, .webp, .gif (2 to 256 colors, transparency with a matte, optional interlace), .bmp (24-bit or 32-bit with alpha), .psd (flattened composite plus layers, RGB or CMYK: with psd_edit, layers and groups become Photoshop groups, point and area type become editable type layers and filled paths become shape layers; otherwise one pixel layer per top-level layer) or .tiff. Every raster format takes ppi (any resolution) and anti_aliasing.", {"path": {"type": "string"}, "scope": {"type": "string", "enum": ["artboard", "document", "selection", "all_artboards"], "default": "artboard"},
+    _tool("save_project", "Saves the document as a formpath project (.fpth) at an absolute path; everything stays editable. A path that already exists is refused unless replace is true.", {"path": {"type": "string"}, "replace": _REPLACE}, ["path"]),
+    _tool("export_file", "Exports the art to an absolute path; the extension chooses the format: .svg, .pdf (every artboard a page), .ai (PDF-compatible Illustrator file, every artboard a page, reopens fully editable in formpath), .eps (Level 3 PostScript; all_artboards gives a zip of one EPS per artboard), .dxf (AutoCAD 2000 or R12, layers kept), .dwg (AutoCAD 2000 binary drawing, layers kept, written natively), .png (with colors it writes an indexed PNG-8), .jpg, .webp, .gif (2 to 256 colors, transparency with a matte, optional interlace), .bmp (24-bit or 32-bit with alpha), .psd (flattened composite plus layers, RGB or CMYK: with psd_edit, layers and groups become Photoshop groups, point and area type become editable type layers and filled paths become shape layers; otherwise one pixel layer per top-level layer) or .tiff. Every raster format takes ppi (any resolution) and anti_aliasing. A path that already exists is refused unless replace is true.", {"path": {"type": "string"}, "scope": {"type": "string", "enum": ["artboard", "document", "selection", "all_artboards"], "default": "artboard"},
           "artboard": {"type": "integer", "minimum": 0, "default": 0}, "scale": {"type": "number", "minimum": 0.1, "maximum": 16, "default": 1}, "quality": {"type": "number", "minimum": 0.1, "maximum": 1, "default": 0.92}, "transparent": {"type": "boolean", "default": False}, "outline_text": {"type": "boolean", "default": False, "description": "SVG, DXF and DWG: type as outlines (DXF and DWG write TEXT otherwise)."}, "live_text": {"type": "boolean", "default": True, "description": "PDF only: write type as selectable, searchable text with the fonts embedded (default). Type with gradients, effects, 3D or an unavailable font is outlined either way; false outlines all type."},
           "pdf_standard": {"type": "string", "enum": ["none", "x1a", "x3", "x4", "a2b"], "default": "none", "description": "PDF only: x4 writes PDF/X-4 with the document CMYK profile (set_color_settings) as the output intent, XMP metadata and a document ID, and leaves out formpath editing data. x1a writes PDF/X-1a:2001 (version 1.3, CMYK and spot colours only, transparency flattened into pictures) and x3 writes PDF/X-3:2002 (version 1.3, flattened, RGB stays tagged); both fail with a message naming what could not be flattened. a2b writes PDF/A-2b (sRGB output intent, fonts embedded, XMP identification). The standards cannot be combined with passwords or permissions, and x1a and x3 cannot have layers."},
           "pdf_layers": {"type": "boolean", "default": False, "description": "PDF only: Create Acrobat Layers from Top-Level Layers. Each layer becomes an optional content group in the Layers panel (hidden layers start off); needs pdf_standard none, x4 or a2b."},
@@ -106,7 +107,7 @@ TOOLS = [
           "interlaced": {"type": "boolean", "default": False, "description": "GIF only: write the rows interlaced."},
           "bmp_bits": {"type": "integer", "enum": [24, 32], "default": 24, "description": "BMP only: 24 writes RGB, 32 writes RGBA (alpha when transparent is true)."},
           "psd_layers": {"type": "boolean", "default": True, "description": "PSD only: write one pixel layer per top-level layer (name, visibility and opacity kept) under the flattened composite; false writes the composite only. The color parameter (rgb or cmyk) chooses 8-bit RGB or CMYK."},
-          "psd_edit": {"type": "boolean", "default": True, "description": "PSD only, with psd_layers: maximum editability. Sublayers and groups become Photoshop layer groups, point and area type become editable type layers, filled paths become shape layers (solid or gradient fill, vector mask, vector stroke); anything Photoshop cannot hold that way (effects, type on a path, patterns, images) stays a pixel layer. false writes one pixel layer per top-level layer."}}, ["path"]),
+          "psd_edit": {"type": "boolean", "default": True, "description": "PSD only, with psd_layers: maximum editability. Sublayers and groups become Photoshop layer groups, point and area type become editable type layers, filled paths become shape layers (solid or gradient fill, vector mask, vector stroke); anything Photoshop cannot hold that way (effects, type on a path, patterns, images) stays a pixel layer. false writes one pixel layer per top-level layer."}, "replace": _REPLACE}, ["path"]),
     _tool("switch_document", "Makes another open document the active one, by its index or name from get_document.", {"index": {"type": "integer", "minimum": 0}, "name": {"type": "string"}}),
     _tool("place_image", "Places an image file (absolute path: PNG, JPEG, WebP, GIF, or SVG, EPS and DXF as editable vector groups) into the document at x, y, embedded; width scales it in proportion. A 3D model (.obj, with the .mtl and texture images beside it, .glb or .gltf) is placed as a live 3D object, width points across, that three_d turns, lights and ray traces and that exports to SVG and PDF as vector faces. A PDF or an Illustrator file (.pdf, .ai) places one page (page, 1-based, default 1) cropped to the crop box (bounding, art, crop, trim, bleed or media; default bounding, the bounds of the page's art): embedded it becomes an editable group of paths, type and images, width points across; with link true it stays a linked high-resolution picture of the page, not vector. A Photoshop file (.psd) places flattened (psd_import flatten) or with each pixel layer as an image object in groups (psd_import objects, the default, with names, opacity, visibility and blend modes); a TIFF (.tif, .tiff; page picks one of several) is placed at its resolution. With link true (raster images, PDF, AI, PSD and TIFF) the image stays linked to its file: formpath reads it again when it changes (see the links tool).", {"path": {"type": "string"}, "x": _NUM, "y": _NUM, "width": {"type": "number", "minimum": 1}, "link": {"type": "boolean", "default": False}, "page": {"type": "integer", "minimum": 1, "description": "PDF, AI or TIFF page, 1-based."}, "crop": {"type": "string", "enum": ["bounding", "art", "crop", "trim", "bleed", "media"], "description": "PDF or AI Crop To box; default bounding."}, "psd_import": {"type": "string", "enum": ["objects", "flatten"], "description": "PSD: layers as objects (default) or one flattened image."}}, ["path"]),
     _tool("links", "Placed images and their files, as in the Links panel. list gives every placed image with its state (linked, modified when the file changed on disk, missing, embedded) and path. relink points the image in id at another file (path; all true relinks every image sharing its link); relink_folder relinks every missing link to the file of the same name in folder; update reads a modified file again (id, or all true); embed copies a linked image into the document; unembed writes an embedded image to a file next to the project and links it.", {
@@ -451,6 +452,31 @@ def _who(request: Request, meta: dict) -> str:
 
 _FILE_ASKS = {"open_file": "open the file {}", "place_image": "place the file {}", "save_project": "save the project to {}", "export_file": "export to {}"}
 _WRITES = {"save_project", "export_file"}
+EACH_TIME_ANSWERS = ["deny", "once"]
+# Menu commands that write a file without showing the person a dialog first: Save into the library, Download Project and Unembed.
+_WRITING_COMMANDS = {"save", "download-project", "link-unembed"}
+
+
+def _command_id(args: dict) -> str:
+    """The command run_command runs: id when it is a non-empty string, else command, as the window picks it."""
+    given, named = args.get("id"), args.get("command")
+    return given if isinstance(given, str) and given else named if isinstance(named, str) else ""
+
+
+def _writing_commands(tool: str, args: dict) -> list[str]:
+    if tool == "run_command":
+        cid = _command_id(args)
+        return [cid] if cid in _WRITING_COMMANDS else []
+    if tool == "run_commands" and isinstance(args.get("steps"), list):
+        ids = [s.get("id") for s in args["steps"] if isinstance(s, dict)]
+        return [i if isinstance(i, str) else "a command given in another form" for i in ids if not isinstance(i, str) or i in _WRITING_COMMANDS]
+    return []
+
+
+def _writes_files(tool: str, args: dict) -> bool:
+    """Calls that write files on this computer: the person answers each one, and a standing yes does not cover them."""
+    return (tool in _WRITES or (tool == "actions" and args.get("action") == "batch") or (tool == "variables" and args.get("action") == "export")
+            or (tool == "links" and args.get("action") == "unembed") or bool(_writing_commands(tool, args)))
 
 
 def _real(raw) -> str:
@@ -489,8 +515,13 @@ def _folder_what(tool: str, args: dict) -> str:
 
 
 def _what(tool: str, args: dict) -> str:
-    command = args.get("command") or args.get("id")
-    if tool == "run_command" and isinstance(command, str) and _client_name(command):
+    writing = _writing_commands(tool, args)
+    if writing:
+        return f"run {', '.join(dict.fromkeys(_client_name(w) for w in writing))}, which writes a file on this computer"
+    if tool == "links" and args.get("action") == "unembed":
+        return "write an embedded image to a file and link the image to it"
+    command = _command_id(args)
+    if tool == "run_command" and _client_name(command):
         return f"run the command {_client_name(command)}"
     shown = _shown_path(args.get("path")) if tool in _FILE_ASKS else ""
     if shown:
@@ -499,10 +530,11 @@ def _what(tool: str, args: dict) -> str:
     return _folder_what(tool, args) or f"use {tool.replace('_', ' ')}"
 
 
-def _consent_request() -> dict:
+def _consent_request(each: bool = False) -> dict:
     caller = _caller.get()
-    return {"tool": caller.get("tool", ""), "client": caller.get("client", ""), "what": caller.get("what", ""), "answers": CONSENT_ANSWERS,
-            "alwaysCovers": "all", "seconds": CONSENT_SECONDS, "expiresAt": int((time.time() + CONSENT_SECONDS) * 1000)}
+    asks = {"answers": EACH_TIME_ANSWERS, "alwaysCovers": "none", "each": True} if each else {"answers": CONSENT_ANSWERS, "alwaysCovers": "all"}
+    return {"tool": caller.get("tool", ""), "client": caller.get("client", ""), "what": caller.get("what", ""), **asks,
+            "seconds": CONSENT_SECONDS, "expiresAt": int((time.time() + CONSENT_SECONDS) * 1000)}
 
 
 def _withdraw(rid: str, reason: str) -> None:
@@ -629,12 +661,24 @@ def _path(raw, kinds: set, reading: bool) -> Path:
     return path
 
 
-async def _write(path: Path, out: dict) -> dict:
+def _taken(path: Path) -> str:
+    return f"There is already a file at {path}. Pass replace true to replace it, or choose another path."
+
+
+def _keep_existing(path: Path, args: dict) -> None:
+    if args.get("replace") is not True and os.path.lexists(path):
+        raise ValueError(_taken(path))
+
+
+async def _write(path: Path, out: dict, replace: bool = True) -> dict:
     data = (out.get("structuredContent") or {}).get("data") if not out.get("isError") else None
     if not data:
         return out if out.get("isError") else _fail("formpath gave nothing to write.")
     blob = base64.b64decode(data)
-    await asyncio.to_thread(files.write_atomic, path, blob)
+    try:
+        await asyncio.to_thread(files.write_atomic if replace else files.write_exclusive, path, blob)
+    except FileExistsError:
+        return _fail(_taken(path))
     notes = [str(n) for n in (out.get("structuredContent") or {}).get("notes") or [] if str(n).strip()]
     said = "".join(f" {n}" for n in notes)
     return {"content": [{"type": "text", "text": f"Wrote {path} ({len(blob):,} bytes).{said}"}], "structuredContent": {"path": str(path), "bytes": len(blob), **({"notes": notes} if notes else {})}}
@@ -697,11 +741,13 @@ async def _run(name: str, args: dict) -> dict:
             return await _call("__open" if name == "open_file" else "__place", {"name": path.name, "data": data, **rest})
         if name == "save_project":
             path = _path(args.get("path"), {".fpth"}, False)
-            return await _write(path, await _call("__project", {}))
+            _keep_existing(path, args)
+            return await _write(path, await _call("__project", {}), args.get("replace") is True)
         if name == "export_file":
             path = _path(args.get("path"), set(_EXPORTS), False)
-            rest = {k: v for k, v in args.items() if k != "path"}
-            return await _write(path, await _call("__export", {"format": _EXPORTS[path.suffix.lower()], **rest}))
+            _keep_existing(path, args)
+            rest = {k: v for k, v in args.items() if k not in ("path", "replace")}
+            return await _write(path, await _call("__export", {"format": _EXPORTS[path.suffix.lower()], **rest}), args.get("replace") is True)
     except ValueError as exc:
         return _fail(str(exc))
     except OSError as exc:
@@ -709,9 +755,9 @@ async def _run(name: str, args: dict) -> dict:
     return await _call(name, args)
 
 
-async def _ask_caller() -> dict | None:
+async def _ask_caller(each: bool = False) -> dict | None:
     gone = _caller.get().get("gone")
-    ask = asyncio.ensure_future(_ask("__consent__", _consent_request(), CONSENT_SECONDS))
+    ask = asyncio.ensure_future(_ask("__consent__", _consent_request(each), CONSENT_SECONDS))
     while not ask.done():
         await asyncio.wait({ask}, timeout=1.0)
         if not ask.done() and gone is not None and await gone():
@@ -736,17 +782,20 @@ async def _call(name: str, args: dict) -> dict:
                     break
         if not _live():
             return _fail("formpath is not open. Start it with ./formpath boot (or open the formpath app), then retry.")
-    if not _allowed and not _inapp.get():
+    each = _caller.get().get("writes") is True or _writes_files(name, args)
+    if (each or not _allowed) and not _inapp.get():
         if time.monotonic() < _declined_until:
             return _fail("The person chose not to allow outside agents in formpath just now. Ask them to set Outside agents to Allowed (Preferences > Plugins), then retry.")
-        answer = await _ask_caller()
+        answer = await _ask_caller(each)
         if (answer or {}).get("gone") is True:
             return _fail("The agent stopped waiting before the person answered in formpath.")
         if not (answer or {}).get("allowed"):
+            if each:
+                return _fail("The person did not allow this file to be written. Ask them before trying again, or leave the file out.")
             _declined_until = time.monotonic() + 600
             return _fail("The person did not allow outside agents in formpath. Ask them to allow it (the question in the formpath window, or Preferences > Plugins), then retry.")
         answered = True
-        if answer.get("once") is not True:
+        if answer.get("once") is not True and not each:
             _allowed = True
     out = await _ask(name, args, 600, answered)
     return out if out is not None else _fail("formpath did not answer in time: it may be busy with a long task. Check the formpath window, then retry.")
@@ -789,7 +838,8 @@ async def mcp(request: Request) -> Response:
     elif method == "tools/call":
         name, args = params.get("name"), params.get("arguments") or {}
         _inapp.set(claude_code.is_inapp(request.headers.get(claude_code.INAPP_HEADER)))
-        _caller.set({"tool": str(name), "client": _who(request, meta), "what": _what(str(name), args if isinstance(args, dict) else {}), "gone": request.is_disconnected})
+        _caller.set({"tool": str(name), "client": _who(request, meta), "what": _what(str(name), args if isinstance(args, dict) else {}),
+                     "writes": isinstance(args, dict) and _writes_files(str(name), args), "gone": request.is_disconnected})
         out = _ok(req_id, await _run(name, args), modern) if name in NAMES and isinstance(args, dict) else _err(req_id, -32602, f"No tool named {name}")
     else:
         out = _err(req_id, -32601, f"Method not found: {method}")
