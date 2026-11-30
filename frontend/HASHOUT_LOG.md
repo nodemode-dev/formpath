@@ -5454,3 +5454,49 @@ About formpath has a closed "Third-party notices" section under the licence line
 - logged: v0.63.0 · 2026-11-29
 
 The engine marks the question for an outside agent's file write with `each: true` (backend HASHOUT, the same date). While Outside agents is Allowed the loop answered every `__consent__` itself; it now hands a question with `each: true` to the dialog. `consentOffers` builds the dialog's buttons from the engine's `answers` and never offers Always allow on such a question, and the dialog's note says that writing files asks each time instead of "Each change is one undoable step.", which a written file is not. The shared dock module is unchanged: it already shows only the offered answers.
+
+### src/ui/menu.ts · menu bar dropdowns stay under the bar and take a three-quarter cap
+- refers-to: src/ui/menu.ts :: MENU_SHARE, MENU_PAD, menuCap, PopupMenu.floor, PopupMenu.openUnder, PopupMenu.openBeside, MenuBar.open
+- kind: fix
+- logged: v0.64.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX (guide 1.2.0), from FormVis 2.8.3. `MenuBar.open` placed its dropdowns with `openAt`, the right-click routine: a menu longer than the room under the bar was flipped above its point and clamped to 4 pixels from the window top, over the bar, and the stylesheet cap `calc(100vh - 8px)` was bigger than that room. Submenus clamped to the window top the same way. Removed from `MenuBar.open` and `openBeside`:
+
+```ts
+m.menu.openAt(b.left, b.bottom + 4);
+const w = this.panel.offsetWidth, h = this.panel.offsetHeight, pad = 4;
+const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+```
+
+The bar now calls `openUnder`, which keeps the top at the button's bottom plus 4, never flips, and sets an inline `max-height` of `menuCap(y)` (the smaller of 75% of the window and the room to 4 pixels above its bottom) while the card is still `visibility: hidden`, so it never paints at the wrong size. `floor` remembers that top; `openBeside` reads the root menu's floor, takes the same cap before measuring and never places a submenu above it, still beside its row. The bar closes its menu on `resize`, which is how the cap follows the window.
+
+### src/ui/menu.ts, src/styles/panels.css · the more-below hint on a cut-off menu
+- refers-to: src/ui/menu.ts :: PopupMenu.list, PopupMenu constructor, setItems, openAt, openUnder, openBeside, showMore; src/styles/panels.css :: @property --menu-more, .cv-menu[role="menu"], .cv-menu-list, .cv-menu-more, .has-more, .no-fade
+- kind: decision
+- logged: v0.64.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX rule 8, from FormVis 2.8.4. The menu is see-through glass, so the fade cannot be a gradient over the rows or a mask on the card: the card (`.cv-menu`) no longer scrolls and holds `.cv-menu-list`, which scrolls and carries the mask, and the pill `.cv-menu-more` (glass tokens, `currentColor` chevron, `pointer-events: none`). `max-height` stays on the card. Removed from the constructor, `setItems` and the three open routines:
+
+```ts
+this.panel = el('<div class="cv-menu" role="menu" hidden></div>');
+this.panel.addEventListener('scroll', () => this.closeSub(), { passive: true });
+this.panel.textContent = '';
+this.panel.appendChild(s);
+this.panel.appendChild(node);
+this.panel.scrollTop = 0;
+```
+
+The rows, separators, `textContent` reset, every `scrollTop = 0` and the `scroll` listener now use the list. `showMore(true)` runs while the card is still hidden, with `no-fade` on for one forced style read, so a long menu opens with the hint already in place and never fades in; on scroll it fades out in 160 ms at the last row and back in over 490 ms (the duration of the state being entered). The hint shows only when the root menu has a floor. The flex layout rule is scoped to `.cv-menu[role="menu"]` because `.cv-similar` (similar fonts, `role="listbox"`) also wears `.cv-menu`, keeps its rows directly in the card and must keep scrolling there. Nothing outside `menu.ts` read a menu's children or `scrollTop`. Rows are never rebuilt to measure.
+
+### src/ui/menu.ts · right-click and other menus opened at a point keep under the bar
+- refers-to: src/ui/menu.ts :: barFloor, PopupMenu.openAt; callers in src/app.ts (canvas menu, panel tab menu, library menus, Appearance effects menu) and src/ui/layers.ts (layer row menu)
+- kind: fix
+- logged: v0.64.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX section 3b, from FormVis 2.8.4. `openAt` clamped to 4 pixels from the window top with only the stylesheet's `calc(100vh - 8px)` as a cap, so the canvas menu or the layer row menu opened low in a short window was flipped and pushed up over the menu bar. Removed from `openAt`:
+
+```ts
+const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
+```
+
+`openAt` now sets `floor` to `barFloor()` (the bottom of `.cv-menubar` plus 4, or 4 when the bar is hidden for the macOS system menu and has no height), sets `max-height: menuCap(floor)` before measuring, never places the top above the floor, and runs `showMore(true)` before it shows. It still opens at the pointer, flipped left or above when there is no room. Every menu opened at a point in formpath goes through `openAt`, so the canvas menu, the layer row menu, the panel tab menu, the swatch, brush, symbol and graphic style library menus and the Appearance effects menu all get the floor, the cap and the hint, and their submenus follow through `openBeside`. Not changed: `.cv-similar` (similar fonts, opened under its button by its own code, at most ten rows), the dock menu, and the toolbar flyout in `src/ui/rail.ts` (`Rail.place`), which opens beside its tool button, not at the pointer, and has no cap; a very long "more tools" flyout in a short window can still reach above the bar. It is left for its own change.
