@@ -5487,3 +5487,16 @@ this.panel.scrollTop = 0;
 ```
 
 The rows, separators, `textContent` reset, every `scrollTop = 0` and the `scroll` listener now use the list. `showMore(true)` runs while the card is still hidden, with `no-fade` on for one forced style read, so a long menu opens with the hint already in place and never fades in; on scroll it fades out in 160 ms at the last row and back in over 490 ms (the duration of the state being entered). The hint shows only when the root menu has a floor. The flex layout rule is scoped to `.cv-menu[role="menu"]` because `.cv-similar` (similar fonts, `role="listbox"`) also wears `.cv-menu`, keeps its rows directly in the card and must keep scrolling there. Nothing outside `menu.ts` read a menu's children or `scrollTop`. Rows are never rebuilt to measure.
+
+### src/ui/menu.ts · right-click and other menus opened at a point keep under the bar
+- refers-to: src/ui/menu.ts :: barFloor, PopupMenu.openAt; callers in src/app.ts (canvas menu, panel tab menu, library menus, Appearance effects menu) and src/ui/layers.ts (layer row menu)
+- kind: fix
+- logged: v0.64.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX section 3b, from FormVis 2.8.4. `openAt` clamped to 4 pixels from the window top with only the stylesheet's `calc(100vh - 8px)` as a cap, so the canvas menu or the layer row menu opened low in a short window was flipped and pushed up over the menu bar. Removed from `openAt`:
+
+```ts
+const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h - 4));
+```
+
+`openAt` now sets `floor` to `barFloor()` (the bottom of `.cv-menubar` plus 4, or 4 when the bar is hidden for the macOS system menu and has no height), sets `max-height: menuCap(floor)` before measuring, never places the top above the floor, and runs `showMore(true)` before it shows. It still opens at the pointer, flipped left or above when there is no room. Every menu opened at a point in formpath goes through `openAt`, so the canvas menu, the layer row menu, the panel tab menu, the swatch, brush, symbol and graphic style library menus and the Appearance effects menu all get the floor, the cap and the hint, and their submenus follow through `openBeside`. Not changed: `.cv-similar` (similar fonts, opened under its button by its own code, at most ten rows), the dock menu, and the toolbar flyout in `src/ui/rail.ts` (`Rail.place`), which opens beside its tool button, not at the pointer, and has no cap; a very long "more tools" flyout in a short window can still reach above the bar. It is left for its own change.
