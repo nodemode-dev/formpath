@@ -22,6 +22,8 @@ Paths are absolute, and the folder exists. When the person names a folder like D
 2. **Place**: `place_image` with x, y and width to put a PNG, JPEG, WebP, GIF, or SVG, EPS or DXF art into the open document. A PDF or .ai takes `page` and `crop` (bounding, art, crop, trim, bleed, media) and arrives as editable art, or with `link` true as a linked picture of the page; a PSD takes `psd_import` (objects or flatten); a TIFF takes `page`.
 3. **Save editable**: `save_project` to a .fpth path; everything stays editable. Do this before outlining type or expanding.
 4. **Export**: `export_file`; the extension picks the format.
+   - A path that already exists is refused and nothing is written. Choose a new name, or pass `replace` true only when the person asked for that file to be replaced.
+   - Every `save_project`, `export_file`, `actions` batch, `variables` export, `links` unembed and `run_command` or `run_commands` with `save`, `download-project` or `link-unembed` asks the person in the formpath window, even after they chose Always allow; tell them a question is waiting.
    - .svg: scope artboard, document or selection; outline_text true when fonts may be missing where it goes.
    - .pdf: every artboard a page with scope all_artboards; vectors, gradients and transparency kept; formpath reopens it editable.
    - .eps: Level 3 PostScript of an artboard (all_artboards writes a zip with one EPS per artboard); `color` rgb or cmyk; transparency is flattened against what lies below; formpath reopens it editable.

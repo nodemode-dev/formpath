@@ -5448,3 +5448,9 @@ Two faults found under issue 17 are inside the shared dock module: after a slow 
 - logged: v0.63.0 · 2026-11-29
 
 About formpath has a closed "Third-party notices" section under the licence line. Opening it asks the engine for `GET /api/notices` once and shows the text in a scrolling block; a failed request says so, names THIRD-PARTY-NOTICES.txt beside the app, and is asked again the next time the section opens. The text is about 1.2 MB, so it is fetched only when the section is opened, never with the dialog. The three new sentences have no translations yet. Not seen in a built window; `tsc --noEmit` passes.
+### src/io/api.ts, src/automation/agent-bridge.ts, src/dock-adapter.ts · a question about writing a file is never answered by the standing choice
+- refers-to: src/io/api.ts :: asksEachTime, consentOffers; src/automation/agent-bridge.ts :: AgentBridge.loop; src/dock-adapter.ts :: outsideAgents.arrive; tests/agent-consent.test.ts
+- kind: decision
+- logged: v0.63.0 · 2026-11-29
+
+The engine marks the question for an outside agent's file write with `each: true` (backend HASHOUT, the same date). While Outside agents is Allowed the loop answered every `__consent__` itself; it now hands a question with `each: true` to the dialog. `consentOffers` builds the dialog's buttons from the engine's `answers` and never offers Always allow on such a question, and the dialog's note says that writing files asks each time instead of "Each change is one undoable step.", which a written file is not. The shared dock module is unchanged: it already shows only the offered answers.

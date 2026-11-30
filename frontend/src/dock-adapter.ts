@@ -1,7 +1,7 @@
 import type { ConsentChoice, ConsentRequest, DockAdapter, DockChannel, DockOwnChat, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
 import { jsonLegacy } from './dock/state';
 import { t } from './i18n';
-import { api, ApiError, socketTo, type BridgeItem, type TerminalInfo } from './io/api';
+import { api, ApiError, asksEachTime, consentOffers, socketTo, type BridgeItem, type TerminalInfo } from './io/api';
 import { keyHeaders } from './io/window-key';
 import { DockChat } from './ui/dock-chat';
 import { isMac } from './ui/dom';
@@ -28,10 +28,9 @@ export const outsideAgents = {
     if (isBlocked) { void reply({ allowed: false }).catch(() => undefined); return; }
     if (open.has(item.id)) return;
     const a = item.arguments;
-    const offers = (Array.isArray(a.answers) ? a.answers : ['deny', 'always']).filter((x): x is ConsentChoice => x === 'deny' || x === 'once' || x === 'always');
     const request: ConsentRequest = {
       id: item.id, agent: typeof a.client === 'string' ? a.client : '', what: typeof a.what === 'string' && a.what ? a.what : 'draw in and edit your documents',
-      offers, always: 'all', escape: 'deny', notes: ['Each change is one undoable step.'],
+      offers: consentOffers(item), always: 'all', escape: 'deny', notes: [asksEachTime(item) ? 'Writing files asks each time, even when outside agents are allowed.' : 'Each change is one undoable step.'],
       ...(typeof a.expiresAt === 'number' ? { expires: a.expiresAt } : {}),
     };
     open.set(item.id, { request, reply });

@@ -12,6 +12,12 @@ export interface SimilarFont { id: string; family: string; style: string; score:
 export interface FontOutlines { key: string; upm: number; whole: boolean; glyphs: Record<string, Array<string | number>>; chars?: Record<string, string> }
 export interface LlmStatus { configured: boolean; baseUrl: string; model: string; hasKey: boolean; store: 'system' | 'file'; vision?: boolean }
 export interface BridgeItem { id: string; name: string; arguments: Record<string, unknown>; inapp?: boolean; once?: boolean }
+export const asksEachTime = (item: BridgeItem): boolean => item.name === '__consent__' && item.arguments?.each === true;
+export function consentOffers(item: BridgeItem): Array<'deny' | 'once' | 'always'> {
+  const listed = Array.isArray(item.arguments?.answers) ? (item.arguments.answers as unknown[]) : ['deny', 'always'];
+  const each = asksEachTime(item);
+  return listed.filter((x): x is 'deny' | 'once' | 'always' => x === 'deny' || x === 'once' || (x === 'always' && !each));
+}
 const BRIDGE_HEADER = 'X-Formpath-Bridge';
 
 export class ApiError extends Error {
