@@ -68,3 +68,13 @@ def test_an_extra_named_in_the_requirements_is_followed(notices):
     assert notices._wanted('httptools>=0.6.3; extra == "standard"', {"standard"}) == "httptools"
     assert notices._wanted('httptools>=0.6.3; extra == "standard"', set()) is None
     assert notices._wanted('pywinpty; sys_platform == "win32"', set()) == "pywinpty"
+
+
+def test_crates_published_without_a_licence_file_carry_the_kept_texts(notices):
+    kept = {s.name + "-" + s.version: s for s in notices.parse(Path(notices.OUT).read_text(encoding="utf-8"))
+            if s.kind == "crate" and "notices_texts/crates/" in s.note}
+    folders = sorted(p.name for p in (SETUP / "notices_texts" / "crates").iterdir() if (p / "SOURCE.txt").is_file())
+    assert folders and sorted(kept) == folders
+    for name, section in kept.items():
+        assert section.files and f"crates/{name}/SOURCE.txt" in section.note
+        assert " at " in section.note or "reconstructed from the SPDX" in section.note

@@ -92,3 +92,40 @@ def _licence_files(folder: str, named: Optional[str]) -> List[Tuple[str, str]]:
         with open(os.path.join(folder, name), "r", encoding="utf-8", errors="replace") as handle:
             files.append((name, handle.read()))
     return files
+
+
+# Crates published without a licence file: the upstream texts (or a text reconstructed from the SPDX list) are kept
+# under setup/notices_texts/crates/<name>-<version>/, with a SOURCE.txt saying where each file came from.
+TEXTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "notices_texts", "crates")
+SOURCE_FILE = "SOURCE.txt"
+
+
+def kept_texts(crate: Crate) -> Optional[Tuple[List[Tuple[str, str]], str]]:
+    folder = os.path.join(TEXTS, f"{crate[0]}-{crate[1]}")
+    source_path = os.path.join(folder, SOURCE_FILE)
+    if not os.path.isfile(source_path):
+        return None
+    files = []
+    for name in sorted(os.listdir(folder)):
+        if name != SOURCE_FILE and os.path.isfile(os.path.join(folder, name)):
+            with open(os.path.join(folder, name), "r", encoding="utf-8") as handle:
+                files.append((name, handle.read()))
+    with open(source_path, "r", encoding="utf-8") as handle:
+        source = handle.read().split("\n")
+    return files, _kept_note(source, os.path.relpath(source_path, os.path.dirname(os.path.dirname(TEXTS))))
+
+
+def _field(lines: List[str], key: str) -> List[str]:
+    return [line[len(key):].strip() for line in lines if line.startswith(key)]
+
+
+def _kept_note(source: List[str], where: str) -> str:
+    lead = "The published crate carries no licence file; "
+    if source and source[0].startswith("reconstructed"):
+        licence = ", ".join(_field(source, "Declared licence:"))
+        standard = ", ".join(_field(source, "Standard text:"))
+        return (f"{lead}none exists upstream, so its text is reconstructed from the SPDX {licence} text ({standard}) "
+                f"(see setup/{where}).")
+    repo = ", ".join(_field(source, "Repository:"))
+    refs = ", ".join(dict.fromkeys(_field(source, "Ref:")))
+    return f"{lead}its licence texts are the upstream files from {repo} at {refs} (see setup/{where})."
