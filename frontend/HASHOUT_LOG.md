@@ -5469,3 +5469,21 @@ const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
 ```
 
 The bar now calls `openUnder`, which keeps the top at the button's bottom plus 4, never flips, and sets an inline `max-height` of `menuCap(y)` (the smaller of 75% of the window and the room to 4 pixels above its bottom) while the card is still `visibility: hidden`, so it never paints at the wrong size. `floor` remembers that top; `openBeside` reads the root menu's floor, takes the same cap before measuring and never places a submenu above it, still beside its row. The bar closes its menu on `resize`, which is how the cap follows the window.
+
+### src/ui/menu.ts, src/styles/panels.css · the more-below hint on a cut-off menu
+- refers-to: src/ui/menu.ts :: PopupMenu.list, PopupMenu constructor, setItems, openAt, openUnder, openBeside, showMore; src/styles/panels.css :: @property --menu-more, .cv-menu[role="menu"], .cv-menu-list, .cv-menu-more, .has-more, .no-fade
+- kind: decision
+- logged: v0.64.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX rule 8, from FormVis 2.8.4. The menu is see-through glass, so the fade cannot be a gradient over the rows or a mask on the card: the card (`.cv-menu`) no longer scrolls and holds `.cv-menu-list`, which scrolls and carries the mask, and the pill `.cv-menu-more` (glass tokens, `currentColor` chevron, `pointer-events: none`). `max-height` stays on the card. Removed from the constructor, `setItems` and the three open routines:
+
+```ts
+this.panel = el('<div class="cv-menu" role="menu" hidden></div>');
+this.panel.addEventListener('scroll', () => this.closeSub(), { passive: true });
+this.panel.textContent = '';
+this.panel.appendChild(s);
+this.panel.appendChild(node);
+this.panel.scrollTop = 0;
+```
+
+The rows, separators, `textContent` reset, every `scrollTop = 0` and the `scroll` listener now use the list. `showMore(true)` runs while the card is still hidden, with `no-fade` on for one forced style read, so a long menu opens with the hint already in place and never fades in; on scroll it fades out in 160 ms at the last row and back in over 490 ms (the duration of the state being entered). The hint shows only when the root menu has a floor. The flex layout rule is scoped to `.cv-menu[role="menu"]` because `.cv-similar` (similar fonts, `role="listbox"`) also wears `.cv-menu`, keeps its rows directly in the card and must keep scrolling there. Nothing outside `menu.ts` read a menu's children or `scrollTop`. Rows are never rebuilt to measure.
