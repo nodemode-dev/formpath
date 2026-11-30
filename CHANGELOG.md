@@ -2,6 +2,16 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.64.0 · 2026-11-30
+
+Menus that are taller than the room under the menu bar. Tried in Chromium on Linux; nothing in this release has run on real Windows or macOS.
+
+- A menu bar menu opens just under its name and never covers the menu bar. It is at most three quarters of the window tall, and the rest of it scrolls. Before, a long menu in a short window was moved up to the top of the window, over File, Edit and the rest of the bar.
+- Submenus open beside their row and stay under the menu bar, with the same height limit.
+- A menu that is cut off fades out at its bottom and shows a small down arrow while there are more items below. Both go away at the last item and come back when you scroll up. A menu that fits shows nothing.
+- The canvas menu, the layer menu, the panel menus and the other menus that open where you click still open at the pointer, but no longer cover the menu bar, take the same height limit and show the same hint.
+- Not in this release: the toolbar's tool flyouts are unchanged, so a very long list of hidden tools in a short window can still reach the top of the window. The three demos are not rebuilt and still say 0.59.0, because their build stops on the text shaping library.
+
 ## 0.63.0 · 2026-11-26
 
 What 0.62.0 listed as not in the release under issue 17, and the small things found on the way. Tried in a Chromium window on Linux, on public PDFs and PDFs made here, against the browser's own drawing of the same text, and for the Windows launchers under Wine; nothing in this release has run on real Windows or macOS, and no real input method was used.
