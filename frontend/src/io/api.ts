@@ -62,6 +62,7 @@ export const engineStatus = {
 
 export const api = {
   async capabilities(): Promise<Capabilities | null> { try { const c = await json<Capabilities>(await request('/capabilities')); noteEngine(true); return c; } catch { noteEngine(false); return null; } },
+  async notices(): Promise<string> { return (await request('/notices')).text(); },
   async library(): Promise<LibraryItem[]> { return json<LibraryItem[]>(await request('/projects')); },
   async save(name: string, manifest: object, files: FilePart[], base = ''): Promise<{ name: string; path: string; version?: string; conflict?: boolean; kept?: string }> {
     return json(await request('/projects/save', { method: 'POST', body: form({ name, manifest: JSON.stringify(manifest), base }, files) }));

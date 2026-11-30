@@ -1070,6 +1070,31 @@ Both launchers expanded `%*` or `%2` to `%9` inside a parenthesised block. `cmd`
 
 Package copied every font the document uses and said nothing about licences. It now names the copied fonts whose `fsType` restricts embedding and asks the person to check that the licence also lets them pass the font on before they share the package. No font is ever dropped: a package without its fonts opens wrong on the next computer, and whether a licence allows passing the file on is the person's reading to make, not the app's.
 
+### app/services/agent_lookup.py, claude_code.py, agent_programs.py, setup/claude_launch.py, setup/agents.py · the finder is version 1.1.0, one Windows starter
+- refers-to: app/services/agent_lookup.py :: VERSION, plain_name, batch_file, shim_target, cmd_safe, CommandLineRefused, start_argv; app/services/claude_code.py :: via_cmd, _start, argv, _chat_argv, located; app/services/agent_programs.py :: _claude_signed_in, open_terminal; setup/claude_launch.py :: via_cmd, main; setup/agents.py :: LOOKUP_HASHES, _refused, install_claude; tests/test_windows_start.py
+- kind: decision
+- logged: v0.63.0 · 2026-11-29
+
+The file was replaced whole by FormVis's 1.1.0, SHA-256 `313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e`, and `LOOKUP_HASHES` now holds only that version. The finder itself now does what `agent_shim.py` did on top of it: it reads a program name the way Windows opens it (any letter case, trailing dots or spaces, a `::$DATA` stream name), follows npm, pnpm and bun `.cmd` shims to their node or bun script or their `.exe` and starts that with the words as an argv list, and for any other batch file refuses a word cmd.exe would change with `CommandLineRefused`, an `OSError`. It is stricter than the shim was in one way: a program path with a space may not hold `@` or be followed by a word that has a space or is empty.
+
+Removed: `app/services/agent_shim.py` (`npm_target`, `unshim`, `through_cmd`, `plain`, `cmd_safe`, `refusal`) and `claude_code._direct` and `_wrap`. The refusals before a version check in `claude_code.located`, `agent_programs._claude_signed_in`, `setup/claude_launch.py` and `setup/agents.py` are gone because `check` and `run` go through `start_argv`, which refuses before anything starts, and `check` turns the refusal into a broken finding with its sentence.
+
+Kept, formpath's own: `claude_code._start` turns the refusal into `ValueError`, so the tab routes answer as before; a first message cmd would change is refused with the advice to use the Chat tab; Chat passes its message on standard input when the program still starts through cmd (`via_cmd`); the launcher hands such a program its server list as a file; setup says why it does not add the MCP server.
+
+Tests changed, and why: `tests/test_windows_start.py` called `agent_shim`; it now holds the same cases against the finder, plus pnpm and bun shims, a shim whose runner changes between lines, the spaced-path rule, `plain_name`, and a check that never starts a changed batch path. Not run: Windows, a real npm, pnpm or bun install.
+
+### app/core/config.py, app/routers/system.py, setup/notices.py · the full third-party licence texts ship and are checked
+- refers-to: app/core/config.py :: NOTICES_NAME, notices_path; app/routers/system.py :: notices, NOTICES_CAP; formpath_engine.py :: selfcheck; setup/notices.py; setup/notices_crates.py; setup/notices_texts/; tests/test_notices.py
+- kind: decision
+- logged: v0.63.0 · 2026-11-29
+
+NOTICE.md lists the components; it did not carry their licence texts. `THIRD-PARTY-NOTICES.txt` at the repository root now holds them, written by `setup/notices.py` on FormDAM's model: the Python runtime's LICENSE.txt; every distribution the engine can freeze on macOS, Linux or Windows (the requirements, the extras they name, such as `uvicorn[standard]`, and what those require, with each platform's markers), with the licence files from its installed metadata; the production npm packages from `frontend/package-lock.json`; every crate the desktop shell's Cargo.lock reaches, with the licence files from the cargo registry cache, or its SPDX licence and repository with a note when the crate ships none; and five third-party works kept in the tree (the Adobe CMap files, HarfBuzz inside harfbuzz.wasm, and the Lucide, Phosphor and Remix Icon icons), whose texts are in `setup/notices_texts/`. Identical texts are printed once and referred to by number. formpath downloads no binaries, so there is no binary section.
+
+A package that ships on another system and is not installed here is read from a wheel: `--wheels DIR`. `NOTICES_CRATE_SRC` adds unpacked crate folders to the registry cache. `--check` reads only the file, the requirements and the lock files: it fails when a pinned requirement is listed at another version, when an installed distribution of the closure, a production npm package, a locked crate or a kept work has no section, or when a section names something that no longer ships. CI runs it in the test job.
+
+The file is frozen into the engine (`setup/freeze_backend`, `.bat`) and carried by the installers (`bundle.resources`). `GET /api/notices` answers it as plain text, 404 when the build has none, and refuses a file over 16 MB; `--selfcheck` reports `notices_bundled`.
+
+Seen: generated on macOS with the wheels of pywinpty, pywin32-ctypes, colorama, jeepney, secretstorage, cryptography, cffi and pycparser and the one crate missing from the cache unpacked beside it; 40 Python distributions, 10 npm packages, 5 kept works and 515 crates, none without a licence statement; `--check` passes. Not run: the check on Linux or Windows, a frozen engine, a built installer.
 ### app/routers/mcp.py, app/core/files.py · file writes ask each time, and an existing file needs replace
 - refers-to: app/routers/mcp.py :: _REPLACE, EACH_TIME_ANSWERS, _writes_files, _consent_request, _ask_caller, _call, _taken, _keep_existing, _write, _run, mcp; app/core/files.py :: write_exclusive; frontend/src/io/api.ts :: asksEachTime, consentOffers; frontend/src/automation/agent-bridge.ts :: loop; frontend/src/dock-adapter.ts :: outsideAgents.arrive; tests/test_file_write_consent.py
 - kind: decision

@@ -120,7 +120,7 @@ In the window, Window > Terminal (or the Terminal button in the title bar) opens
 - **Service:** a FastAPI engine for projects, fonts, file import and export, and the MCP endpoint at `/mcp`.
 - **Desktop:** a Tauri 2 shell that starts the engine as a sidecar.
 - **UI:** keyed DOM patching and a pre-paint theme boot, so changes do not flash or re-render.
-- **Size:** about 62,900 lines of TypeScript, 2,400 of CSS, 8,200 of Python and 800 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
+- **Size:** about 62,900 lines of TypeScript, 2,400 of CSS, 8,900 of Python and 800 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
 - **Tested:** Vitest suites for `.fpth`, SVG, PDF, Pathfinder and type outlines, plus pytest suites for the engine guard, consent, MCP, versions and project files.
 
 ## Download

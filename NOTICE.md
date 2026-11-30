@@ -1,6 +1,6 @@
 # Third-party notices
 
-formpath is licensed under the Apache License 2.0 (see `LICENSE`). It includes or depends on the following works.
+formpath is licensed under the Apache License 2.0 (see `LICENSE`). It includes or depends on the following works. This file is the list, with the reason each one is there; `THIRD-PARTY-NOTICES.txt` holds the full licence text of everything the app ships (the Python packages frozen into the engine, the production npm packages built into the window, every Rust crate in the desktop shell and the third-party works kept in this repository). `setup/notices.py` writes it and `python3 setup/notices.py --check` fails in CI when something that ships has no notice there.
 
 ## Included in this repository
 
@@ -51,7 +51,7 @@ Tauri links these crates unedited (no `[patch]` and no vendored copy):
 | webpki-root-certs | CDLA-Permissive-2.0 | root certificates for the updater's TLS |
 | r-efi | MIT OR Apache-2.0 OR LGPL-2.1-or-later | used under MIT |
 
-The Linux AppImage also carries the build machine's WebKitGTK, GTK and GLib (LGPL-2.1-or-later) as separate shared libraries. The installers carry this file and `LICENSE`.
+The Linux AppImage also carries the build machine's WebKitGTK, GTK and GLib (LGPL-2.1-or-later) as separate shared libraries. The installers carry this file, `LICENSE` and `THIRD-PARTY-NOTICES.txt` (`bundle.resources`); `THIRD-PARTY-NOTICES.txt` is also frozen into the engine, which shows it under About formpath, Third-party notices.
 
 ## Build tools, not distributed
 

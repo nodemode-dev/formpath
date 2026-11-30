@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from app.core import config
-from app.services import agent_lookup, agent_shim, claude_code, terminal
+from app.services import agent_lookup, claude_code, terminal
 
 TOKEN_VAR = "FORMPATH_INAPP_TOKEN"
 PROGRAMS = {
@@ -26,8 +26,6 @@ def find(kind: str) -> str | None:
 def _claude_signed_in(path: str) -> bool | None:
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return True
-    if agent_shim.refusal([path, "auth", "status"]):
-        return None
     try:
         out = agent_lookup.run([path, "auth", "status"], claude_code.child_env(path), claude_code.CHECK_WAIT)
         data = json.loads(out.stdout)
@@ -144,7 +142,7 @@ def open_terminal(kind: str, cols: int = 100, rows: int = 30) -> dict:
     try:
         if own:
             write_tab_entry(own, token)
-        session = terminal.open_session(folder, cols, rows, program["title"], claude_code._wrap([path] + (codex_args() if kind == "codex" else [])), env, kind, token)
+        session = terminal.open_session(folder, cols, rows, program["title"], claude_code._start([path] + (codex_args() if kind == "codex" else [])), env, kind, token)
     except BaseException:
         claude_code.revoke(token)
         if own:
