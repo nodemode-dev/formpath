@@ -5454,3 +5454,18 @@ About formpath has a closed "Third-party notices" section under the licence line
 - logged: v0.63.0 · 2026-11-29
 
 The engine marks the question for an outside agent's file write with `each: true` (backend HASHOUT, the same date). While Outside agents is Allowed the loop answered every `__consent__` itself; it now hands a question with `each: true` to the dialog. `consentOffers` builds the dialog's buttons from the engine's `answers` and never offers Always allow on such a question, and the dialog's note says that writing files asks each time instead of "Each change is one undoable step.", which a written file is not. The shared dock module is unchanged: it already shows only the offered answers.
+
+### src/ui/menu.ts · menu bar dropdowns stay under the bar and take a three-quarter cap
+- refers-to: src/ui/menu.ts :: MENU_SHARE, MENU_PAD, menuCap, PopupMenu.floor, PopupMenu.openUnder, PopupMenu.openBeside, MenuBar.open
+- kind: fix
+- logged: v0.64.0 · 2026-11-30
+
+FORM-MENU-OVERLAP-FIX (guide 1.2.0), from FormVis 2.8.3. `MenuBar.open` placed its dropdowns with `openAt`, the right-click routine: a menu longer than the room under the bar was flipped above its point and clamped to 4 pixels from the window top, over the bar, and the stylesheet cap `calc(100vh - 8px)` was bigger than that room. Submenus clamped to the window top the same way. Removed from `MenuBar.open` and `openBeside`:
+
+```ts
+m.menu.openAt(b.left, b.bottom + 4);
+const w = this.panel.offsetWidth, h = this.panel.offsetHeight, pad = 4;
+const y = Math.max(pad, Math.min(row.top - pad, window.innerHeight - h - pad));
+```
+
+The bar now calls `openUnder`, which keeps the top at the button's bottom plus 4, never flips, and sets an inline `max-height` of `menuCap(y)` (the smaller of 75% of the window and the room to 4 pixels above its bottom) while the card is still `visibility: hidden`, so it never paints at the wrong size. `floor` remembers that top; `openBeside` reads the root menu's floor, takes the same cap before measuring and never places a submenu above it, still beside its row. The bar closes its menu on `resize`, which is how the cap follows the window.
