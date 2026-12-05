@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formpath.formai.studio/"><b>Download FormPath on formai.studio</b></a> ·
+  <a href="https://formpath.formai.tools/"><b>Download FormPath on formai.tools</b></a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
 
@@ -127,9 +127,9 @@ In the window, Window > Terminal (or the Terminal button in the title bar) opens
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormPath for macOS](https://formai.studio/get/formpath/macos) | [FormPath releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpath-v&expanded=true) |
-| Windows | [Download FormPath for Windows](https://formai.studio/get/formpath/windows) | [FormPath releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpath-v&expanded=true) |
-| Linux | [Download FormPath for Linux](https://formai.studio/get/formpath/linux) | [FormPath releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpath-v&expanded=true) |
+| macOS | [Download FormPath for macOS](https://formai.tools/get/formpath/macos) | [FormPath releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpath-v&expanded=true) |
+| Windows | [Download FormPath for Windows](https://formai.tools/get/formpath/windows) | [FormPath releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpath-v&expanded=true) |
+| Linux | [Download FormPath for Linux](https://formai.tools/get/formpath/linux) | [FormPath releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpath-v&expanded=true) |
 
 All FormPath builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
 
