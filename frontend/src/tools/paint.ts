@@ -417,7 +417,7 @@ function ctxHit(d: PathData, p: Pt): boolean {
   return !!hc && hc.isPointInPath(cachedPath(d), p.x, p.y, 'evenodd');
 }
 
-const SB = { on: false, pts: [] as Pt[], hover: null as PathData | null, alt: false };
+const SB = { on: false, pts: [] as Pt[], hover: null as PathData | null, alt: false, cut: null as { key: string; removed: PathData[] } | null };
 registerTool({
   id: 'shapeBuilder', label: 'Shape Crafter Tool', group: 'shapeBuilder', order: 73, shortcut: 'Shift+M',
   icon: () => 'vShapeBuilder',
@@ -430,14 +430,14 @@ registerTool({
     SB.alt = !!p?.alt;
     ctx.redraw();
   },
-  down: (ctx, p) => { SB.on = true; SB.pts = [p.doc]; SB.alt = p.alt; },
+  down: (ctx, p) => { SB.on = true; SB.pts = [p.doc]; SB.alt = p.alt; SB.cut = null; },
   move: (ctx, p) => { if (!SB.on) return; SB.pts.push(p.doc); ctx.redraw(); },
   up: (ctx, p) => {
     if (!SB.on) return;
     SB.on = false;
     const e = ctx.engine;
     if (e.hasSelection) e.shapeBuild(SB.pts, p.alt || SB.alt);
-    cache = null; SB.pts = [];
+    cache = null; SB.pts = []; SB.cut = null;
     ctx.redraw();
   },
   overlay: (ctx, g) => {
@@ -452,6 +452,15 @@ registerTool({
         g.lineWidth = 1.5 / ctx.view().zoom;
         g.stroke(cachedPath(r.d));
       }
+      if (!SB.on) return;
+      const all = regions(e), key = `${SB.alt}|${hits.map((r) => all.indexOf(r)).join(',')}`;
+      if (SB.cut?.key !== key) SB.cut = { key, removed: e.shapeCrafterCut(SB.pts, SB.alt).removed.map((sp) => [sp]) };
+      const z = ctx.view().zoom;
+      g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e);
+      g.lineWidth = 3 / z;
+      g.setLineDash(SB.alt ? [] : [4 / z, 3 / z]);
+      for (const d of SB.cut.removed) g.stroke(cachedPath(d));
+      g.setLineDash([]);
     });
     if (SB.on) { const v = ctx.view(); g.save(); g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e); g.beginPath(); SB.pts.forEach((q, i) => { const s = v.toScreen(q); if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); }); g.stroke(); g.restore(); }
   },

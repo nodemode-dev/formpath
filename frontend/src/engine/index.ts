@@ -20,7 +20,7 @@ import { clampArtboardSide } from './types';
 import { convertLive, editLive, type ConvertKind, type LivePatch } from './ops/live-shapes';
 import { addTextStyle, applyCharStyle, applyParaStyle, deleteTextStyle, fontsUsed, redefineTextStyle, renameTextStyle, replaceFont, type FontUse, type TextStyleKind } from './ops/text-styles';
 import { anchorCount, mixPathfinder, objectOnPath, trapShapes, ungroupAll, type OnPathArgs, type TrapArgs } from './ops/illustrator';
-import { expandCompoundShape, geometryOf, pathOperation, pathfinder, releaseCompoundShape, setShapeMode, shapeBuild, type PathOp, type PathOpArgs, type PathfinderOp } from './ops/paths';
+import { expandCompoundShape, geometryOf, pathOperation, pathfinder, releaseCompoundShape, setShapeMode, shapeBuild, shapeCrafterCut, type PathOp, type PathOpArgs, type PathfinderOp } from './ops/paths';
 import { isLive, liveExpanded, pathfinderOptions, setPathfinderOptions, type PathfinderOptions } from './pathfinder';
 import { basicAppearance, BLACK, effect, emptyAppearance, fill, firstFill, firstStroke, freeformGradient, hex, NONE, resolvePaint, sameColor, solid, stroke, toRgb, WHITE, withFirstFill, withFirstStroke } from './paint';
 import { intersections, splitAtOffsets } from './kernel';
@@ -796,7 +796,16 @@ export class Engine extends Emitter<EngineEvents> {
     const label: Record<PathOp, string> = { offset: 'Offset Path', outline_stroke: 'Outline Stroke', simplify: 'Simplify', smooth: 'Smooth', join: 'Join', average: 'Average', reverse: 'Reverse Path Direction', add_anchors: 'Add Anchor Points', remove_anchors: 'Remove Anchor Points', divide_objects_below: 'Divide Objects Below', split_into_grid: 'Split Into Grid', clean_up: 'Clean Up', close: 'Close Path', open: 'Open Path' };
     return this.run(label[op], (d, t) => pathOperation(d, t, op, { anchors: p.anchors, ...args }), ids);
   }
-  shapeBuild(points: Pt[], erase: boolean, ids?: string[]): boolean { return this.run(erase ? 'Shape Crafter Delete' : 'Shape Crafter', (d, t) => shapeBuild(d, t, points, erase), ids); }
+  shapeBuild(points: Pt[], erase: boolean, ids?: string[]): boolean {
+    const before = this.current?.doc;
+    const ok = this.run(erase ? 'Shape Crafter Delete' : 'Shape Crafter', (d, t) => shapeBuild(d, t, points, erase, undefined, this.fillPaint), ids);
+    if (before && this.current?.doc === before) { this.notice(erase ? 'Nothing erased: an edge goes only when every region beside it is erased.' : 'Nothing merged: drag across the regions to merge.'); return false; }
+    return ok;
+  }
+  shapeCrafterCut(points: Pt[], erase: boolean, ids?: string[]): { faces: PathData[]; removed: SubPath[] } {
+    const p = this.current;
+    return p ? shapeCrafterCut(p.doc, this.targetIds(ids), points, erase) : { faces: [], removed: [] };
+  }
   align(action: AlignAction, to: 'selection' | 'artboard' | 'key' = 'selection', key: string | null = null, spacing: number | null = null, ids?: string[]): boolean {
     const p = this.current; if (!p) return false;
     const t = this.targetIds(ids);
