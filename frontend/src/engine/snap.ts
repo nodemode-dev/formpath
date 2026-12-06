@@ -225,14 +225,14 @@ function fitAxis(list: Rule[], feats: number[], tol: number): { d: number; rule:
 interface Span { a: number; b: number; c0: number; c1: number }
 function spacing(r: Rect, boxes: Rect[], vertical: boolean, tol: number): { d: number; lines: SnapLine[]; tags: SnapTag[] } | null {
   const S = (x: Rect): Span => (vertical ? { a: x.y, b: x.y + x.h, c0: x.x, c1: x.x + x.w } : { a: x.x, b: x.x + x.w, c0: x.y, c1: x.y + x.h });
-  const me = S(r), size = me.b - me.a, others = boxes.map(S).filter((s) => s.c0 < me.c1 && s.c1 > me.c0);
+  const me = S(r), size = me.b - me.a, all = boxes.map(S), others = all.filter((s) => s.c0 < me.c1 && s.c1 > me.c0);
   const leftOf = (x: Span, list: Span[]): Span | null => list.filter((s) => s.b <= x.a + tol && s !== x).reduce<Span | null>((m, s) => (!m || s.b > m.b ? s : m), null);
   const rightOf = (x: Span, list: Span[]): Span | null => list.filter((s) => s.a >= x.b - tol && s !== x).reduce<Span | null>((m, s) => (!m || s.a < m.a ? s : m), null);
   const A = leftOf(me, others), B = rightOf(me, others);
   const opts: Array<{ d: number; gaps: Array<[number, number]> }> = [];
   if (A && B && B.a - A.b > size) { const p = (A.b + B.a - size) / 2; opts.push({ d: p - me.a, gaps: [[A.b, p], [p + size, B.a]] }); }
-  if (A) { const A2 = leftOf(A, boxes.map(S).filter((s) => s.c0 < A.c1 && s.c1 > A.c0)); if (A2 && A.a - A2.b > 0) { const g = A.a - A2.b, p = A.b + g; opts.push({ d: p - me.a, gaps: [[A2.b, A.a], [A.b, p]] }); } }
-  if (B) { const B2 = rightOf(B, boxes.map(S).filter((s) => s.c0 < B.c1 && s.c1 > B.c0)); if (B2 && B2.a - B.b > 0) { const g = B2.a - B.b, p = B.a - g - size; opts.push({ d: p - me.a, gaps: [[p + size, B.a], [B.b, B2.a]] }); } }
+  if (A) { const A2 = leftOf(A, all.filter((s) => s.c0 < A.c1 && s.c1 > A.c0)); if (A2 && A.a - A2.b > 0) { const g = A.a - A2.b, p = A.b + g; opts.push({ d: p - me.a, gaps: [[A2.b, A.a], [A.b, p]] }); } }
+  if (B) { const B2 = rightOf(B, all.filter((s) => s.c0 < B.c1 && s.c1 > B.c0)); if (B2 && B2.a - B.b > 0) { const g = B2.a - B.b, p = B.a - g - size; opts.push({ d: p - me.a, gaps: [[p + size, B.a], [B.b, B2.a]] }); } }
   const best = opts.filter((x) => Math.abs(x.d) <= tol).sort((x, y) => Math.abs(x.d) - Math.abs(y.d))[0];
   if (!best) return null;
   const c = (Math.max(me.c0, ...others.map((s) => s.c0)) + Math.min(me.c1, ...others.map((s) => s.c1))) / 2, mid = Number.isFinite(c) ? c : (me.c0 + me.c1) / 2, k = tol * 0.6;

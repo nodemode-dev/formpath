@@ -64,7 +64,7 @@ export function dragTransform(ctx: ToolContext, S: Drag, p: ToolPointer): void {
   if (S.mode === 'move') {
     const q = p.shift ? constrainAngle(S.start, p.doc) : p.doc;
     let dx = q.x - S.start.x, dy = q.y - S.start.y;
-    if (!p.shift) { const s = ctx.snapRect({ x: b.x + dx, y: b.y + dy, w: b.w, h: b.h }, new Set(S.ids), q); dx += s.dx; dy += s.dy; }
+    if (!p.shift) { const s = ctx.snapRect({ x: b.x + dx, y: b.y + dy, w: b.w, h: b.h }, new Set(p.alt ? [] : S.ids), q); dx += s.dx; dy += s.dy; }
     const r = transformNodes(origin, S.ids, translate(dx, dy), p.alt, xf(e));
     S.copyIds = p.alt ? r.ids : null;
     e.dragTo(r.doc);

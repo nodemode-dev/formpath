@@ -2355,6 +2355,8 @@
 "Note Paper",
 "Nothing changed.",
 "Nothing deleted: scribble over the shape to delete",
+"Nothing erased: an edge goes only when every region beside it is erased.",
+"Nothing merged: drag across the regions to merge.",
 "Nothing merged: scribble across two or more regions",
 "Nothing punched: scribble over a region where two or more shapes overlap",
 "Nothing there to take colors from.",

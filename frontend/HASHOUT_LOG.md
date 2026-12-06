@@ -5500,3 +5500,32 @@ const top = Math.max(4, Math.min(fitsBelow ? y : y - h, window.innerHeight - h -
 ```
 
 `openAt` now sets `floor` to `barFloor()` (the bottom of `.cv-menubar` plus 4, or 4 when the bar is hidden for the macOS system menu and has no height), sets `max-height: menuCap(floor)` before measuring, never places the top above the floor, and runs `showMore(true)` before it shows. It still opens at the pointer, flipped left or above when there is no room. Every menu opened at a point in formpath goes through `openAt`, so the canvas menu, the layer row menu, the panel tab menu, the swatch, brush, symbol and graphic style library menus and the Appearance effects menu all get the floor, the cap and the hint, and their submenus follow through `openBeside`. Not changed: `.cv-similar` (similar fonts, opened under its button by its own code, at most ten rows), the dock menu, and the toolbar flyout in `src/ui/rail.ts` (`Rail.place`), which opens beside its tool button, not at the pointer, and has no cap; a very long "more tools" flyout in a short window can still reach above the bar. It is left for its own change.
+
+### src/engine/ops/paths.ts · Shape Crafter merges and erases on a network of stroked lines
+- refers-to: src/engine/ops/paths.ts :: shapeBuild, networkBuild, networkPieces, rebuildSub, shapeCrafterCut; src/engine/index.ts :: Engine.shapeBuild, Engine.shapeCrafterCut; src/tools/paint.ts :: shapeBuilder overlay
+- kind: fix
+- logged: v0.64.1 · 2026-12-06
+
+Issue #25, bug 1. The tool's highlight came from `computeFaces` (the planar arrangement of the selection's edges, the same model as Fill Regions), but the commit built faces with `arrangement(geometryOf(...))`, which is area based. Open stroked lines have no area, so no face held the stroke's points and the release changed nothing. Now, when no target carries a visible fill (or the area model picks nothing), `networkBuild` works on the exact faces the tool shows.
+
+Each subpath is split at its crossings with every other subpath (`intersections` and `splitAtOffsets`, the pattern of `Engine.edgePieces`). A piece's neighbouring faces are the faces whose boundary passes within 0.2 of the piece's arc-length midpoint; a piece on no boundary (a tail pruned by `planarFaces`) counts the face that contains it and is marked `inside`. Merge: one closed shape made of the picked faces united, painted with the current fill (`Engine.fillPaint`, so none when nothing is set) and the first visible stroke of the first line, placed just below the first selected object; pieces whose every neighbouring face is picked, with at least two neighbours or `inside`, are removed, so the merged area has no lines across it and the lines on its outline stay. Erase: every piece whose neighbouring faces are all picked goes, outer-edge pieces included; a piece beside a kept face stays, so kept faces stay closed. Pieces left on a subpath are joined back into runs (a closed subpath joins across its seam), a path with nothing left is removed, and a group or compound left empty is removed. Subpaths with nothing removed are kept as they were, not split.
+
+The operation still comes only from Alt or the `operation` argument (CLAUDE.md, the patent rule): the stroke only picks faces. When nothing changes the engine says why in a notice and returns false, and no history step is made. While dragging, the overlay draws the pieces that will go (red solid for erase, dashed in the layer colour for merge), recomputed only when the set of picked faces changes.
+
+### src/tools/select.ts · Alt-drag keeps the originals as smart guide targets
+- refers-to: src/tools/select.ts :: dragTransform (move); src/ui/stage.ts :: snapBoxRaw (targets cache keyed on the exclude set)
+- kind: fix
+- logged: v0.64.1 · 2026-12-06
+
+Issue #25, bug 2. A move passed `new Set(S.ids)` to `snapRect`, the moving objects, so they are not guide targets for themselves. With Alt the originals stay where they were and the copies move, yet the originals were still excluded, so no alignment guide or spacing measure ever appeared against the object being copied. With Alt the exclude set is now empty: the copies are not in `dragOrigin`, so nothing can snap to itself, and the target cache in `stage.ts` follows the exclude set when Alt is pressed or released mid-drag. A plain move is unchanged.
+
+### src/engine/snap.ts · equal-spacing snap for lines and other thin objects
+- refers-to: src/engine/snap.ts :: spacing (leftOf, rightOf)
+- kind: fix
+- logged: v0.64.1 · 2026-12-06
+
+Issue #25, bug 3. `leftOf` and `rightOf` skip the box they search from with `s !== x`, but the second search (`A2`, `B2`) ran over a fresh `boxes.map(S)`, so the box was a different object and was never skipped. A box narrower than the tolerance (a vertical line has width 0) passes `s.b <= x.a + tol` against itself and became its own neighbour: the second gap measured 0 and the `> 0` guard dropped the option, so no equal-spacing snap and no gap tags. The spans are now built once (`all`) and both searches filter that list, so the identity test holds. Removed:
+
+```ts
+if (A) { const A2 = leftOf(A, boxes.map(S).filter((s) => s.c0 < A.c1 && s.c1 > A.c0));
+```
