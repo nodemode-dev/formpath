@@ -5518,3 +5518,14 @@ The operation still comes only from Alt or the `operation` argument (CLAUDE.md, 
 - logged: v0.64.1 · 2026-12-06
 
 Issue #25, bug 2. A move passed `new Set(S.ids)` to `snapRect`, the moving objects, so they are not guide targets for themselves. With Alt the originals stay where they were and the copies move, yet the originals were still excluded, so no alignment guide or spacing measure ever appeared against the object being copied. With Alt the exclude set is now empty: the copies are not in `dragOrigin`, so nothing can snap to itself, and the target cache in `stage.ts` follows the exclude set when Alt is pressed or released mid-drag. A plain move is unchanged.
+
+### src/engine/snap.ts · equal-spacing snap for lines and other thin objects
+- refers-to: src/engine/snap.ts :: spacing (leftOf, rightOf)
+- kind: fix
+- logged: v0.64.1 · 2026-12-06
+
+Issue #25, bug 3. `leftOf` and `rightOf` skip the box they search from with `s !== x`, but the second search (`A2`, `B2`) ran over a fresh `boxes.map(S)`, so the box was a different object and was never skipped. A box narrower than the tolerance (a vertical line has width 0) passes `s.b <= x.a + tol` against itself and became its own neighbour: the second gap measured 0 and the `> 0` guard dropped the option, so no equal-spacing snap and no gap tags. The spans are now built once (`all`) and both searches filter that list, so the identity test holds. Removed:
+
+```ts
+if (A) { const A2 = leftOf(A, boxes.map(S).filter((s) => s.c0 < A.c1 && s.c1 > A.c0));
+```
