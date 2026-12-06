@@ -2,6 +2,17 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.64.1 · 2026-12-06
+
+A fix release for issue 25: Shape Crafter on lines, and smart guides while copying. Type-checked and the existing test suite passes; not yet tried in the app window on any system.
+
+### Fixed
+- Shape Crafter: dragging across the regions of crossing lines now merges them. Before, the regions lit up while dragging and nothing happened on release. The merged area becomes one closed shape with the current fill and the lines' stroke, and the lines inside it are removed.
+- Shape Crafter: Alt-dragging across the regions of crossing lines removes the line pieces around those regions, including the outer edge. A piece that also borders a region you keep stays, so that region stays closed. The pieces that will go are drawn in red while you drag.
+- Shape Crafter: when a stroke changes nothing, a note says why instead of nothing happening.
+- Smart guides: Alt-dragging a copy shows alignment guides and the spacing measure against the original. Before, the original was ignored while copying.
+- Smart guides: equal spacing snaps for lines and other very thin objects, with the gap measures shown. Before, it never snapped for them.
+
 ## 0.64.0 · 2026-11-30
 
 Menus that are taller than the room under the menu bar. Tried in Chromium on Linux; nothing in this release has run on real Windows or macOS.
