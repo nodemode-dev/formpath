@@ -20,7 +20,7 @@ import { clampArtboardSide } from './types';
 import { convertLive, editLive, type ConvertKind, type LivePatch } from './ops/live-shapes';
 import { addTextStyle, applyCharStyle, applyParaStyle, deleteTextStyle, fontsUsed, redefineTextStyle, renameTextStyle, replaceFont, type FontUse, type TextStyleKind } from './ops/text-styles';
 import { anchorCount, mixPathfinder, objectOnPath, trapShapes, ungroupAll, type OnPathArgs, type TrapArgs } from './ops/illustrator';
-import { expandCompoundShape, geometryOf, pathOperation, pathfinder, releaseCompoundShape, setShapeMode, shapeBuild, shapeCrafterCut, type PathOp, type PathOpArgs, type PathfinderOp } from './ops/paths';
+import { expandCompoundShape, geometryOf, pathOperation, pathfinder, releaseCompoundShape, setShapeMode, shapeBuild, shapeCrafterCut, shapeCrafterLineFaces, type PathOp, type PathOpArgs, type PathfinderOp } from './ops/paths';
 import { isLive, liveExpanded, pathfinderOptions, setPathfinderOptions, type PathfinderOptions } from './pathfinder';
 import { basicAppearance, BLACK, effect, emptyAppearance, fill, firstFill, firstStroke, freeformGradient, hex, NONE, resolvePaint, sameColor, solid, stroke, toRgb, WHITE, withFirstFill, withFirstStroke } from './paint';
 import { intersections, splitAtOffsets } from './kernel';
@@ -805,6 +805,10 @@ export class Engine extends Emitter<EngineEvents> {
   shapeCrafterCut(points: Pt[], erase: boolean, ids?: string[]): { faces: PathData[]; removed: SubPath[] } {
     const p = this.current;
     return p ? shapeCrafterCut(p.doc, this.targetIds(ids), points, erase) : { faces: [], removed: [] };
+  }
+  shapeCrafterLineFaces(ids?: string[]): LiveFace[] | null {
+    const p = this.current;
+    return p ? shapeCrafterLineFaces(p.doc, this.targetIds(ids)) : null;
   }
   align(action: AlignAction, to: 'selection' | 'artboard' | 'key' = 'selection', key: string | null = null, spacing: number | null = null, ids?: string[]): boolean {
     const p = this.current; if (!p) return false;
