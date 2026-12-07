@@ -2,6 +2,16 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.64.2 · 2026-12-07
+
+A fix release for issue 27: the Shape Crafter keeps the selection, so you can merge again and again. Tried in Chromium on Linux on a grid of loose lines, the same grid grouped, three overlapping filled shapes, and lines over a filled background.
+
+### Fixed
+- Shape Crafter: after merging regions of crossing lines, the lines stay selected along with the new shape. Before, only the new shape stayed selected, so the next drag said "Nothing merged" until you selected everything again.
+- Shape Crafter: a merged shape can be merged again. Dragging from it into the regions next to it makes one larger shape, and dragging through two merged shapes joins them. Alt-dragging through a merged shape removes it.
+- Shape Crafter: on overlapping filled shapes, the pieces left after a merge are no longer put in a group. Each piece stays selected and can be merged on the next drag. Before, the next drag merged the whole group into one shape.
+- Shape Crafter: the highlight after a merge outlines the regions the next drag will pick, and the highlight from before the drag no longer stays on screen.
+
 ## 0.64.1 · 2026-12-06
 
 A fix release for issue 25: Shape Crafter on lines, and smart guides while copying. Type-checked and the existing test suite passes; not yet tried in the app window on any system.
