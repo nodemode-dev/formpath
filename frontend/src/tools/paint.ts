@@ -392,12 +392,12 @@ registerTool({
 });
 
 let cache: { key: string; doc: unknown; regions: Array<{ d: PathData }> } | null = null;
-function regions(e: Engine): Array<{ d: PathData }> {
+function regions(e: Engine, crafter = false): Array<{ d: PathData }> {
   const pr = e.current;
   if (!pr) return [];
-  const key = e.targetIds().join(',');
+  const key = `${crafter}|${e.targetIds().join(',')}`;
   if (!cache || cache.key !== key || cache.doc !== pr.doc) {
-    try { cache = { key, doc: pr.doc, regions: computeFaces(e.targetIds().map((id) => findNode(pr.doc, id)).filter((n): n is VNode => !!n), 0) }; } catch { cache = { key, doc: pr.doc, regions: [] }; }
+    try { cache = { key, doc: pr.doc, regions: (crafter ? e.shapeCrafterLineFaces() : null) ?? computeFaces(e.targetIds().map((id) => findNode(pr.doc, id)).filter((n): n is VNode => !!n), 0) }; } catch { cache = { key, doc: pr.doc, regions: [] }; }
   }
   return cache.regions;
 }
@@ -426,7 +426,7 @@ registerTool({
   hover: (ctx, p) => {
     const e = ctx.engine;
     SB.hover = null;
-    if (p && e.hasSelection) for (const r of regions(e)) if (ctxHit(r.d, p.doc)) { SB.hover = r.d; break; }
+    if (p && e.hasSelection) for (const r of regions(e, true)) if (ctxHit(r.d, p.doc)) { SB.hover = r.d; break; }
     SB.alt = !!p?.alt;
     ctx.redraw();
   },
@@ -437,12 +437,12 @@ registerTool({
     SB.on = false;
     const e = ctx.engine;
     if (e.hasSelection) e.shapeBuild(SB.pts, p.alt || SB.alt);
-    cache = null; SB.pts = []; SB.cut = null;
+    cache = null; SB.pts = []; SB.cut = null; SB.hover = null;
     ctx.redraw();
   },
   overlay: (ctx, g) => {
     const e = ctx.engine;
-    const hits = SB.on ? regions(e).filter((r) => SB.pts.some((q) => ctxHit(r.d, q))) : SB.hover ? [{ d: SB.hover }] : [];
+    const hits = SB.on ? regions(e, true).filter((r) => SB.pts.some((q) => ctxHit(r.d, q))) : SB.hover ? [{ d: SB.hover }] : [];
     if (!hits.length) return;
     inView(ctx, g, () => {
       for (const r of hits) {
@@ -453,7 +453,7 @@ registerTool({
         g.stroke(cachedPath(r.d));
       }
       if (!SB.on) return;
-      const all = regions(e), key = `${SB.alt}|${hits.map((r) => all.indexOf(r)).join(',')}`;
+      const all = regions(e, true), key = `${SB.alt}|${hits.map((r) => all.indexOf(r)).join(',')}`;
       if (SB.cut?.key !== key) SB.cut = { key, removed: e.shapeCrafterCut(SB.pts, SB.alt).removed.map((sp) => [sp]) };
       const z = ctx.view().zoom;
       g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e);
