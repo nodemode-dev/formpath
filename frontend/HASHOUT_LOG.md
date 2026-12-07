@@ -5529,3 +5529,16 @@ Issue #25, bug 3. `leftOf` and `rightOf` skip the box they search from with `s !
 ```ts
 if (A) { const A2 = leftOf(A, boxes.map(S).filter((s) => s.c0 < A.c1 && s.c1 > A.c0));
 ```
+
+### src/engine/ops/paths.ts · Shape Crafter keeps the selection so merges can follow one another
+- refers-to: src/engine/ops/paths.ts :: networkBuild, heldRegions, shapeBuild, shapeCrafterLineFaces, shapeCrafterCut; src/engine/index.ts :: Engine.shapeCrafterLineFaces; src/tools/paint.ts :: regions, shapeBuilder hover, up, overlay
+- kind: fix
+- logged: v0.64.2 · 2026-12-07
+
+Issue #27. On a line network `networkBuild` returned `[made.id]`, and `Engine.run` turns the returned ids into the selection, so after one merge only the new shape was selected. The next drag targeted that shape alone, which has a visible fill, so the area model ran on one shape and nothing merged. It now returns the surviving targets plus the new shape.
+
+Keeping the lines selected puts filled shapes (the earlier merges) into the next build, which used to switch the whole selection to the area model. Now the faces always come from the selected paths with no visible fill. A filled path is a held region when a drag point lies inside it and its bounds lie within the bounds of the picked faces (0.5 slack): a merge unites it into the new shape and removes it, Alt removes it. The bounds test keeps a fill larger than the picked faces, such as a background, out of the build. A mixed selection tries the line faces first and falls back to the area model when they change nothing, so filled shapes crossed by a single line behave as before. The removed-pieces preview (`shapeCrafterCut`) uses the same line-only leaves.
+
+On filled shapes `replaceSelection` wrapped the pieces in a new group and selected the group, so the next drag saw one union shape and merged everything into it. When there is more than one piece they now replace the last target in place, ungrouped, and all are selected. A single piece still goes through `replaceSelection`.
+
+The tool's highlight (`regions`) uses `Engine.shapeCrafterLineFaces` for the Shape Crafter only (Live Paint keeps `computeFaces` over the targets), so it outlines the faces the build will pick, and `up` clears the hover from before the drag, which otherwise stayed drawn over the old face.
