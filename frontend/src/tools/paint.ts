@@ -395,11 +395,39 @@ let cache: { key: string; doc: unknown; regions: Array<{ d: PathData }> } | null
 function regions(e: Engine, crafter = false): Array<{ d: PathData }> {
   const pr = e.current;
   if (!pr) return [];
-  const key = `${crafter}|${e.targetIds().join(',')}`;
+  const key = `${crafter ? JSON.stringify(e.crafterOpts()) : false}|${e.targetIds().join(',')}`;
   if (!cache || cache.key !== key || cache.doc !== pr.doc) {
     try { cache = { key, doc: pr.doc, regions: (crafter ? e.shapeCrafterLineFaces() : null) ?? computeFaces(e.targetIds().map((id) => findNode(pr.doc, id)).filter((n): n is VNode => !!n), 0) }; } catch { cache = { key, doc: pr.doc, regions: [] }; }
   }
   return cache.regions;
+}
+
+let shownCache: { key: string; doc: unknown; d: PathData[]; edges: PathData[] | null } | null = null;
+function crafterCache(e: Engine): NonNullable<typeof shownCache> | null {
+  const pr = e.current;
+  if (!pr) return null;
+  const key = `${JSON.stringify(e.crafterOpts())}|${e.targetIds().join(',')}`;
+  if (!shownCache || shownCache.key !== key || shownCache.doc !== pr.doc) {
+    try { shownCache = { key, doc: pr.doc, d: e.shapeCrafterMerged(), edges: null }; } catch { shownCache = { key, doc: pr.doc, d: [], edges: null }; }
+  }
+  return shownCache;
+}
+function merged(e: Engine): PathData[] { return crafterCache(e)?.d ?? []; }
+function edges(e: Engine): PathData[] {
+  const c = crafterCache(e);
+  if (!c) return [];
+  if (!c.edges) { try { c.edges = e.shapeCrafterPieces().map((sp) => [sp]); } catch { c.edges = []; } }
+  return c.edges;
+}
+function edgeAt(e: Engine, p: Pt, tol: number): PathData | null {
+  let hit: PathData | null = null, best = tol;
+  for (const d of edges(e)) { const q = nearestOnPath(d, p); if (q && q.d <= best) { best = q.d; hit = d; } }
+  return hit;
+}
+function trail(): Pt[] {
+  if (SB.mode !== 'straight' || SB.pts.length < 2) return SB.pts;
+  const a = SB.pts[0], b = SB.pts[SB.pts.length - 1], n = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / SB.step));
+  return Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }));
 }
 
 function livePaintAt(ctx: ToolContext, at: Pt): GroupNode | null {
@@ -417,44 +445,80 @@ function ctxHit(d: PathData, p: Pt): boolean {
   return !!hc && hc.isPointInPath(cachedPath(d), p.x, p.y, 'evenodd');
 }
 
-const SB = { on: false, pts: [] as Pt[], hover: null as PathData | null, alt: false, cut: null as { key: string; removed: PathData[] } | null };
+const SB = { on: false, pts: [] as Pt[], hover: null as PathData | null, alt: false, cut: null as { key: string; removed: PathData[] } | null, edge: null as PathData | null, mode: 'freeform', step: 1 };
+const GAPS = [{ id: 'small', label: 'Small' }, { id: 'medium', label: 'Medium' }, { id: 'large', label: 'Large' }, { id: 'custom', label: 'Custom' }];
+const rgbHex = (c: { r: number; g: number; b: number }): string => `rgb(${c.r}, ${c.g}, ${c.b})`;
 registerTool({
   id: 'shapeBuilder', label: 'Shape Crafter Tool', group: 'shapeBuilder', order: 73, shortcut: 'Shift+M',
   icon: () => 'vShapeBuilder',
   hint: () => 'With overlapping shapes selected, drag across regions to merge them into one shape; Alt-drag or Alt-click removes regions.',
   cursor: () => CURSORS.cross,
+  options: (e) => [
+    { kind: 'title', text: 'Shape Crafter' },
+    { kind: 'toggle', label: 'Gap Detection', get: () => e.options.crafterGap, set: (v) => e.update({ crafterGap: v }) },
+    { kind: 'select', label: 'Gap Length', choices: GAPS, get: () => e.options.crafterGapSize, set: (v) => e.update({ crafterGapSize: v }), when: () => e.options.crafterGap },
+    { kind: 'number', label: 'Custom', min: 0, max: 72, step: 0.5, unit: 'pt', get: () => e.options.crafterGapCustom, set: (v) => e.update({ crafterGapCustom: v }), when: () => e.options.crafterGap && e.options.crafterGapSize === 'custom' },
+    { kind: 'toggle', label: 'Consider Open Filled Path as Closed', get: () => e.options.crafterOpenClosed, set: (v) => e.update({ crafterOpenClosed: v }) },
+    { kind: 'toggle', label: 'In Merge Mode, Clicking Stroke Splits the Path', get: () => e.options.crafterSplit, set: (v) => e.update({ crafterSplit: v }) },
+    { kind: 'select', label: 'Pick Color From', choices: [{ id: 'swatches', label: 'Color Swatches' }, { id: 'artwork', label: 'Artwork' }], get: () => e.options.crafterColor, set: (v) => e.update({ crafterColor: v }) },
+    { kind: 'select', label: 'Selection', choices: [{ id: 'freeform', label: 'Freeform' }, { id: 'straight', label: 'Straight Line' }], get: () => e.options.crafterSelect, set: (v) => e.update({ crafterSelect: v }) },
+    { kind: 'toggle', label: 'Highlight Fill', get: () => e.options.crafterHiFill, set: (v) => e.update({ crafterHiFill: v }) },
+    { kind: 'toggle', label: 'Highlight Stroke When Editable', get: () => e.options.crafterHiStroke, set: (v) => e.update({ crafterHiStroke: v }) },
+    { kind: 'color', label: 'Highlight Color', get: () => e.options.crafterHiColor, set: (c) => e.update({ crafterHiColor: c }), when: () => e.options.crafterHiStroke },
+    { kind: 'toggle', label: 'Show Merged Shapes', get: () => e.options.crafterShow, set: (v) => e.update({ crafterShow: v }) },
+  ],
   hover: (ctx, p) => {
     const e = ctx.engine;
-    SB.hover = null;
-    if (p && e.hasSelection) for (const r of regions(e, true)) if (ctxHit(r.d, p.doc)) { SB.hover = r.d; break; }
+    SB.hover = null; SB.edge = null;
+    if (p && e.hasSelection) {
+      SB.hover = merged(e).find((d) => ctxHit(d, p.doc)) ?? null;
+      if (!SB.hover) for (const r of regions(e, true)) if (ctxHit(r.d, p.doc)) { SB.hover = r.d; break; }
+      if (e.options.crafterHiStroke && (p.alt || e.options.crafterSplit)) SB.edge = edgeAt(e, p.doc, 4 / ctx.view().zoom);
+    }
     SB.alt = !!p?.alt;
     ctx.redraw();
   },
-  down: (ctx, p) => { SB.on = true; SB.pts = [p.doc]; SB.alt = p.alt; SB.cut = null; },
+  down: (ctx, p) => { SB.on = true; SB.pts = [p.doc]; SB.alt = p.alt; SB.cut = null; SB.mode = ctx.engine.options.crafterSelect; SB.step = 2 / ctx.view().zoom; },
   move: (ctx, p) => { if (!SB.on) return; SB.pts.push(p.doc); ctx.redraw(); },
   up: (ctx, p) => {
     if (!SB.on) return;
     SB.on = false;
-    const e = ctx.engine;
-    if (e.hasSelection) e.shapeBuild(SB.pts, p.alt || SB.alt);
-    cache = null; SB.pts = []; SB.cut = null; SB.hover = null;
+    const e = ctx.engine, alt = p.alt || SB.alt, tol = 4 / ctx.view().zoom, first = SB.pts[0];
+    const click = SB.pts.every((q) => Math.hypot(q.x - first.x, q.y - first.y) <= tol);
+    if (e.hasSelection && !(click && (alt || e.options.crafterSplit) && e.shapeCrafterEdge(first, tol, alt))) e.shapeBuild(trail(), alt);
+    cache = null; SB.pts = []; SB.cut = null; SB.hover = null; SB.edge = null;
     ctx.redraw();
   },
   overlay: (ctx, g) => {
     const e = ctx.engine;
-    const hits = SB.on ? regions(e, true).filter((r) => SB.pts.some((q) => ctxHit(r.d, q))) : SB.hover ? [{ d: SB.hover }] : [];
+    const shown = e.options.crafterShow && e.hasSelection ? merged(e) : [];
+    if (shown.length) inView(ctx, g, () => {
+      g.save();
+      g.fillStyle = g.strokeStyle = layerColor(e);
+      g.lineWidth = 1.5 / ctx.view().zoom;
+      for (const d of shown) { g.globalAlpha = 0.24; g.fill(cachedPath(d)); g.globalAlpha = 0.9; g.stroke(cachedPath(d)); }
+      g.restore();
+    });
+    if (SB.edge && !SB.on) {
+      const edge = SB.edge;
+      inView(ctx, g, () => { g.save(); g.strokeStyle = rgbHex(e.options.crafterHiColor); g.lineWidth = 3 / ctx.view().zoom; g.stroke(cachedPath(edge)); g.restore(); });
+      return;
+    }
+    const path = SB.on ? trail() : [];
+    const held = SB.on ? merged(e).filter((d) => path.some((q) => ctxHit(d, q))).map((d) => ({ d })) : [];
+    const hits = SB.on ? [...held, ...regions(e, true).filter((r) => path.some((q) => ctxHit(r.d, q)))] : SB.hover ? [{ d: SB.hover }] : [];
     if (!hits.length) return;
     inView(ctx, g, () => {
       for (const r of hits) {
         g.fillStyle = SB.alt ? 'rgba(255, 64, 64, 0.25)' : 'rgba(128, 128, 128, 0.35)';
-        g.fill(cachedPath(r.d));
+        if (e.options.crafterHiFill) g.fill(cachedPath(r.d));
         g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e);
         g.lineWidth = 1.5 / ctx.view().zoom;
         g.stroke(cachedPath(r.d));
       }
       if (!SB.on) return;
       const all = regions(e, true), key = `${SB.alt}|${hits.map((r) => all.indexOf(r)).join(',')}`;
-      if (SB.cut?.key !== key) SB.cut = { key, removed: e.shapeCrafterCut(SB.pts, SB.alt).removed.map((sp) => [sp]) };
+      if (SB.cut?.key !== key) SB.cut = { key, removed: e.shapeCrafterCut(path, SB.alt).removed.map((sp) => [sp]) };
       const z = ctx.view().zoom;
       g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e);
       g.lineWidth = 3 / z;
@@ -462,7 +526,7 @@ registerTool({
       for (const d of SB.cut.removed) g.stroke(cachedPath(d));
       g.setLineDash([]);
     });
-    if (SB.on) { const v = ctx.view(); g.save(); g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e); g.beginPath(); SB.pts.forEach((q, i) => { const s = v.toScreen(q); if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); }); g.stroke(); g.restore(); }
+    if (SB.on) { const v = ctx.view(); g.save(); g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e); g.beginPath(); (SB.mode === 'straight' ? [SB.pts[0], SB.pts[SB.pts.length - 1]] : SB.pts).forEach((q, i) => { const s = v.toScreen(q); if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); }); g.stroke(); g.restore(); }
   },
 });
 
