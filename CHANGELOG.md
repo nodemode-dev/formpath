@@ -2,6 +2,20 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.64.3 · 2026-12-08
+
+A fix release for issue 29: merged shapes made with the Shape Crafter stay visible and editable, and the tool gets the Shape Builder options. Tried in Chromium on Linux with the hexagon grid from the issue, a square grid, overlapping filled shapes and lines over a filled background.
+
+### Fixed
+- Shape Crafter: a merged shape no longer goes dead. Before, a merge with the fill set to None, or one that left a hole (a ring), broke the area it covered: hover showed nothing there and every drag said "Nothing merged".
+- Shape Crafter: hovering anywhere inside a merged shape highlights the whole shape again, so you can add to it, join it to another, click it to re-color it, or Alt-click it to remove it.
+- Shape Crafter: a click inside a merged shape no longer leaves a copy on top of it.
+
+### New
+- Shape Crafter options in the tool bar: Gap Detection with Gap Length (Small, Medium, Large or Custom), Consider Open Filled Path as Closed, In Merge Mode Clicking Stroke Splits the Path, Pick Color From (Color Swatches or Artwork), Selection (Freeform or Straight Line), Highlight Fill, and Highlight Stroke When Editable with its color.
+- Shape Crafter: Show Merged Shapes tints the merged shapes in the selection, so you can see them even with no fill.
+- Shape Crafter: Alt-click on a line piece removes that piece; with the split option on, a click on a line piece makes it a path of its own.
+
 ## 0.64.2 · 2026-12-07
 
 A fix release for issue 27: the Shape Crafter keeps the selection, so you can merge again and again. Tried in Chromium on Linux on a grid of loose lines, the same grid grouped, three overlapping filled shapes, and lines over a filled background.

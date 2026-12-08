@@ -20,7 +20,7 @@ import { clampArtboardSide } from './types';
 import { convertLive, editLive, type ConvertKind, type LivePatch } from './ops/live-shapes';
 import { addTextStyle, applyCharStyle, applyParaStyle, deleteTextStyle, fontsUsed, redefineTextStyle, renameTextStyle, replaceFont, type FontUse, type TextStyleKind } from './ops/text-styles';
 import { anchorCount, mixPathfinder, objectOnPath, trapShapes, ungroupAll, type OnPathArgs, type TrapArgs } from './ops/illustrator';
-import { expandCompoundShape, geometryOf, pathOperation, pathfinder, releaseCompoundShape, setShapeMode, shapeBuild, shapeCrafterCut, shapeCrafterLineFaces, type PathOp, type PathOpArgs, type PathfinderOp } from './ops/paths';
+import { expandCompoundShape, geometryOf, pathOperation, pathfinder, releaseCompoundShape, setShapeMode, shapeBuild, shapeCrafterCut, shapeCrafterEdge, shapeCrafterLineFaces, shapeCrafterMerged, shapeCrafterPieces, type CrafterOpts, type PathOp, type PathOpArgs, type PathfinderOp } from './ops/paths';
 import { isLive, liveExpanded, pathfinderOptions, setPathfinderOptions, type PathfinderOptions } from './pathfinder';
 import { basicAppearance, BLACK, effect, emptyAppearance, fill, firstFill, firstStroke, freeformGradient, hex, NONE, resolvePaint, sameColor, solid, stroke, toRgb, WHITE, withFirstFill, withFirstStroke } from './paint';
 import { intersections, splitAtOffsets } from './kernel';
@@ -30,7 +30,7 @@ import { Project } from './project';
 import { applySymbolism, bakedInstance, partArt, withPartEdit, type SymbolismArgs, type SymbolismMethod, type SymbolismOp } from './symbolism';
 import { defaultSlice, findPart, isDynamic, registrationPoint, sessionArt, sessionStart, type SymbolRegistration, type SymbolSession } from './symbols';
 import { symbolPartHit } from './hit';
-import type { ImageLink, ImageNode, ShapeMode, SymbolDef } from './types';
+import type { ImageLink, ImageNode, RGB, ShapeMode, SymbolDef } from './types';
 import { DEFAULT_CHAR, DEFAULT_PARA, layoutText, plainText, styleSpans, touchSpans } from './text';
 import { transformNode } from './transform';
 import type { Appearance, Artboard, ExportAsset, ExportAssetItem, BlendMode, BrushDef, BrushKind, CharStyle, CharTouch,Color, Doc, EngineEvents, FillRule, GraphicStyle, Mat, Notice, Paint, ParaStyle, PathData, PathNode, PatternDef, Pt, Rect, StrokeItem, SubPath, TextNode, TextWrap, ToolId, TraceView, Units, VNode, GroupNode } from './types';
@@ -75,7 +75,8 @@ export interface ToolOptions {
   polygonSides: number; starPoints: number; starRatio: number; cornerRadius: number; spiralDecay: number; spiralSegments: number; flareRays: number;
   gridRows: number; gridCols: number; pencilFidelity: number; pencilSmooth: number; keepSelected: boolean; brushSize: number; blobSize: number;
   eraserSize: number; widthPreset: string; magicTolerance: number; symbolDensity: number; symbolIntensity: number; symbolMethod: SymbolismMethod; meshRows: number; meshCols: number; blendSteps: number;
-  shapeMode: 'normal' | 'behind' | 'inside'; textMode: 'point' | 'area' | 'path'; vertical: boolean; arcConvex: boolean; liquifySize: number; liquifyKind: string;
+  shapeMode: 'normal' | 'behind' | 'inside'; textMode: 'point' | 'area' | 'path'; vertical: boolean; arcConvex: boolean; liquifySize: number; liquifyKind: string; crafterShow: boolean;
+  crafterGap: boolean; crafterGapSize: string; crafterGapCustom: number; crafterOpenClosed: boolean; crafterSplit: boolean; crafterColor: string; crafterSelect: string; crafterHiFill: boolean; crafterHiStroke: boolean; crafterHiColor: RGB;
   ftMode?: 'transform' | 'perspective' | 'free'; ftConstrain?: boolean;
   puppetExpand?: number; puppetMesh?: boolean; dim?: Partial<DimensionSpec>; dimPick?: 'center' | 'three';
   graph?: Partial<GraphSpec>;
@@ -107,7 +108,7 @@ export class Engine extends Emitter<EngineEvents> {
   newArtBasic = true;
   maskDefaults = { clip: true, invert: false };
   view: ViewFlags = { outline: false, rulers: true, guides: true, guidesLocked: false, grid: false, smartGuides: true, smartLabels: true, smartMeasure: true, smartHighlight: true, smartSpacing: true, snapGrid: false, snapPoint: true, boundingBox: true, edges: true, artboards: true, threads: true, transparencyGrid: false, previewBounds: false, scaleStrokes: true, transformPatterns: true, scaleCorners: true, cornerWidget: true, gradientAnnotator: true, pixelPreview: false, snapPixel: false, overprintPreview: false, separation: null };
-  options: ToolOptions = { polygonSides: 6, starPoints: 5, starRatio: 0.5, cornerRadius: 0, spiralDecay: 0.8, spiralSegments: 10, flareRays: 15, gridRows: 5, gridCols: 5, pencilFidelity: 0.5, pencilSmooth: 0.3, keepSelected: false, brushSize: 3, blobSize: 12, eraserSize: 12, widthPreset: 'uniform', magicTolerance: 32, symbolDensity: 5, symbolIntensity: 5, symbolMethod: 'user', meshRows: 4, meshCols: 4, blendSteps: 8, shapeMode: 'normal', textMode: 'point', vertical: false, arcConvex: true, liquifySize: 60, liquifyKind: 'warp' };
+  options: ToolOptions = { polygonSides: 6, starPoints: 5, starRatio: 0.5, cornerRadius: 0, spiralDecay: 0.8, spiralSegments: 10, flareRays: 15, gridRows: 5, gridCols: 5, pencilFidelity: 0.5, pencilSmooth: 0.3, keepSelected: false, brushSize: 3, blobSize: 12, eraserSize: 12, widthPreset: 'uniform', magicTolerance: 32, symbolDensity: 5, symbolIntensity: 5, symbolMethod: 'user', meshRows: 4, meshCols: 4, blendSteps: 8, shapeMode: 'normal', textMode: 'point', vertical: false, arcConvex: true, liquifySize: 60, liquifyKind: 'warp', crafterShow: true, crafterGap: false, crafterGapSize: 'small', crafterGapCustom: 3, crafterOpenClosed: true, crafterSplit: false, crafterColor: 'artwork', crafterSelect: 'freeform', crafterHiFill: true, crafterHiStroke: true, crafterHiColor: { r: 255, g: 79, b: 79 } };
   currentBrush: string | null = null;
   currentSymbol: string | null = null;
   currentStyle: string | null = null;
@@ -796,19 +797,36 @@ export class Engine extends Emitter<EngineEvents> {
     const label: Record<PathOp, string> = { offset: 'Offset Path', outline_stroke: 'Outline Stroke', simplify: 'Simplify', smooth: 'Smooth', join: 'Join', average: 'Average', reverse: 'Reverse Path Direction', add_anchors: 'Add Anchor Points', remove_anchors: 'Remove Anchor Points', divide_objects_below: 'Divide Objects Below', split_into_grid: 'Split Into Grid', clean_up: 'Clean Up', close: 'Close Path', open: 'Open Path' };
     return this.run(label[op], (d, t) => pathOperation(d, t, op, { anchors: p.anchors, ...args }), ids);
   }
+  crafterOpts(): CrafterOpts {
+    const o = this.options, sizes: Record<string, number> = { small: 3, medium: 6, large: 12 };
+    return { gap: o.crafterGap ? (sizes[o.crafterGapSize] ?? Math.max(0, o.crafterGapCustom)) : 0, openClosed: o.crafterOpenClosed, artwork: o.crafterColor === 'artwork' };
+  }
   shapeBuild(points: Pt[], erase: boolean, ids?: string[]): boolean {
-    const before = this.current?.doc;
-    const ok = this.run(erase ? 'Shape Crafter Delete' : 'Shape Crafter', (d, t) => shapeBuild(d, t, points, erase, undefined, this.fillPaint), ids);
+    const before = this.current?.doc, o = this.crafterOpts();
+    const ok = this.run(erase ? 'Shape Crafter Delete' : 'Shape Crafter', (d, t) => shapeBuild(d, t, points, erase, undefined, this.fillPaint, o), ids);
     if (before && this.current?.doc === before) { this.notice(erase ? 'Nothing erased: an edge goes only when every region beside it is erased.' : 'Nothing merged: drag across the regions to merge.'); return false; }
     return ok;
   }
+  shapeCrafterEdge(at: Pt, tol: number, erase: boolean, ids?: string[]): boolean {
+    const before = this.current?.doc, o = this.crafterOpts();
+    this.run(erase ? 'Shape Crafter Delete' : 'Shape Crafter', (d, t) => shapeCrafterEdge(d, t, at, tol, erase, o), ids);
+    return !!before && this.current?.doc !== before;
+  }
   shapeCrafterCut(points: Pt[], erase: boolean, ids?: string[]): { faces: PathData[]; removed: SubPath[] } {
     const p = this.current;
-    return p ? shapeCrafterCut(p.doc, this.targetIds(ids), points, erase) : { faces: [], removed: [] };
+    return p ? shapeCrafterCut(p.doc, this.targetIds(ids), points, erase, this.crafterOpts()) : { faces: [], removed: [] };
   }
   shapeCrafterLineFaces(ids?: string[]): LiveFace[] | null {
     const p = this.current;
-    return p ? shapeCrafterLineFaces(p.doc, this.targetIds(ids)) : null;
+    return p ? shapeCrafterLineFaces(p.doc, this.targetIds(ids), this.crafterOpts()) : null;
+  }
+  shapeCrafterMerged(ids?: string[]): PathData[] {
+    const p = this.current;
+    return p ? shapeCrafterMerged(p.doc, this.targetIds(ids), this.crafterOpts()) : [];
+  }
+  shapeCrafterPieces(ids?: string[]): SubPath[] {
+    const p = this.current;
+    return p ? shapeCrafterPieces(p.doc, this.targetIds(ids), this.crafterOpts()) : [];
   }
   align(action: AlignAction, to: 'selection' | 'artboard' | 'key' = 'selection', key: string | null = null, spacing: number | null = null, ids?: string[]): boolean {
     const p = this.current; if (!p) return false;

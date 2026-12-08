@@ -79,16 +79,49 @@ export function expandCompoundShape(doc: Doc, ids: string[]): OpResult {
 
 const visibleFill = (n: VNode): boolean => (n.ap?.items ?? []).some((i) => i.kind === 'fill' && i.visible && i.paint.type !== 'none') || (childrenOf(n) ?? []).some(visibleFill);
 
-function networkLeaves(doc: Doc, tops: string[]): PathNode[] {
-  const out: PathNode[] = [];
+export interface CrafterOpts { gap: number; openClosed: boolean; artwork: boolean }
+const CRAFT: CrafterOpts = { gap: 0, openClosed: true, artwork: true };
+
+interface NetRegion { node: VNode; d: PathData; rule: FillRule; traced?: boolean }
+interface NetUnit extends NetRegion { leaves: PathNode[] }
+
+function segDist(p: Pt, a: Pt, b: Pt): number {
+  const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+  return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+}
+
+function tracesLines(d: PathData, lines: Array<{ pts: Pt[]; closed: boolean }>): boolean {
+  const near = (m: Pt): boolean => lines.some((l) => l.pts.some((q, k) => (k + 1 < l.pts.length || l.closed) && segDist(m, q, l.pts[(k + 1) % l.pts.length]) <= 0.75));
+  const edges = d.flatMap((sp) => { const pts = flattenSub(sp, 0.25); return pts.map((a, i) => [a, pts[(i + 1) % pts.length]] as const); });
+  const same = (p: Pt, q: Pt): boolean => Math.abs(p.x - q.x) < 0.01 && Math.abs(p.y - q.y) < 0.01;
+  const seam = (e: readonly [Pt, Pt]): boolean => edges.some((o) => o !== e && ((same(o[0], e[0]) && same(o[1], e[1])) || (same(o[0], e[1]) && same(o[1], e[0]))));
+  for (const e of edges) {
+    const [a, b] = e;
+    if (seam(e)) continue;
+    for (const t of [0.25, 0.5, 0.75]) if (!near({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })) return false;
+  }
+  return true;
+}
+
+function networkSplit(doc: Doc, tops: string[], o: CrafterOpts = CRAFT): { lines: PathNode[]; regions: NetRegion[] } {
+  const units: NetUnit[] = [];
   const visit = (n: VNode): void => {
     if (n.hidden) return;
-    if (n.kind === 'path') { if (!n.guide) out.push(n); return; }
-    if (n.kind === 'compound') { n.children.forEach(visit); return; }
+    if (n.kind === 'path') { if (!n.guide) units.push({ node: n, d: n.d, rule: n.rule, leaves: [n] }); return; }
+    if (n.kind === 'compound') { const ks = n.children.filter((c) => !c.hidden && !c.guide); units.push({ node: n, d: ks.flatMap((c) => c.d), rule: n.rule, leaves: ks }); return; }
     childrenOf(n)?.forEach(visit);
   };
   for (const id of tops) { const n = findNode(doc, id); if (n) visit(n); }
-  return out;
+  const closed = (u: NetUnit): boolean => u.d.length > 0 && u.d.every((sp) => sp.closed && sp.pts.length > 2);
+  const filled = (u: NetUnit): boolean => visibleFill(u.node) && (o.openClosed || closed(u));
+  const bare = units.filter((u) => !filled(u));
+  const polys = new Map(bare.map((u) => [u, u.d.map((sp) => ({ pts: flattenSub(sp, 0.25), closed: sp.closed }))]));
+  const traced = new Set(units.filter((u) => closed(u) && tracesLines(u.d, bare.filter((x) => x !== u).flatMap((x) => polys.get(x) ?? []))));
+  return {
+    lines: bare.filter((u) => !traced.has(u)).flatMap((u) => u.leaves),
+    regions: units.filter((u) => filled(u) || traced.has(u)).map((u) => ({ node: u.node, d: u.d, rule: u.rule, traced: traced.has(u) })),
+  };
 }
 
 interface NetPiece { leaf: number; sub: number; d: SubPath; faces: number[]; inside: boolean }
@@ -156,38 +189,67 @@ function rebuildSub(sp: SubPath, pieces: NetPiece[], gone: Set<NetPiece>): SubPa
   return kept.map((r) => r.reduce((acc, d) => joinPieces(acc, d)));
 }
 
-export function shapeCrafterLineFaces(doc: Doc, ids: string[]): LiveFace[] | null {
-  const tops = topObjects(doc, ids);
-  if (!tops.some((id) => { const n = findNode(doc, id); return !!n && visibleFill(n); })) return null;
-  const leaves = networkLeaves(doc, tops).filter((n) => !visibleFill(n));
-  const faces = leaves.length ? computeFaces(leaves, 0) : [];
+export function shapeCrafterLineFaces(doc: Doc, ids: string[], o: CrafterOpts = CRAFT): LiveFace[] | null {
+  const leaves = networkSplit(doc, topObjects(doc, ids), o).lines;
+  const faces = leaves.length ? computeFaces(leaves, o.gap) : [];
   return faces.length ? faces : null;
 }
 
-export function shapeCrafterCut(doc: Doc, ids: string[], points: Pt[], erase: boolean): { faces: PathData[]; removed: SubPath[] } {
+export function shapeCrafterMerged(doc: Doc, ids: string[], o: CrafterOpts = CRAFT): PathData[] {
+  const s = networkSplit(doc, topObjects(doc, ids), o);
+  return s.lines.length ? s.regions.filter((r) => r.traced).map((r) => r.d) : [];
+}
+
+export function shapeCrafterPieces(doc: Doc, ids: string[], o: CrafterOpts = CRAFT): SubPath[] {
+  const leaves = networkSplit(doc, topObjects(doc, ids), o).lines;
+  return leaves.length ? networkPieces(leaves, computeFaces(leaves, o.gap)).map((p) => p.d) : [];
+}
+
+export function shapeCrafterEdge(doc: Doc, ids: string[], at: Pt, tol: number, erase: boolean, o: CrafterOpts = CRAFT): OpResult {
+  const tops = topObjects(doc, ids), leaves = networkSplit(doc, tops, o).lines;
+  if (!leaves.length) return { doc, ids: [] };
+  const pieces = networkPieces(leaves, computeFaces(leaves, o.gap));
+  let hit: NetPiece | null = null, best = tol;
+  for (const p of pieces) { const f = flattenSub(p.d, 0.25); for (let i = 0; i + 1 < f.length; i++) { const dd = segDist(at, f[i], f[i + 1]); if (dd <= best) { best = dd; hit = p; } } }
+  if (!hit) return { doc, ids: [] };
+  const n = leaves[hit.leaf], own = pieces.filter((p) => p.leaf === hit.leaf && p.sub === hit.sub), gone = new Set([hit]);
+  if (parentOf(doc, n.id)?.kind === 'compound') return { doc, ids: [] };
+  const d = n.d.flatMap((sp, si) => (si === hit.sub ? rebuildSub(sp, own, gone) : [sp]));
+  const kept = (out: Doc): string[] => tops.filter((id) => !!findNode(out, id));
+  if (erase) {
+    const out = updateNodes(doc, [n.id], (x) => (d.some((sp) => sp.pts.length > 1) ? ({ ...x, d, live: undefined } as VNode) : null));
+    return { doc: out, ids: kept(out) };
+  }
+  if (own.length < 2) return { doc, ids: [] };
+  const piece = { ...n, id: newId('p'), d: [{ ...hit.d, closed: false }], live: undefined } as PathNode;
+  const out = updateAt(doc, pathOf(doc, n.id) as IndexPath, (x) => [{ ...x, d, live: undefined } as VNode, piece]);
+  return { doc: out, ids: [...kept(out), ...(tops.includes(n.id) ? [piece.id] : [])] };
+}
+
+export function shapeCrafterCut(doc: Doc, ids: string[], points: Pt[], erase: boolean, o: CrafterOpts = CRAFT): { faces: PathData[]; removed: SubPath[] } {
   const tops = topObjects(doc, ids);
-  const leaves = networkLeaves(doc, tops).filter((n) => !visibleFill(n));
+  const leaves = networkSplit(doc, tops, o).lines;
   if (!leaves.length) return { faces: [], removed: [] };
-  const faces = computeFaces(leaves, 0), picked = new Set<number>();
+  const faces = computeFaces(leaves, o.gap), picked = new Set<number>();
   faces.forEach((f, i) => { if (points.some((p) => faceContains(f, p))) picked.add(i); });
   if (!picked.size) return { faces: [], removed: [] };
   const pieces = networkPieces(leaves, faces);
   return { faces: [...picked].map((i) => faces[i].d), removed: pieces.filter((p) => p.faces.length > 0 && p.faces.every((i) => picked.has(i)) && (erase || p.inside || p.faces.length > 1)).map((p) => p.d) };
 }
 
-function heldRegions(all: PathNode[], faces: LiveFace[], picked: Set<number>, points: Pt[]): PathNode[] {
+function heldRegions(all: NetRegion[], faces: LiveFace[], picked: Set<number>, points: Pt[]): NetRegion[] {
   const box = pathBounds([...picked].flatMap((i) => faces[i].d));
-  const within = (n: PathNode): boolean => { const b = pathBounds(n.d); return b.x >= box.x - 0.5 && b.y >= box.y - 0.5 && b.x + b.w <= box.x + box.w + 0.5 && b.y + b.h <= box.y + box.h + 0.5; };
-  return all.filter((n) => visibleFill(n) && within(n) && points.some((p) => contains(n.d, n.rule, p)));
+  const within = (r: NetRegion): boolean => { const b = pathBounds(r.d); return b.x >= box.x - 0.5 && b.y >= box.y - 0.5 && b.x + b.w <= box.x + box.w + 0.5 && b.y + b.h <= box.y + box.h + 0.5; };
+  return all.filter((r) => (r.traced || within(r)) && points.some((p) => contains(r.d, r.rule, p)));
 }
 
-function networkBuild(doc: Doc, tops: string[], points: Pt[], erase: boolean, paint: Paint): OpResult {
-  const all = networkLeaves(doc, tops), leaves = all.filter((n) => !visibleFill(n));
+function networkBuild(doc: Doc, tops: string[], points: Pt[], erase: boolean, paint: Paint, o: CrafterOpts = CRAFT): OpResult {
+  const split = networkSplit(doc, tops, o), leaves = split.lines;
   if (!leaves.length) return { doc, ids: [] };
-  const faces = computeFaces(leaves, 0), picked = new Set<number>();
+  const faces = computeFaces(leaves, o.gap), picked = new Set<number>();
   faces.forEach((f, i) => { if (points.some((p) => faceContains(f, p))) picked.add(i); });
   if (!picked.size) return { doc, ids: [] };
-  const regions = heldRegions(all, faces, picked, points);
+  const regions = heldRegions(split.regions, faces, picked, points);
   const pieces = networkPieces(leaves, faces);
   const gone = new Set(pieces.filter((p) => p.faces.length > 0 && p.faces.every((i) => picked.has(i)) && (erase || p.inside || p.faces.length > 1)));
   let out = doc, made: VNode | null = null;
@@ -197,7 +259,9 @@ function networkBuild(doc: Doc, tops: string[], points: Pt[], erase: boolean, pa
     for (const r of regions) merged = boolean(merged, r.d, 'unite', 'nonzero', r.rule);
     if (!merged.length) return { doc, ids: [] };
     const src = leaves[0], st = src.ap.items.find((i): i is StrokeItem => i.kind === 'stroke' && i.visible);
-    made = shapeNode(merged, src, { items: [fill(paint), ...(st ? [{ ...st }] : [])], effects: [] });
+    const art = (r: NetRegion): boolean => visibleFill(r.node);
+    const was = !o.artwork ? undefined : split.regions.find((r) => art(r) && contains(r.d, r.rule, points[0])) ?? (paint.type === 'none' ? regions.find(art) : undefined);
+    made = shapeNode(merged, src, was ? structuredClone(was.node.ap) : { items: [fill(paint), ...(st ? [{ ...st }] : [])], effects: [] });
     const node = made;
     out = updateAt(out, pathOf(out, tops[0]) as IndexPath, (x) => [node, x]);
   }
@@ -209,24 +273,26 @@ function networkBuild(doc: Doc, tops: string[], points: Pt[], erase: boolean, pa
   });
   if (erase && !next.size && !regions.length) return { doc, ids: [] };
   out = updateNodes(out, [...next.keys()], (n) => { const d = next.get(n.id) as PathData; return d.some((sp) => sp.pts.length > 1) ? ({ ...n, d, live: undefined } as VNode) : null; });
-  if (regions.length) out = removeNodes(out, regions.map((r) => r.id));
+  if (regions.length) out = removeNodes(out, regions.map((r) => r.node.id));
   const empty = tops.filter((id) => { const n = findNode(out, id), k = n ? childrenOf(n) : null; return !!k && !k.length; });
   if (empty.length) out = removeNodes(out, empty);
   const kept = tops.filter((id) => !!findNode(out, id));
   return { doc: out, ids: made ? [...kept, made.id] : kept };
 }
 
-export function shapeBuild(doc: Doc, ids: string[], points: Pt[], erase: boolean, paintOverride?: Paint | null, networkFill: Paint = NONE): OpResult {
+export function shapeBuild(doc: Doc, ids: string[], points: Pt[], erase: boolean, paintOverride?: Paint | null, networkFill: Paint = NONE, o: CrafterOpts = CRAFT): OpResult {
   const tops = topObjects(doc, ids);
-  if (!tops.some((id) => { const n = findNode(doc, id); return !!n && visibleFill(n); })) return networkBuild(doc, tops, points, erase, paintOverride ?? networkFill);
-  const net = networkBuild(doc, tops, points, erase, paintOverride ?? networkFill);
+  if (!tops.some((id) => { const n = findNode(doc, id); return !!n && visibleFill(n); })) return networkBuild(doc, tops, points, erase, paintOverride ?? networkFill, o);
+  const net = networkBuild(doc, tops, points, erase, paintOverride ?? networkFill, o);
   if (net.doc !== doc) return net;
-  const shapes = tops.map((id) => ({ id, n: findNode(doc, id) as VNode })).map((x) => ({ ...x, g: x.n ? geometryOf(x.n) : null })).filter((x): x is { id: string; n: VNode; g: { d: PathData; rule: FillRule } } => !!x.g);
+  if (!o.artwork) paintOverride = paintOverride ?? networkFill;
+  const open = (n: VNode): boolean => n.kind === 'path' && n.d.some((sp) => !sp.closed);
+  const shapes = tops.map((id) => ({ id, n: findNode(doc, id) as VNode })).filter((x) => !!x.n && (o.openClosed || !open(x.n))).map((x) => ({ ...x, g: geometryOf(x.n) })).filter((x): x is { id: string; n: VNode; g: { d: PathData; rule: FillRule } } => !!x.g);
   if (!shapes.length) return { doc, ids: tops };
   const faces = arrangement(shapes.map((s) => s.g));
   const picked = new Set<number>();
   faces.forEach((f, i) => { if (points.some((p) => contains(f.d, 'nonzero', p))) picked.add(i); });
-  if (!picked.size) return networkBuild(doc, tops, points, erase, paintOverride ?? networkFill);
+  if (!picked.size) return networkBuild(doc, tops, points, erase, paintOverride ?? networkFill, o);
   const keep = faces.filter((_, i) => !picked.has(i));
   const made: VNode[] = keep.map((f) => shapeNode(f.d, shapes[f.top].n));
   const used = shapes.map((s) => s.id);
