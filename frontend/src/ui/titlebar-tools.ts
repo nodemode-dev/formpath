@@ -6,7 +6,7 @@ import { readChoice, setTheme } from './themes';
 import { enhanceSelect } from './dropdown';
 import type { DockLayout } from './dock';
 
-export interface Workspace { id: string; label: string; layout: DockLayout; homes: Record<string, string>; tools: 1 | 2; rulers?: boolean; user?: boolean }
+export interface Workspace { id: string; label: string; layout: DockLayout; homes: Record<string, string>; tools: 1 | 2; control?: boolean; rulers?: boolean; user?: boolean }
 
 const COMMON_HOMES: Record<string, string> = { color: 'color-group', swatches: 'color-group', gradient: 'color-group', 'color-guide': 'color-group', 'swatch-library': 'color-group', stroke: 'stroke-group', transparency: 'stroke-group', brushes: 'stroke-group', attributes: 'stroke-group', 'brush-library': 'stroke-group', appearance: 'appearance-group', 'graphic-styles': 'appearance-group', 'three-d': 'appearance-group', symbols: 'symbols-group', artboards: 'symbols-group', links: 'symbols-group', 'image-trace': 'symbols-group', 'symbol-library': 'symbols-group', 'shape-fill': 'symbols-group', 'generate-patterns': 'symbols-group', 'text-to-vector': 'symbols-group', navigator: 'navigator-group', info: 'navigator-group', history: 'navigator-group', actions: 'navigator-group', variables: 'navigator-group', 'asset-export': 'navigator-group', character: 'type-group', paragraph: 'type-group', 'character-styles': 'type-group', 'paragraph-styles': 'type-group', glyphs: 'type-group', tabs: 'type-group', retype: 'type-group' };
 export const ESSENTIAL_HOMES: Record<string, string> = { properties: 'properties-group', layers: 'properties-group', libraries: 'properties-group', transform: 'object-group', align: 'object-group', pathfinder: 'object-group', 'pattern-options': 'object-group', ...COMMON_HOMES };
@@ -16,7 +16,7 @@ const RAIL = ['color', 'stroke', 'appearance', 'object', 'type', 'symbols', 'nav
 const rail = (first: string[]): string[] => [...first, ...RAIL.filter((x) => !first.includes(x))];
 export const WORKSPACES: readonly Workspace[] = [
   { id: 'essentials', label: 'Essentials', homes: ESSENTIAL_HOMES, tools: 1, layout: { order: ['properties', 'layers'], hidden: [], side: [], rail: RAIL } },
-  { id: 'classic', label: 'Essentials Classic', homes: CLASSIC_HOMES, tools: 2, rulers: true, layout: { order: ['color', 'layers', 'appearance'], hidden: [], side: ['properties', 'type'], rail: ['stroke', 'symbols', 'navigator', 'object'] } },
+  { id: 'classic', label: 'Essentials Classic', homes: CLASSIC_HOMES, tools: 2, control: true, rulers: true, layout: { order: ['color', 'layers', 'appearance'], hidden: [], side: ['properties', 'type'], rail: ['stroke', 'symbols', 'navigator', 'object'] } },
   { id: 'painting', label: 'Painting', homes: ESSENTIAL_HOMES, tools: 2, layout: { order: ['color', 'properties', 'layers'], hidden: [], side: [], rail: rail(['stroke', 'appearance', 'symbols']).filter((x) => x !== 'color') } },
   { id: 'typography', label: 'Typography', homes: ESSENTIAL_HOMES, tools: 1, layout: { order: ['properties', 'layers'], hidden: [], side: ['type'], rail: RAIL.filter((x) => x !== 'type') } },
   { id: 'layout', label: 'Layout', homes: ESSENTIAL_HOMES, tools: 1, rulers: true, layout: { order: ['properties', 'layers'], hidden: [], side: ['object'], rail: rail(['navigator', 'symbols']).filter((x) => x !== 'object') } },
