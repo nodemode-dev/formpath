@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The app talks HTTP to its engine on a loopback port; through Tauri it asks the shell for the installed fonts and for the files the system asked the app to open and, on macOS, sets its menus in the system menu bar.",
+  "description": "The app talks HTTP to its engine on a loopback port; through Tauri it asks the shell for the installed fonts and for the files the system asked the app to open, opens the system Save dialog for Save, Save As and Export and, on macOS, sets its menus in the system menu bar.",
   "windows": ["splash", "main"],
   "remote": { "urls": ["http://127.0.0.1:*"] },
   "permissions": [
@@ -18,6 +18,7 @@
     "core:window:allow-is-maximized",
     "core:window:allow-close",
     "core:window:allow-start-dragging",
-    "core:window:allow-set-decorations"
+    "core:window:allow-set-decorations",
+    "dialog:allow-save"
   ]
 }
