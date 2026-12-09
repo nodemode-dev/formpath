@@ -2,6 +2,15 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.68.0 · 2026-12-09
+
+The fourth of five releases for issue 31: a new Extrude & Bevel window with Map Art, and a redesigned 3D and Materials panel. Tried in Chromium on Linux.
+
+### New
+- Extrude & Bevel, Revolve and Rotate open a window built for 3D: drag the cube to turn the object, or use the position presets and the X, Y, Z and Perspective controls; set depth, cap, bevel and surface; More Options holds lighting and shadow. The object updates live while Preview is on.
+- Map Art: put a symbol on each surface of a 3D object, step through the surfaces, scale and move the artwork, Scale to Fit, Clear and Clear All, and Shade Artwork. Open it from the Extrude & Bevel window or the 3D and Materials panel.
+- The 3D and Materials panel has Object, Materials and Lighting tabs, the 3D type as icons, and sections you can fold.
+
 ## 0.67.0 · 2026-12-09
 
 The third of five releases for issue 31: a stroke menu, a colour menu with grid and list views, and a control bar. Tried in Chromium on Linux.
