@@ -5661,3 +5661,16 @@ The fill and stroke chips in Properties, and the first fill and first stroke chi
 The Swatches panel gets a Grid View and List View switch, shared by the panel and the colour menu (`formpath.swatchView`). List view keeps the same tiles: the name span is always in the tile and only shown in list view, so switching only changes a class.
 
 The control bar (`ControlBar`) is a strip at the start of the tool options row with Fill, the Stroke link and weight, and Opacity. It shows when `.cv-options` has `has-control`, which Essentials Classic turns on and Window > Control Bar toggles (`formpath.controlBar`); a workspace records it as `control`.
+
+### src/ui/panels/three-d-dialog.ts · the Extrude & Bevel window and Map Art
+- refers-to: src/ui/panels/three-d-dialog.ts :: THREE_D_WINDOW, threeDDialog, mapArtDialog, drawCube; src/ui/panels/preview-edit.ts :: effectDialog; src/ui/panels/three-d.ts :: tiles, fold, pages, mapArt button
+- kind: feature
+- logged: v0.68.0 · 2026-12-09
+
+Issue #31, Suggestion 4. Effect > 3D and Materials > Extrude & Bevel (and Revolve and Rotate) opened the generic effect form: one long list of every parameter, including the internal text fields `lights`, `surfaces` and `texture`. `effectDialog` now sends those three effects to `threeDDialog` (unless an action is replaying recorded values through `formHooks.supply`, which keeps the generic path). The window has an orientation cube you drag to turn the object (Y from horizontal, X from vertical movement, wrapped to -180..180), the position presets and X, Y, Z and Perspective; a block for depth, cap (two buttons, solid or hollow), bevel and bevel height (or angle, offset and edge for Revolve); the surface material and shading colour; and More Options for lighting and shadow. Every other parameter passes through unchanged. Live preview uses the same `beginDrag`/`dragTo`/`commitDrag` pattern as `previewEdit`, batched to one frame; OK reports to `formHooks.onResult` so action recording still sees it.
+
+Map Art steps through the effect's surfaces (`SURFACE_CHOICES`). The front surface uses the existing vector mapping (`map_symbol`, `map_scale`, `map_x`, `map_y`); the other surfaces had no vector mapping in the renderer, so they store the symbol as that surface's texture in `surfaces` (`texture`, `texture_scale`, `texture_offset_*`), which the renderer already wraps. Clear and Clear All only remove symbol textures, not image textures. Scale to Fit resets scale and offsets. The same dialog opens from the 3D and Materials panel's Map Art section.
+
+Suggestion 6. The 3D and Materials panel was one long scroll. It now has Object, Materials and Lighting tabs (`formpath.3dTab`), the 3D type as four icon tiles, and folding sections whose closed state is kept per title (`formpath.3dFolds`). The light preview moved to the Lighting tab. The controls and their `sync` are unchanged; only where they sit moved.
+
+The dialogs remove their scrim from the overlay root when they close, because each opening builds a new one.

@@ -2,7 +2,8 @@ import { updateNodes } from '../../engine/doc';
 import { effectDef, effectDefaults, isItemEffect } from '../../engine/effects';
 import { effect } from '../../engine/paint';
 import type { Doc, Effect, Engine } from '../../engine';
-import { askForm, type Field, type FieldValue } from '../form-dialog';
+import { askForm, formHooks, type Field, type FieldValue } from '../form-dialog';
+import { THREE_D_WINDOW, threeDDialog } from './three-d-dialog';
 
 type Built = Doc | { doc: Doc; select?: string[] };
 
@@ -35,6 +36,7 @@ export interface EffectSlot { node: string; index: number; item?: number }
 export async function effectDialog(engine: Engine, id: string, slot?: EffectSlot): Promise<boolean> {
   const def = effectDef(id);
   if (!def) return false;
+  if (THREE_D_WINDOW.has(id) && slot?.item === undefined && !formHooks.supply) return threeDDialog(engine, id, slot);
   const at = slot && slot.item !== undefined && !isItemEffect(id) ? { node: slot.node, index: -1 } : slot;
   if (slot?.item !== undefined && at?.item === undefined) engine.notice(`${def.label} applies to the whole object, not to one fill or stroke.`);
   const ids = at ? [at.node] : engine.targetIds();

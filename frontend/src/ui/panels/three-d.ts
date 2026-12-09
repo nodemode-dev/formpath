@@ -3,13 +3,45 @@ import { LIGHT_LIMIT, LIGHTING_PRESETS, impliedSurface, lightingPreset, lightSpe
 import { getMesh, isMeshMime } from '../../engine/modelmesh';
 import { allNodes, newId } from '../../engine/doc';
 import { imageAverage, textureAverage, textureName } from '../../engine/texture';
-import { el, setDisabled, setHidden, setValue } from '../dom';
+import { el, q, setClass, setDisabled, setHidden, setText, setValue } from '../dom';
+import { icon } from '../icons';
 import { check, empty, page, row, section, seg, selectCtl, slider } from './kit';
 import { ThreeDPreview } from './three-d-preview';
+import { mapArtDialog } from './three-d-dialog';
 
 type Params = Effect['params'];
 interface Settable { set(v: number | string | boolean): void; enable?(on: boolean): void }
-const KINDS = [{ id: '3d.rotate', label: 'Plane' }, { id: '3d.extrude', label: 'Extrude' }, { id: '3d.revolve', label: 'Revolve' }, { id: '3d.inflate', label: 'Inflate' }];
+const KINDS = [{ id: '3d.rotate', label: 'Plane', icon: 'p3dPlane' }, { id: '3d.extrude', label: 'Extrude', icon: 'p3dExtrude' }, { id: '3d.revolve', label: 'Revolve', icon: 'p3dRevolve' }, { id: '3d.inflate', label: 'Inflate', icon: 'p3dInflate' }];
+
+function tiles(pick: (id: string) => void): { el: HTMLElement; set(id: string): void; enable(on: boolean): void } {
+  const box = el('<div class="cv-3dp-types" role="radiogroup"></div>');
+  const bs = KINDS.map((k) => {
+    const b = el<HTMLButtonElement>(`<button class="cv-3dp-type" type="button" role="radio">${icon(k.icon, 24)}<span class="cv-3dp-type-label"></span></button>`);
+    setText(q(b, '.cv-3dp-type-label'), k.label);
+    b.dataset.kind = k.id;
+    b.addEventListener('click', () => pick(k.id));
+    box.appendChild(b);
+    return b;
+  });
+  return {
+    el: box,
+    set: (id) => { for (const b of bs) { const on = b.dataset.kind === id; setClass(b, 'is-active', on); if (b.getAttribute('aria-checked') !== String(on)) b.setAttribute('aria-checked', String(on)); } },
+    enable: (on) => { for (const b of bs) setDisabled(b, !on); },
+  };
+}
+
+const FOLDS = 'formpath.3dFolds';
+function fold(title: string, ...kids: HTMLElement[]): HTMLElement {
+  const f = el(`<div class="cv-3dp-fold"><button class="cv-3dp-fold-head" type="button" aria-expanded="true">${icon('chevronDown', 12)}<span class="cv-3dp-fold-title"></span></button><div class="cv-3dp-fold-body"></div></div>`);
+  const head = q<HTMLButtonElement>(f, '.cv-3dp-fold-head'), body = q(f, '.cv-3dp-fold-body');
+  setText(q(head, '.cv-3dp-fold-title'), title);
+  body.append(...kids);
+  const read = (): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(FOLDS) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
+  const put = (shut: boolean): void => { setClass(f, 'is-shut', shut); setHidden(body, shut); head.setAttribute('aria-expanded', String(!shut)); };
+  put(read().includes(title));
+  head.addEventListener('click', () => { const shut = !f.classList.contains('is-shut'); put(shut); const list = read().filter((x) => x !== title); try { localStorage.setItem(FOLDS, JSON.stringify(shut ? [...list, title] : list)); } catch { } });
+  return f;
+}
 const title = (s: string): string => s.split('_').map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ');
 const PRESETS: ReadonlyArray<readonly [string, string]> = [['custom', 'Custom'], ...Object.keys(ROTATION_PRESETS).map((k) => [k, title(k)] as const)];
 const MATERIALS: ReadonlyArray<readonly [string, string]> = [['plastic', 'Plastic'], ['matte', 'Matte'], ['metal', 'Metal'], ['brushed_metal', 'Brushed Metal'], ['wood', 'Wood'], ['rough', 'Rough'], ['wireframe', 'Wireframe'], ['flat', 'Flat']];
@@ -51,7 +83,7 @@ export class ThreeDPanel {
     const sl = (key: string, label: string, min: number, max: number, unit = ''): HTMLElement => { const c = slider(engine, label, min, max, (v) => set({ [key]: v }), { unit }); this.ctl[key] = c; return c.el; };
     const pick = (key: string, label: string, choices: ReadonlyArray<readonly [string, string]>): HTMLElement => { const c = selectCtl(label, choices, (v) => set({ [key]: v })); this.ctl[key] = c; return row(c.el); };
     const part = (name: string, ...kids: HTMLElement[]): HTMLElement => { const p = el('<div class="cv-3dp-part"></div>'); p.append(...kids); this.parts.set(name, p); return p; };
-    this.kind = seg(KINDS, (id) => { if (engine.selected().length) engine.set3d(id, {}); }, 'cv-3dp-kind');
+    this.kind = tiles((id) => { if (engine.selected().length) engine.set3d(id, {}); });
     const cap = check('Cap', (v) => set({ cap: v }));
     this.ctl.cap = cap;
     const material = selectCtl('Material', MATERIALS, (id) => set({ material: id }));
@@ -114,23 +146,37 @@ export class ThreeDPanel {
     this.ctl.shade_art = shadeArt;
     this.ctl.shadow = shadow;
     this.view = new ThreeDPreview(engine, (i) => { this.lightAt = i; this.queue(); });
-    this.form.append(
-      this.view.el,
-      part('extrude', section('Extrude'), sl('depth', 'Depth', 0, 500, 'pt'), row(cap.el), pick('bevel', 'Bevel', [['none', 'None'], ['classic', 'Classic'], ['rounded', 'Rounded']]), sl('bevel_height', 'Bevel Height', 0, 50, 'pt')),
-      part('revolve', section('Revolve'), sl('angle', 'Angle', 1, 360, '°'), sl('offset', 'Offset', 0, 500, 'pt'), pick('from', 'From', [['left', 'Left Edge'], ['right', 'Right Edge']])),
-      part('inflate', section('Inflate'), inflate.el, sl('volume', 'Volume', 10, 100, '%')),
-      part('model', section('Model'), sl('max_faces', 'Vector Faces', 100, 60000), row(cull.el)),
-      part('rotation', section('Rotation'), row(preset.el), sl('rx', 'X', -180, 180, '°'), sl('ry', 'Y', -180, 180, '°'), sl('rz', 'Z', -180, 180, '°'), part('perspective', sl('perspective', 'Perspective', 0, 160, '°'))),
-      section('Material'), row(this.surfaces.el), row(material.el), row(surfColorRow), row(clearColor, resetSurface), fine('roughness', 'Roughness'), fine('metallic', 'Metallic'),
-      part('graphic', section('Graphic'), row(this.textures.el), row(fromFile, this.picker), sl('texture_scale', 'Texture Scale', 10, 400, '%'), sl('texture_rotation', 'Texture Rotation', -180, 180, '°'), sl('texture_offset_x', 'Texture Offset X', -500, 500, 'pt'), sl('texture_offset_y', 'Texture Offset Y', -500, 500, 'pt')),
-      part('map', section('Map Art'), row(this.symbols.el), sl('map_scale', 'Scale', 5, 400, '%'), sl('map_x', 'Offset X', -500, 500, 'pt'), sl('map_y', 'Offset Y', -500, 500, 'pt'), row(shadeArt.el)),
-      section('Lighting'), row(this.lightPreset.el), row(this.lightPick.el), row(addLight, dupLight, delLight), row(lightColorRow), lsl('intensity', 'Intensity', 0, 200, '%'), lsl('rotation', 'Rotation', -180, 180, '°'), lsl('height', 'Height', 0, 90, '°'), lsl('softness', 'Softness', 0, 100, '%'),
-      sl('ambient', 'Ambient', 0, 100, '%'), sl('highlight', 'Highlight', 0, 100, '%'), row(shadeRow),
-      part('render', section('Render'), row(rayTrace.el), pick('quality', 'Quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']])),
-      part('shadow', section('Shadow'), row(shadow.el), pick('shadow_position', 'Position', [['behind', 'Behind Object'], ['below', 'Below Object']]), sl('shadow_distance', 'Distance', 0, 500, 'pt'), sl('shadow_softness', 'Softness', 0, 100, 'pt'), sl('shadow_opacity', 'Opacity', 0, 100, '%')),
-      row(expand, remove),
+    const mapArt = el<HTMLButtonElement>('<button class="cv-btn" type="button">Map Art...</button>');
+    mapArt.addEventListener('click', () => { const e = this.target()?.e; if (e) void mapArtDialog(engine, e.id, e.params).then((patch) => { if (patch) engine.set3d(null, patch); }); });
+    const objectPage = el('<div class="cv-3dp-page"></div>'), materialPage = el('<div class="cv-3dp-page"></div>'), lightPage = el('<div class="cv-3dp-page"></div>');
+    objectPage.append(
+      part('extrude', fold('Extrude', sl('depth', 'Depth', 0, 500, 'pt'), row(cap.el)), fold('Bevel', pick('bevel', 'Bevel', [['none', 'None'], ['classic', 'Classic'], ['rounded', 'Rounded']]), sl('bevel_height', 'Bevel Height', 0, 50, 'pt'))),
+      part('revolve', fold('Revolve', sl('angle', 'Angle', 1, 360, '°'), sl('offset', 'Offset', 0, 500, 'pt'), pick('from', 'From', [['left', 'Left Edge'], ['right', 'Right Edge']]))),
+      part('inflate', fold('Inflate', inflate.el, sl('volume', 'Volume', 10, 100, '%'))),
+      part('model', fold('Model', sl('max_faces', 'Vector Faces', 100, 60000), row(cull.el))),
+      part('rotation', fold('Rotation', row(preset.el), sl('rx', 'X', -180, 180, '°'), sl('ry', 'Y', -180, 180, '°'), sl('rz', 'Z', -180, 180, '°'), part('perspective', sl('perspective', 'Perspective', 0, 160, '°')))),
+      fold('Quick Actions', row(expand, remove)),
     );
-    this.body.append(row(this.kind.el), this.none, this.form);
+    materialPage.append(
+      fold('Material', row(this.surfaces.el), row(material.el), row(surfColorRow), row(clearColor, resetSurface), fine('roughness', 'Roughness'), fine('metallic', 'Metallic')),
+      part('graphic', fold('Graphic', row(this.textures.el), row(fromFile, this.picker), sl('texture_scale', 'Texture Scale', 10, 400, '%'), sl('texture_rotation', 'Texture Rotation', -180, 180, '°'), sl('texture_offset_x', 'Texture Offset X', -500, 500, 'pt'), sl('texture_offset_y', 'Texture Offset Y', -500, 500, 'pt'))),
+      part('map', fold('Map Art', row(this.symbols.el), sl('map_scale', 'Scale', 5, 400, '%'), sl('map_x', 'Offset X', -500, 500, 'pt'), sl('map_y', 'Offset Y', -500, 500, 'pt'), row(shadeArt.el), row(mapArt))),
+    );
+    lightPage.append(
+      this.view.el,
+      fold('Lighting', row(this.lightPreset.el), row(this.lightPick.el), row(addLight, dupLight, delLight), row(lightColorRow), lsl('intensity', 'Intensity', 0, 200, '%'), lsl('rotation', 'Rotation', -180, 180, '°'), lsl('height', 'Height', 0, 90, '°'), lsl('softness', 'Softness', 0, 100, '%'), sl('ambient', 'Ambient', 0, 100, '%'), sl('highlight', 'Highlight', 0, 100, '%'), row(shadeRow)),
+      part('render', fold('Render', row(rayTrace.el), pick('quality', 'Quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]))),
+      part('shadow', fold('Shadow', row(shadow.el), pick('shadow_position', 'Position', [['behind', 'Behind Object'], ['below', 'Below Object']]), sl('shadow_distance', 'Distance', 0, 500, 'pt'), sl('shadow_softness', 'Softness', 0, 100, 'pt'), sl('shadow_opacity', 'Opacity', 0, 100, '%'))),
+    );
+    const pages: Record<string, HTMLElement> = { object: objectPage, materials: materialPage, lighting: lightPage };
+    let tab = 'object';
+    try { tab = localStorage.getItem('formpath.3dTab') ?? 'object'; } catch { }
+    if (!pages[tab]) tab = 'object';
+    const tabs = seg([{ id: 'object', label: 'Object' }, { id: 'materials', label: 'Materials' }, { id: 'lighting', label: 'Lighting' }], (id) => { tab = id; tabs.set(id); for (const [k, p] of Object.entries(pages)) setHidden(p, k !== id); try { localStorage.setItem('formpath.3dTab', id); } catch { } }, 'cv-3dp-tabs');
+    tabs.set(tab);
+    for (const [k, p] of Object.entries(pages)) setHidden(p, k !== tab);
+    this.form.append(objectPage, materialPage, lightPage);
+    this.body.append(row(tabs.el), section('3D Type'), this.kind.el, this.none, this.form);
     for (const k of ['selection', 'doc', 'active'] as const) engine.on(k, () => this.queue());
     this.sync();
   }
