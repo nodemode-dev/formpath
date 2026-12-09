@@ -1,5 +1,7 @@
 import { el, setHidden } from './dom';
 import { icon } from './icons';
+import { PanelGroup } from './panel-group';
+import { t } from '../i18n';
 
 export interface DockPanel { id: string; label: string; selector: string }
 export const DOCK_PANELS: readonly DockPanel[] = [
@@ -13,49 +15,65 @@ export const DOCK_PANELS: readonly DockPanel[] = [
 
 export const SIDE_PANELS: readonly DockPanel[] = [
   { id: 'properties', label: 'Properties', selector: 'section.cv-properties-group' },
+  { id: 'object', label: 'Transform', selector: 'section.cv-object-group' },
   { id: 'type', label: 'Type', selector: 'section.cv-type-group' },
 ];
+
+export const TAB_ICONS: Record<string, string> = {
+  properties: 'panelProps', layers: 'layers', libraries: 'library', color: 'pColor', swatches: 'swatchGrid', gradient: 'pGradient', 'color-guide': 'pGuide', 'swatch-library': 'pSwatchLib',
+  stroke: 'pStroke', transparency: 'pTransparency', brushes: 'pBrushes', attributes: 'pAttributes', 'brush-library': 'pBrushLib',
+  appearance: 'pAppearance', 'graphic-styles': 'pStyles', 'three-d': 'p3d', symbols: 'pSymbols', artboards: 'pArtboards', links: 'pLinks', 'image-trace': 'pTrace', 'symbol-library': 'pSymbolLib',
+  'shape-fill': 'pGenerate', 'generate-patterns': 'pGenerate', 'text-to-vector': 'pGenerate', navigator: 'panelNav', info: 'pInfo', history: 'history', actions: 'pActions', variables: 'pVariables', 'asset-export': 'pAssets',
+  transform: 'pTransform', align: 'alignLeftEdge', pathfinder: 'pPathfinder', 'pattern-options': 'pPattern', character: 'pChar', paragraph: 'pPara', 'character-styles': 'pCharStyles', 'paragraph-styles': 'pParaStyles', glyphs: 'pGlyphs', tabs: 'pTabs', retype: 'pFontMatch',
+};
+
+export interface DockLayout { order: string[]; hidden: string[]; side: string[]; rail: string[]; collapsed?: boolean }
+type Col = 'dock' | 'side' | 'rail';
 export const ALL_PANELS: DockPanel[] = [...DOCK_PANELS, ...SIDE_PANELS];
 
 export function registerPanel(p: DockPanel): void { if (!ALL_PANELS.some((x) => x.id === p.id)) ALL_PANELS.push(p); }
 export function unregisterPanel(id: string): void { const i = ALL_PANELS.findIndex((x) => x.id === id); if (i >= 0 && !DOCK_PANELS.some((x) => x.id === id) && !SIDE_PANELS.some((x) => x.id === id)) ALL_PANELS.splice(i, 1); }
 const DEFAULT_SIDE = SIDE_PANELS.map((p) => p.id);
 
-interface DockState { order: string[]; hidden: string[]; side: string[] }
+interface DockState { order: string[]; hidden: string[]; side: string[]; rail: string[] }
 const KEY = 'formpath.dock';
 const HEIGHTS_KEY = 'formpath.dock.heights';
 
-const DEFAULT: DockState = { order: ['color', 'layers', 'appearance', 'stroke', 'symbols', 'navigator'], hidden: ['stroke', 'symbols', 'navigator'], side: [...DEFAULT_SIDE] };
+const DEFAULT: DockState = { order: ['properties', 'layers', 'color', 'appearance', 'stroke', 'symbols', 'navigator'], hidden: [], side: [], rail: ['color', 'stroke', 'appearance', 'object', 'type', 'symbols', 'navigator'] };
 
 function load(): DockState {
   try {
-    const r = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<DockState>;
+    const r = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<DockState> | null;
+    if (!r) return { order: [...DEFAULT.order], hidden: [...DEFAULT.hidden], side: [...DEFAULT.side], rail: [...DEFAULT.rail] };
     const ids = ALL_PANELS.map((p) => p.id), dockIds = DOCK_PANELS.map((p) => p.id);
 
     const side = Array.isArray(r.side) ? r.side.filter((id): id is string => ids.includes(id as string)) : [...DEFAULT_SIDE];
-    const order = Array.isArray(r.order) ? r.order.filter((id): id is string => ids.includes(id as string) && !side.includes(id as string)) : [];
+    const rail = Array.isArray(r.rail) ? r.rail.filter((id): id is string => ids.includes(id as string) && !side.includes(id as string)) : [];
+    const order = Array.isArray(r.order) ? r.order.filter((id): id is string => ids.includes(id as string) && !side.includes(id as string) && !rail.includes(id as string)) : [];
 
-    for (const id of ids) if (!order.includes(id) && !side.includes(id)) {
+    for (const id of ids) if (!order.includes(id) && !side.includes(id) && !rail.includes(id)) {
       if (DEFAULT_SIDE.includes(id) && !Array.isArray(r.side)) side.push(id);
       else order.splice(Math.min(Math.max(0, dockIds.indexOf(id)), order.length), 0, id);
     }
     const hidden = Array.isArray(r.hidden) ? r.hidden.filter((id): id is string => ids.includes(id as string)) : [...DEFAULT.hidden];
 
-    const known = new Set([...(Array.isArray(r.order) ? r.order : []), ...(Array.isArray(r.side) ? r.side : [])]);
-    if (Array.isArray(r.hidden)) for (const id of DEFAULT.hidden) if (!known.has(id) && !hidden.includes(id)) hidden.push(id);
-    return { order, hidden, side };
-  } catch { return { ...DEFAULT, order: [...DEFAULT.order], side: [...DEFAULT_SIDE] }; }
+    return { order, hidden, side, rail };
+  } catch { return { order: [...DEFAULT.order], hidden: [...DEFAULT.hidden], side: [...DEFAULT.side], rail: [...DEFAULT.rail] }; }
 }
 
 export class Dock {
   private state = load();
   private readonly marker = el('<div class="cv-dock-marker" hidden></div>');
-  private drag: { id: string; startY: number; moving: boolean; target: number; col: 'dock' | 'side' } | null = null;
+  private drag: { id: string; startY: number; moving: boolean; target: number; col: Col } | null = null;
   private suppressClick = false;
+  private readonly store = el('<div class="cv-rail-store" hidden></div>');
+  private readonly railStrip = el('<div class="cv-prail-strip" role="toolbar" aria-orientation="vertical" aria-label="Panels"></div>');
   onChange: (() => void) | null = null;
+  onRailMenu: ((gid: string, anchor: HTMLElement) => void) | null = null;
 
-  constructor(private readonly dock: HTMLElement, private readonly side: HTMLElement | null = null) {
+  constructor(private readonly dock: HTMLElement, private readonly side: HTMLElement | null = null, private readonly rail: HTMLElement | null = null) {
     dock.appendChild(this.marker);
+    rail?.append(this.railStrip, this.store);
     for (const p of ALL_PANELS) {
 
       const sec = document.querySelector<HTMLElement>(p.selector), hd = sec?.querySelector<HTMLElement>(':scope > .cv-panel-head');
@@ -94,9 +112,34 @@ export class Dock {
     this.save();
   }
 
-  reset(): void { this.state = { order: [...DEFAULT.order], hidden: [...DEFAULT.hidden], side: [...DEFAULT_SIDE] }; this.heights = {}; this.saveHeights(); this.save(); }
+  reset(): void { this.state = { order: [...DEFAULT.order], hidden: [...DEFAULT.hidden], side: [...DEFAULT.side], rail: [...DEFAULT.rail] }; this.heights = {}; this.saveHeights(); this.save(); }
 
-  private dockIds(): string[] { return this.state.order.filter((id) => !this.state.side.includes(id)); }
+  private dockIds(): string[] { return this.state.order.filter((id) => !this.state.side.includes(id) && !this.state.rail.includes(id)); }
+
+  railIds(): string[] { return [...this.state.rail]; }
+  railShown(): boolean { return this.state.rail.some((id) => this.present(id)); }
+
+  layout(): DockLayout { return { order: this.dockIds(), hidden: [...this.state.hidden], side: [...this.state.side], rail: [...this.state.rail], collapsed: this.collapsed }; }
+
+  setLayout(l: DockLayout): void {
+    const ids = ALL_PANELS.map((p) => p.id), ok = (x: string): boolean => ids.includes(x);
+    const side = l.side.filter(ok), rail = l.rail.filter((x) => ok(x) && !side.includes(x)), order = l.order.filter((x) => ok(x) && !side.includes(x) && !rail.includes(x));
+    for (const id of ids) if (!order.includes(id) && !side.includes(id) && !rail.includes(id)) order.push(id);
+    this.state = { order, hidden: l.hidden.filter(ok), side, rail };
+    this.heights = {}; this.saveHeights();
+    try { localStorage.setItem('formpath.dockCollapsed', l.collapsed ? '1' : '0'); } catch { }
+    this.save();
+    this.setCollapsed(!!l.collapsed);
+  }
+
+  reveal(gid: string, tab: string): boolean {
+    const b = Array.from(this.railStrip.querySelectorAll<HTMLElement>('.cv-strip-btn')).find((x) => x.dataset.group === gid && x.dataset.tab === tab);
+    if (!b) return false;
+    if (this.flyOpen?.btn !== b) this.openFly(gid, tab, b, this.railStrip);
+    return true;
+  }
+
+  toRail(id: string): void { this.state = { ...this.state, rail: [...this.state.rail.filter((x) => x !== id), id], side: this.state.side.filter((x) => x !== id), hidden: this.state.hidden.filter((x) => x !== id) }; this.save(); }
 
   sideIds(): string[] { return [...this.state.side]; }
 
@@ -104,7 +147,7 @@ export class Dock {
 
   merge(): void { this.state = { ...this.state, order: [...this.dockIds(), ...this.state.side], side: [] }; this.save(); }
 
-  separate(): void { this.state = { ...this.state, order: this.dockIds().filter((id) => !DEFAULT_SIDE.includes(id)), side: [...DEFAULT_SIDE] }; this.save(); }
+  separate(): void { this.state = { ...this.state, order: this.dockIds().filter((id) => !DEFAULT_SIDE.includes(id)), side: [...DEFAULT_SIDE], rail: this.state.rail.filter((id) => !DEFAULT_SIDE.includes(id)) }; this.save(); }
   get merged(): boolean { return this.state.side.length === 0; }
 
   private heights: Record<string, number> = (() => { try { const h = JSON.parse(localStorage.getItem(HEIGHTS_KEY) ?? '{}') as Record<string, unknown>; return Object.fromEntries(Object.entries(h).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Record<string, number>; } catch { return {}; } })();
@@ -115,8 +158,7 @@ export class Dock {
     const o = order.filter((id) => ids.includes(id));
     for (const id of ids) if (!o.includes(id)) o.push(id);
 
-    const named = new Set([...order, ...hidden]), extra = DEFAULT.hidden.filter((id) => !named.has(id));
-    this.state = { order: o, hidden: [...hidden, ...extra].filter((id) => ALL_PANELS.some((p) => p.id === id)), side: [...DEFAULT_SIDE] };
+    this.state = { order: o, hidden: hidden.filter((id) => ALL_PANELS.some((p) => p.id === id)), side: [...DEFAULT_SIDE], rail: [] };
     this.save();
   }
 
@@ -149,41 +191,106 @@ export class Dock {
     this.flyOpen = null;
     if (this.fly) setHidden(this.fly, true);
   }
+  private ensureFly(): HTMLElement {
+    if (!this.fly) {
+      this.fly = el('<div class="cv-props-fly cv-dock-fly" hidden></div>');
+      (document.getElementById('overlay-root') ?? document.body).appendChild(this.fly);
+      document.addEventListener('pointerdown', (e) => { const t = e.target as Node; if (this.flyOpen && !this.fly?.contains(t) && !this.strip?.contains(t) && !this.railStrip.contains(t) && !(t as HTMLElement).closest?.('.cv-menu, .cv-dd-pop, .cv-dialog, .cv-flyout')) this.closeFly(); }, true);
+      document.addEventListener('keydown', (e) => { if (this.flyOpen && e.key === 'Escape') this.closeFly(); });
+    }
+    return this.fly;
+  }
+
+  private openFly(gid: string, tab: string, b: HTMLElement, strip: HTMLElement): void {
+    const s = this.section(gid);
+    if (!s) return;
+    const same = this.flyOpen?.btn === b;
+    this.closeFly();
+    if (same) return;
+    const fly = this.ensureFly(), mark = document.createComment(gid);
+    s.replaceWith(mark);
+    fly.appendChild(s);
+    setHidden(s, false);
+    const g = PanelGroup.all.get(s.dataset.group ?? '');
+    g?.setMinimised(false, false);
+    g?.show(tab, false);
+    setHidden(fly, false);
+    this.flyOpen = { s, mark, btn: b };
+    b.classList.add('is-on');
+    const r = b.getBoundingClientRect(), st = strip.getBoundingClientRect();
+    fly.style.right = `${Math.round(window.innerWidth - st.left + 6)}px`;
+    fly.style.top = `${Math.round(Math.max(8, Math.min(r.top - 8, window.innerHeight - fly.offsetHeight - 8)))}px`;
+  }
+
+  private icons(strip: HTMLElement, gids: string[], draggable: boolean): void {
+    let first = true;
+    for (const gid of gids) {
+      const s = this.section(gid), g = s ? PanelGroup.all.get(s.dataset.group ?? '') : undefined;
+      const tabs = g?.tabIds() ?? [];
+      if (!s || !g || !tabs.length) continue;
+      if (!first) strip.appendChild(el('<span class="cv-prail-sep" aria-hidden="true"></span>'));
+      first = false;
+      for (const tab of tabs) {
+        const label = g.labelOf(tab);
+        const b = el<HTMLButtonElement>(`<button class="cv-strip-btn" type="button" title="${label}" aria-label="${label}">${icon(TAB_ICONS[tab] ?? 'panelProps', 18)}</button>`);
+        b.dataset.group = gid;
+        b.dataset.tab = tab;
+        b.addEventListener('click', () => { if (this.suppressClick) { this.suppressClick = false; return; } this.openFly(gid, tab, b, strip); });
+        if (draggable) {
+          b.addEventListener('contextmenu', (e) => { e.preventDefault(); this.onRailMenu?.(gid, b); });
+          b.addEventListener('pointerdown', (e) => this.iconDrag(e, gid, b));
+        }
+        strip.appendChild(b);
+      }
+    }
+  }
+
+  private iconDrag(e: PointerEvent, gid: string, b: HTMLElement): void {
+    if (e.button !== 0 || this.locked) return;
+    const x0 = e.clientX, y0 = e.clientY;
+    let moving = false, at: ReturnType<Dock['gapAt']> = null;
+    const move = (ev: PointerEvent): void => {
+      if (!moving && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      if (!moving) { moving = true; this.closeFly(); this.ghost = el('<div class="cv-drag-ghost"></div>'); this.ghost.textContent = ALL_PANELS.find((p) => p.id === gid)?.label ?? gid; document.body.appendChild(this.ghost); }
+      if (this.ghost) { this.ghost.style.left = `${ev.clientX + 12}px`; this.ghost.style.top = `${ev.clientY + 10}px`; }
+      at = this.gapAt(ev.clientX, ev.clientY);
+      if (at && at.col !== 'rail') this.placeMarker(at, 'Open here'); else setHidden(this.marker, true);
+    };
+    const up = (): void => {
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', up, true);
+      this.ghost?.remove(); this.ghost = null;
+      setHidden(this.marker, true);
+      if (!moving) return;
+      this.suppressClick = true;
+      window.setTimeout(() => { this.suppressClick = false; }, 0);
+      if (at && at.col !== 'rail') this.insertPanel(gid, at.col, at.index);
+    };
+    void b;
+    document.addEventListener('pointermove', move, true);
+    document.addEventListener('pointerup', up, true);
+  }
+
+  private renderRail(): void {
+    if (!this.rail) return;
+    const strip = this.railStrip;
+    strip.textContent = '';
+    for (const s of this.state.rail.map((id) => this.section(id)).filter((x): x is HTMLElement => !!x)) if (s.parentElement !== this.store && this.flyOpen?.s !== s) this.store.appendChild(s);
+    this.icons(strip, this.state.rail.filter((x) => this.present(x)), true);
+  }
+
   private renderStrip(): void {
     if (!this.strip) {
       this.strip = el('<div class="cv-dock-strip"></div>');
       this.dock.prepend(this.strip);
-      this.fly = el('<div class="cv-props-fly cv-dock-fly" hidden></div>');
-      (document.getElementById('overlay-root') ?? document.body).appendChild(this.fly);
-      document.addEventListener('pointerdown', (e) => { if (this.flyOpen && !this.fly?.contains(e.target as Node) && !this.strip?.contains(e.target as Node)) this.closeFly(); }, true);
-      document.addEventListener('keydown', (e) => { if (this.flyOpen && e.key === 'Escape') this.closeFly(); });
+      this.ensureFly();
     }
     const strip = this.strip;
     strip.textContent = '';
     const expand = el<HTMLButtonElement>(`<button class="cv-strip-btn cv-strip-expand" type="button" title="Expand panels" aria-label="Expand panels">${icon('collapseLeft', 16)}</button>`);
     expand.addEventListener('click', () => this.setCollapsed(false));
     strip.appendChild(expand);
-    const ICONS: Record<string, string> = { color: 'swatchGrid', stroke: 'pStroke', appearance: 'pAppearance', symbols: 'pSymbols', navigator: 'panelNav', layers: 'layers' };
-    for (const id of this.dockIds().filter((x) => this.present(x))) {
-      const s = this.section(id), label = DOCK_PANELS.find((p) => p.id === id)?.label ?? id;
-      if (!s) continue;
-      const b = el<HTMLButtonElement>(`<button class="cv-strip-btn" type="button" title="${label}" aria-label="${label}">${icon(ICONS[id] ?? 'panelProps', 18)}</button>`);
-      b.dataset.group = id;
-      b.addEventListener('click', () => {
-        if (this.flyOpen?.s === s) { this.closeFly(); return; }
-        this.closeFly();
-        const fly = this.fly as HTMLElement, mark = document.createComment(id);
-        s.replaceWith(mark);
-        fly.appendChild(s);
-        setHidden(fly, false);
-        this.flyOpen = { s, mark, btn: b };
-        b.classList.add('is-on');
-        const r = b.getBoundingClientRect(), st = strip.getBoundingClientRect();
-        fly.style.right = `${Math.round(window.innerWidth - st.left + 6)}px`;
-        fly.style.top = `${Math.round(Math.max(8, Math.min(r.top, window.innerHeight - fly.offsetHeight - 8)))}px`;
-      });
-      strip.appendChild(b);
-    }
+    this.icons(strip, this.dockIds().filter((x) => this.present(x)), false);
   }
 
   private placeCollapse(): void {
@@ -208,6 +315,7 @@ export class Dock {
       for (const s of sideWant) { s.classList.remove('is-sized'); s.style.height = ''; }
     }
     for (const p of ALL_PANELS) { const s = this.section(p.id); if (s) setHidden(s, !this.present(p.id)); }
+    this.renderRail();
     this.splitters();
     this.placeCollapse();
     this.dock.classList.toggle('is-collapsed', this.collapsed);
@@ -272,14 +380,16 @@ export class Dock {
     this.ghost.style.left = `${e.clientX + 12}px`; this.ghost.style.top = `${e.clientY + 10}px`;
     d.target = best;
     d.col = col;
-    this.placeMarker(at, 'Move here');
+    this.placeMarker(at, col === 'rail' ? 'Collapse to icons' : 'Move here');
   }
 
   private ghost: HTMLElement | null = null;
 
-  gapAt(x: number, y: number): { col: 'dock' | 'side'; index: number; host: HTMLElement; y: number } | null {
+  gapAt(x: number, y: number): { col: Col; index: number; host: HTMLElement; y: number } | null {
     const sr = this.side && !this.side.hidden && !this.side.classList.contains('is-collapsed') ? this.side.getBoundingClientRect() : null;
+    const rr = this.rail && !this.rail.hidden ? this.rail.getBoundingClientRect() : null;
     const dr = this.dock.getBoundingClientRect();
+    if (rr && rr.width > 0 && x >= rr.left - 8 && x <= rr.right) return { col: 'rail', index: this.state.rail.length, host: this.rail as HTMLElement, y };
     const col: 'dock' | 'side' | null = sr && x >= sr.left && x <= sr.right ? 'side' : x >= dr.left && x <= dr.right ? 'dock' : null;
     if (!col) return null;
     const host = col === 'side' ? this.side as HTMLElement : this.dock;
@@ -295,7 +405,7 @@ export class Dock {
   }
   private placeMarker(at: { host: HTMLElement; y: number }, label: string): void {
     if (this.marker.parentElement !== at.host) at.host.appendChild(this.marker);
-    this.marker.dataset.label = label;
+    this.marker.dataset.label = t(label);
     this.marker.style.top = `${Math.round(at.y - at.host.getBoundingClientRect().top + at.host.scrollTop - 1)}px`;
     setHidden(this.marker, false);
   }
@@ -303,16 +413,17 @@ export class Dock {
   showGap(x: number, y: number, label: string): void { const at = this.gapAt(x, y); if (at) this.placeMarker(at, label); else setHidden(this.marker, true); }
   hideGap(): void { if (!this.drag) setHidden(this.marker, true); }
 
-  insertPanel(id: string, col: 'dock' | 'side', index: number): void {
+  insertPanel(id: string, col: Col, index: number): void {
+    if (col === 'rail') { this.toRail(id); return; }
     const list = col === 'side' ? this.state.side : this.dockIds();
     const before = list.filter((x) => this.present(x))[index] ?? null;
-    const side = this.state.side.filter((x) => x !== id), order = this.state.order.filter((x) => x !== id);
+    const side = this.state.side.filter((x) => x !== id), order = this.state.order.filter((x) => x !== id), rail = this.state.rail.filter((x) => x !== id);
     const into = col === 'side' ? side : order, at = before ? into.indexOf(before) : into.length;
     into.splice(at < 0 ? into.length : at, 0, id);
-    this.state = { ...this.state, side, order };
+    this.state = { ...this.state, side, order, rail };
     this.save();
   }
-  removePanel(id: string): void { this.state = { ...this.state, side: this.state.side.filter((x) => x !== id), order: this.state.order.filter((x) => x !== id), hidden: this.state.hidden.filter((x) => x !== id) }; this.save(); }
+  removePanel(id: string): void { this.state = { ...this.state, side: this.state.side.filter((x) => x !== id), order: this.state.order.filter((x) => x !== id), rail: this.state.rail.filter((x) => x !== id), hidden: this.state.hidden.filter((x) => x !== id) }; this.save(); }
 
   private readonly docMove = (e: PointerEvent): void => { if (this.drag) this.move(e); else document.removeEventListener('pointermove', this.docMove, true); };
 
@@ -326,15 +437,16 @@ export class Dock {
     if (!d || !d.moving || d.target < 0) return;
     this.suppressClick = true;
 
+    if (d.col === 'rail') { if (this.marker.parentElement !== this.dock) this.dock.appendChild(this.marker); this.toRail(d.id); return; }
     const list = d.col === 'side' ? this.state.side : this.dockIds();
     const shown = list.filter((id) => this.present(id));
     const before = shown[d.target] ?? null;
     if (before === d.id) return;
-    const side = this.state.side.filter((id) => id !== d.id), order = this.state.order.filter((id) => id !== d.id);
+    const side = this.state.side.filter((id) => id !== d.id), order = this.state.order.filter((id) => id !== d.id), rail = this.state.rail.filter((id) => id !== d.id);
     const into = d.col === 'side' ? side : order;
     const at = before ? into.indexOf(before) : into.length;
     into.splice(at < 0 ? into.length : at, 0, d.id);
-    this.state = { ...this.state, side, order };
+    this.state = { ...this.state, side, order, rail };
     if (this.marker.parentElement !== this.dock) this.dock.appendChild(this.marker);
     this.save();
   }
