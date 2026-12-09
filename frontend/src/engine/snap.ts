@@ -26,10 +26,24 @@ export function collectTargets(doc: Doc, exclude: Set<string>, anchorObjects = 6
     t.rows.push({ at: r.y, lo: r.x, hi: r.x + r.w, kind }, { at: my, lo: r.x, hi: r.x + r.w, kind: 'center' }, { at: r.y + r.h, lo: r.x, hi: r.x + r.w, kind });
     spot(mx, my, 'center');
   };
+  const partial = new Map<string, Set<number>>();
+  for (const k of exclude) { const at = k.indexOf('#'); if (at > 0) { const s = partial.get(k.slice(0, at)) ?? new Set<number>(); if (k.length > at + 1) s.add(Number(k.slice(at + 1))); partial.set(k.slice(0, at), s); } }
   let objects = 0;
   walk(doc.layers, (n, parents) => {
     if (n.hidden || exclude.has(n.id)) return false;
     if (n.kind === 'layer') return;
+    const skip = partial.get(n.id);
+    if (skip && n.kind === 'path') {
+      let k = 0;
+      for (const sp of n.d) for (const a of sp.pts) {
+        if (!skip.has(k++)) {
+          spot(a.x, a.y, 'anchor');
+          t.cols.push({ at: a.x, lo: a.y, hi: a.y, kind: 'anchor' });
+          t.rows.push({ at: a.y, lo: a.x, hi: a.x, kind: 'anchor' });
+        }
+      }
+      return false;
+    }
     const b = geomBounds(doc, n);
     if (Number.isFinite(b.x)) {
       frame(b, 'side');
@@ -45,6 +59,7 @@ export function collectTargets(doc: Doc, exclude: Set<string>, anchorObjects = 6
     return n.kind === 'group' ? undefined : false;
   });
   for (const a of doc.artboards) {
+    if (exclude.has(`@ab:${a.id}`)) continue;
     frame(a, 'artboard');
     for (const [x, y] of [[a.x, a.y], [a.x + a.w, a.y], [a.x + a.w, a.y + a.h], [a.x, a.y + a.h]]) spot(x, y, 'artboard');
   }
