@@ -124,13 +124,18 @@ registerTool({
     AB.mode = 'new';
   },
   move: (ctx, p) => {
-    const e = ctx.engine, base = e.dragOrigin;
-    AB.cur = ctx.snap(p.doc).p;
+    const e = ctx.engine, base = e.dragOrigin, own = base && AB.mode !== 'new' ? base.artboards[AB.i] : null;
+    const skip = new Set<string>(own ? [`@ab:${own.id}`] : []);
+    AB.cur = AB.mode === 'move' ? p.doc : ctx.snap(p.doc, skip).p;
     if (Math.hypot(AB.cur.x - AB.start.x, AB.cur.y - AB.start.y) * ctx.view().zoom > 2) AB.moved = true;
     if (AB.mode === 'new') { ctx.redraw(); return; }
     if (!base || !AB.base || !AB.moved) return;
     if (AB.mode === 'move') {
-      const dx = AB.cur.x - AB.start.x, dy = AB.cur.y - AB.start.y, a = base.artboards[AB.i];
+      const a = base.artboards[AB.i];
+      if (!AB.copy) { skip.clear(); skip.add(`@ab:${a.id}`); if (moveArt) for (const id of contentsOf(base, a)) skip.add(id); }
+      let dx = AB.cur.x - AB.start.x, dy = AB.cur.y - AB.start.y;
+      if (!p.shift) { const s = ctx.snapRect({ x: AB.base.x + dx, y: AB.base.y + dy, w: AB.base.w, h: AB.base.h }, skip); dx += s.dx; dy += s.dy; }
+      else if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0;
       const moved: Artboard = { ...a, x: AB.base.x + dx, y: AB.base.y + dy };
       let doc: Doc;
       if (AB.copy) {

@@ -124,6 +124,9 @@ registerTool({
       } else if (endpointUnder(e, p.doc, t)) c = CURSORS.penContinue;
       else if (anchorUnder(e, p.doc, t)?.part === 'anchor') c = CURSORS.penDelete;
       else if (segmentUnder(e, p.doc, t)) c = CURSORS.penAdd;
+      const last = sp?.pts[sp.pts.length - 1];
+      if (!p.shift) P.hover = sp && P.id ? ctx.snap(p.doc, new Set([`${P.id}#`]), { from: last }).p : ctx.snap(p.doc).p;
+      else if (last) P.hover = constrainAngle(last, p.doc);
     }
     P.cursor = c;
     ctx.redraw();
@@ -173,7 +176,7 @@ registerTool({
       e.beginDrag('Pen');
       return;
     }
-    let q = p.shift ? constrainAngle(last, p.doc) : ctx.snap(p.doc, new Set([id]), { from: last }).p;
+    let q = p.shift ? constrainAngle(last, p.doc) : ctx.snap(p.doc, new Set([`${id}#`]), { from: last }).p;
     if (p.shift) q = constrainAngle(last, q);
     e.edit('Pen', (d) => setPath(d, id, [{ closed: false, pts: [...pts, anchor(q.x, q.y)] }]));
     e.setAnchors(id, new Set([pts.length]));
@@ -188,7 +191,7 @@ registerTool({
     const n = pathNode(origin, P.id);
     if (!n) return;
     const sp = n.d[0], pts = sp.pts.slice(), i = P.closing ? 0 : pts.length - 1, a = pts[i];
-    const q = p.shift ? constrainAngle(a, p.doc) : p.doc;
+    const q = p.shift ? constrainAngle(a, p.doc) : ctx.snap(p.doc, new Set([`${P.id}#${i}`])).p;
     pts[i] = P.closing && p.alt ? { ...a, ix: 2 * a.x - q.x, iy: 2 * a.y - q.y, smooth: false } : pullHandles(a, q, p.alt);
     e.dragTo(setPath(origin, P.id, [{ closed: sp.closed, pts }]));
   },

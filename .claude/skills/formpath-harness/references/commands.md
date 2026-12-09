@@ -17,13 +17,13 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `copy` (Edit > Copy): Copies the selection to the clipboard. Use when duplicating art or moving it between documents.
 - `cut` (Edit > Cut): Removes the selection and keeps it on the clipboard. Use when moving art elsewhere.
 - `find-replace` (Edit > Find and Replace): Finds text, fonts or colours and replaces them. Use when changing the same thing in many places.
-- `generative-recolor` (Edit > Edit Colors > Generative Recolor): Opens Recolor Artwork with a prompt field: the language model proposes colour palettes for a mood or scene and one is applied to the selected artwork.
+- `generative-recolor` (Edit > Edit Colors > AI Recolor): Opens Recolor Art with a prompt field: the language model proposes colour palettes for a mood or scene and one is applied to the selected artwork.
 - `paste` (Edit > Paste): Pastes the clipboard into the centre of the view. Use when bringing copied art back in.
 - `paste-back` (Edit > Paste in Back): Pastes the clipboard at the same place, behind the selection. Use when the copy should sit under the original.
 - `paste-front` (Edit > Paste in Front): Pastes the clipboard at the same place, in front of the selection. Use when the copy should sit on top of the original.
 - `paste-in-place` (Edit > Paste in Place): Pastes the clipboard at its original position. Use when art must keep its coordinates.
 - `paste-on-selected-artboards` (Edit > Paste on Selected Artboards): When on, Paste places a copy on every artboard at the same relative position; artboards have no multi-selection, so all artboards are used.
-- `recolor` (Edit > Edit Colors > Recolor Artwork): Opens Recolor Artwork to remap the colours of the selection. Use when changing a palette across several objects.
+- `recolor` (Edit > Edit Colors > Recolor Art): Opens Recolor Art to remap the colours of the selection. Use when changing a palette across several objects.
 - `redo` (Edit > Redo): Restores the change that was just undone. Use when an undo went too far.
 - `settings` (Edit > Preferences): Opens the preferences. Use when changing how the editor behaves.
 - `shortcuts` (Edit > Keyboard Shortcuts): Keyboard Shortcuts, as in Edit > Keyboard Shortcuts.
@@ -187,6 +187,10 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 
 - `about` (Help > About formpath): About formpath, as in Help > About formpath.
 - `copy-error-log` (Help > Copy Error Log): Copy Error Log, as in Help > Copy Error Log.
+- `demo-icons` (Help > Demos > Icons and a logo): Builds the Icons and a logo demo as a new, unsaved document: twelve icons on their own artboards made with Pathfinder, Shape Crafter and compound paths, and a radial repeat logo. Use when showing shape building, or to start from a finished icon set.
+- `demo-open` (Open a Demo): Builds one of the three demos (poster, icons or pattern) as a new, unsaved document; nothing open is replaced. Use when an agent should open a demo by id.
+- `demo-pattern` (Help > Demos > Patterns and colour): Builds the Patterns and colour demo as a new, unsaved document: a pattern swatch, a blend, an envelope, an extruded 3D badge and three Recolor Art colourways. Use when showing patterns, effects and colour tools.
+- `demo-poster` (Help > Demos > Poster and type): Builds the Poster and type demo as a new, unsaved document: a festival poster and its programme with gradients, a gradient mesh, a blend, type on a path, columns and graphic styles. Use when showing what formpath does with colour and type, or to start from a finished poster.
 - `help` (Help > formpath Help): formpath Help, as in Help > formpath Help.
 
 ## Layers
@@ -248,7 +252,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `disable-opacity-mask` (Object > Opacity Mask > Disable Opacity Mask): Disable Opacity Mask, as in Object > Opacity Mask > Disable Opacity Mask.
 - `divide-below` (Object > Path > Divide Objects Below): Cuts the objects below along the selected path. Use when slicing shapes with a line.
 - `edit-pattern` (Object > Pattern > Edit Pattern): Edit Pattern, as in Object > Pattern > Edit Pattern.
-- `embed-image` (Object > Image Trace > Embed Image): Embed Image, as in Object > Image Trace > Embed Image.
+- `embed-image` (Object > Trace Image > Embed Image): Embed Image, as in Object > Trace Image > Embed Image.
 - `envelope-edit-contents` (Object > Envelope Distort > Edit Contents): Edit Contents, as in Object > Envelope Distort > Edit Contents.
 - `envelope-edit-envelope` (Object > Envelope Distort > Edit Envelope): Edit Envelope, as in Object > Envelope Distort > Edit Envelope.
 - `envelope-mesh` (Object > Envelope Distort > Make with Mesh): Makes an envelope from a mesh grid. Use when distorting art by pulling mesh points.
@@ -261,7 +265,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `expand-corners` (Object > Path > Expand Corners): Expand Corners, as in Object > Path > Expand Corners.
 - `expand-object` (Object > Expand): Turns strokes, fills and live effects into plain paths. Use when the appearance must become editable geometry.
 - `expand-shape` (Object > Shape > Expand Shape): Expand Shape, as in Object > Shape > Expand Shape.
-- `generate-patterns` (Object > Pattern > Generate Patterns): Generate Patterns, as in Object > Pattern > Generate Patterns.
+- `generate-patterns` (Object > Pattern > AI Patterns): AI Patterns, as in Object > Pattern > AI Patterns.
 - `generative-shape-fill` (Object > Generative > Shape Fill): Shape Fill, as in Object > Generative > Shape Fill.
 - `graph-column` (Object > Graph > Column): Column, as in Object > Graph > Column.
 - `graph-data` (Object > Graph > Data): Data, as in Object > Graph > Data.
@@ -270,11 +274,11 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `graph-type` (Object > Graph > Type): Type, as in Object > Graph > Type.
 - `group` (Object > Group): Groups the selected objects so they move as one. Use when keeping related shapes together.
 - `hide` (Object > Hide Selection): Hides the selected objects. Use when clearing the view without deleting.
-- `image-trace` (Object > Image Trace > Make Image Trace): Traces a placed image into vector paths. Use when turning a bitmap into editable vectors.
-- `image-trace-expand` (Object > Image Trace > Make Image Trace and Expand): Make Image Trace and Expand, as in Object > Image Trace > Make Image Trace and Expand.
-- `intertwine-edit` (Object > Intertwine > Edit Intertwine): Edit Intertwine, as in Object > Intertwine > Edit Intertwine.
-- `intertwine-make` (Object > Intertwine > Make Intertwine): Make Intertwine, as in Object > Intertwine > Make Intertwine.
-- `intertwine-release` (Object > Intertwine > Release Intertwine): Release Intertwine, as in Object > Intertwine > Release Intertwine.
+- `image-trace` (Object > Trace Image > Make Trace Image): Traces a placed image into vector paths. Use when turning a bitmap into editable vectors.
+- `image-trace-expand` (Object > Trace Image > Make Trace Image and Expand): Make Trace Image and Expand, as in Object > Trace Image > Make Trace Image and Expand.
+- `intertwine-edit` (Object > Interlace > Edit Interlace): Edit Interlace, as in Object > Interlace > Edit Interlace.
+- `intertwine-make` (Object > Interlace > Make Interlace): Make Interlace, as in Object > Interlace > Make Interlace.
+- `intertwine-release` (Object > Interlace > Release Interlace): Release Interlace, as in Object > Interlace > Release Interlace.
 - `isolate` (Object > Isolate Selected Group): Isolate Selected Group, as in Object > Isolate Selected Group.
 - `join` (Object > Path > Join): Joins two open end points with a segment. Use when closing a gap between paths.
 - `link-embed` (Object > Links > Embed Image): Embed Image, as in Object > Links > Embed Image.
@@ -285,11 +289,11 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `link-unembed` (Object > Links > Unembed): Unembed, as in Object > Links > Unembed.
 - `link-update` (Object > Links > Update Link): Update Link, as in Object > Links > Update Link.
 - `link-update-all` (Object > Links > Update All Modified Links): Update All Modified Links, as in Object > Links > Update All Modified Links.
-- `live-paint-expand` (Object > Live Paint > Expand Live Paint): Expand Live Paint, as in Object > Live Paint > Expand Live Paint.
-- `live-paint-gap` (Object > Live Paint > Live Paint Gap Options): Live Paint Gap Options, as in Object > Live Paint > Live Paint Gap Options.
-- `live-paint-make` (Object > Live Paint > Make Live Paint): Turns the selection into a Live Paint group. Use when colouring the gaps between overlapping paths.
-- `live-paint-merge` (Object > Live Paint > Merge Live Paint): Merge Live Paint, as in Object > Live Paint > Merge Live Paint.
-- `live-paint-release` (Object > Live Paint > Release Live Paint): Release Live Paint, as in Object > Live Paint > Release Live Paint.
+- `live-paint-expand` (Object > Fill Regions > Expand Fill Regions): Expand Fill Regions, as in Object > Fill Regions > Expand Fill Regions.
+- `live-paint-gap` (Object > Fill Regions > Fill Regions Gap Options): Fill Regions Gap Options, as in Object > Fill Regions > Fill Regions Gap Options.
+- `live-paint-make` (Object > Fill Regions > Make Fill Regions): Turns the selection into a Fill Regions group. Use when colouring the gaps between overlapping paths.
+- `live-paint-merge` (Object > Fill Regions > Merge Fill Regions): Merge Fill Regions, as in Object > Fill Regions > Merge Fill Regions.
+- `live-paint-release` (Object > Fill Regions > Release Fill Regions): Release Fill Regions, as in Object > Fill Regions > Release Fill Regions.
 - `lock` (Object > Lock Selection): Locks the selected objects against editing. Use when protecting finished art.
 - `make-clip` (Object > Clipping Mask > Make Clipping Mask): Clips the selection with the topmost object as a mask. Use when showing only part of the art.
 - `make-pattern` (Object > Pattern > Make Pattern): Make Pattern, as in Object > Pattern > Make Pattern.
@@ -355,10 +359,10 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `symbol-redefine` (Object > Symbol > Redefine Symbol): Redefine Symbol, as in Object > Symbol > Redefine Symbol.
 - `symbol-replace` (Object > Symbol > Replace Symbol): Replace Symbol, as in Object > Symbol > Replace Symbol.
 - `symbol-reset` (Object > Symbol > Reset Symbol Overrides): Reset Symbol Overrides, as in Object > Symbol > Reset Symbol Overrides.
-- `text-to-vector` (Object > Generative > Text to Vector Graphic): Opens the Text to Vector Graphic panel: describe art, pick Subject, Scene, Icon or Pattern, and place one of up to three variations as editable vector art fitted to the selection or the artboard.
+- `text-to-vector` (Object > Generative > AI Vector from Text): Opens the AI Vector from Text panel: describe art, pick Subject, Scene, Icon or Pattern, and place one of up to three variations as editable vector art fitted to the selection or the artboard.
 - `toggle-scale-corners` (Object > Transform > Scale Corners): Toggles whether scaling a live rectangle or a path with corner radii scales the radii; off keeps them.
-- `trace-expand` (Object > Image Trace > Expand Image Trace): Expand Image Trace, as in Object > Image Trace > Expand Image Trace.
-- `trace-release` (Object > Image Trace > Release Image Trace): Release Image Trace, as in Object > Image Trace > Release Image Trace.
+- `trace-expand` (Object > Trace Image > Expand Trace Image): Expand Trace Image, as in Object > Trace Image > Expand Trace Image.
+- `trace-release` (Object > Trace Image > Release Trace Image): Release Trace Image, as in Object > Trace Image > Release Trace Image.
 - `transform-again` (Object > Transform > Transform Again): Repeats the last transform. Use when building a pattern of repeated steps.
 - `transform-each` (Object > Transform > Transform Each): Transforms each selected object about its own centre; absolute mode takes target sizes in document units, relative mode percentages. Use when each object needs the same scale or rotation.
 - `ungroup` (Object > Ungroup): Dissolves the selected groups into their parts. Use when editing the objects inside a group.
@@ -416,14 +420,14 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-gradient` (Gradient Tool): Gradient Tool, from a panel menu or shortcut.
 - `tool-groupSelect` (Group Selection Tool): Group Selection Tool, from a panel menu or shortcut.
 - `tool-hand` (Hand Tool): Hand Tool, from a panel menu or shortcut.
-- `tool-intertwine` (Intertwine Tool): Intertwine Tool, from a panel menu or shortcut.
+- `tool-intertwine` (Interlace Tool): Interlace Tool, from a panel menu or shortcut.
 - `tool-join` (Join Tool): Join Tool, from a panel menu or shortcut.
 - `tool-knife` (Knife): Knife, from a panel menu or shortcut.
 - `tool-lasso` (Lasso Tool): Lasso Tool, from a panel menu or shortcut.
 - `tool-line` (Line Segment Tool): Line Segment Tool, from a panel menu or shortcut.
 - `tool-lineGraph` (Line Graph Tool): Line Graph Tool, from a panel menu or shortcut.
-- `tool-livePaint` (Live Paint Bucket): Live Paint Bucket, from a panel menu or shortcut.
-- `tool-livePaintSelect` (Live Paint Selection Tool): Live Paint Selection Tool, from a panel menu or shortcut.
+- `tool-livePaint` (Fill Regions Bucket): Fill Regions Bucket, from a panel menu or shortcut.
+- `tool-livePaintSelect` (Fill Regions Selection Tool): Fill Regions Selection Tool, from a panel menu or shortcut.
 - `tool-magicWand` (Magic Wand Tool): Magic Wand Tool, from a panel menu or shortcut.
 - `tool-measure` (Measure Tool): Measure Tool, from a panel menu or shortcut.
 - `tool-mesh` (Mesh Tool): Mesh Tool, from a panel menu or shortcut.
@@ -439,7 +443,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-polarGrid` (Polar Grid Tool): Polar Grid Tool, from a panel menu or shortcut.
 - `tool-polygon` (Polygon Tool): Polygon Tool, from a panel menu or shortcut.
 - `tool-pucker` (Pucker Tool): Pucker Tool, from a panel menu or shortcut.
-- `tool-puppetWarp` (Puppet Warp Tool): Puppet Warp Tool, from a panel menu or shortcut.
+- `tool-puppetWarp` (Pin Warp Tool): Pin Warp Tool, from a panel menu or shortcut.
 - `tool-radarGraph` (Radar Graph Tool): Radar Graph Tool, from a panel menu or shortcut.
 - `tool-rectGrid` (Rectangular Grid Tool): Rectangular Grid Tool, from a panel menu or shortcut.
 - `tool-rectangle` (Rectangle Tool): Rectangle Tool, from a panel menu or shortcut.
@@ -453,7 +457,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-scatterGraph` (Scatter Graph Tool): Scatter Graph Tool, from a panel menu or shortcut.
 - `tool-scissors` (Scissors Tool): Scissors Tool, from a panel menu or shortcut.
 - `tool-selection` (Selection Tool): Selection Tool, from a panel menu or shortcut.
-- `tool-shapeBuilder` (Shape Builder Tool): Shape Builder Tool, from a panel menu or shortcut.
+- `tool-shapeBuilder` (Shape Crafter Tool): Shape Crafter Tool, from a panel menu or shortcut.
 - `tool-shaper` (Shaper Tool): Shaper Tool, from a panel menu or shortcut.
 - `tool-shear` (Shear Tool): Shear Tool, from a panel menu or shortcut.
 - `tool-smooth` (Smooth Tool): Smooth Tool, from a panel menu or shortcut.
@@ -469,7 +473,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-symbolSprayer` (Symbol Sprayer Tool): Symbol Sprayer Tool, from a panel menu or shortcut.
 - `tool-symbolStainer` (Symbol Stainer Tool): Symbol Stainer Tool, from a panel menu or shortcut.
 - `tool-symbolStyler` (Symbol Styler Tool): Symbol Styler Tool, from a panel menu or shortcut.
-- `tool-touchType` (Touch Type Tool): Touch Type Tool, from a panel menu or shortcut.
+- `tool-touchType` (Glyph Touch Tool): Glyph Touch Tool, from a panel menu or shortcut.
 - `tool-twirl` (Twirl Tool): Twirl Tool, from a panel menu or shortcut.
 - `tool-type` (Type Tool): Type Tool, from a panel menu or shortcut.
 - `tool-typePath` (Type on a Path Tool): Type on a Path Tool, from a panel menu or shortcut.
@@ -534,7 +538,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `panel-paragraph` (Type > Paragraph): Shows the Paragraph panel. Use when changing alignment and indents.
 - `panel-paragraph-styles` (Type > Paragraph Styles): Paragraph Styles, as in Type > Paragraph Styles.
 - `panel-tabs` (Type > Tabs): Tabs, as in Type > Tabs.
-- `retype` (Type > Retype): Retype, as in Type > Retype.
+- `retype` (Type > Font Match): Font Match, as in Type > Font Match.
 - `thread-create` (Type > Threaded Text > Create): Create, as in Type > Threaded Text > Create.
 - `thread-release` (Type > Threaded Text > Release Selection): Release Selection, as in Type > Threaded Text > Release Selection.
 - `thread-remove` (Type > Threaded Text > Remove Threading): Remove Threading, as in Type > Threaded Text > Remove Threading.
@@ -552,10 +556,12 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 
 - `actual` (View > Actual Size): Zooms to 100 percent. Use when checking pixel-exact detail.
 - `clear-guides` (View > Guides > Clear Guides): Clear Guides, as in View > Guides > Clear Guides.
+- `custom-title-bar` (View > Custom Title Bar): Draws the desktop app's own title bar with Minimize, Maximize and Close on Windows and Linux.
 - `fit` (View > Fit Artboard in Window): Fits the active artboard in the window. Use when starting work on an artboard.
 - `fit-all` (View > Fit All in Window): Fits all artboards in the window. Use when viewing the whole document.
 - `lock-guides` (View > Guides > Lock Guides): Lock Guides, as in View > Guides > Lock Guides.
 - `make-guides` (View > Guides > Make Guides): Make Guides, as in View > Guides > Make Guides.
+- `menus-in-window` (View > Menus in Window): Keeps the menus in the window on macOS instead of the system menu bar; it applies from the next start.
 - `outline` (View > Outline): Switches between outline and preview mode. Use when inspecting paths without fills.
 - `overprint-preview` (View > Overprint Preview): Shows how objects marked to overprint multiply onto the art beneath them, as a printing plate would; off by default and never applied to exports.
 - `persp-1p` (View > Perspective Grid > One Point Perspective > [1P-Normal View]): [1P-Normal View], as in View > Perspective Grid > One Point Perspective > [1P-Normal View].
@@ -573,9 +579,6 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `persp-snap` (View > Perspective Grid > Snap to Grid): Snap to Grid, as in View > Perspective Grid > Snap to Grid.
 - `proof-colors` (View > Proof Colors): Turns the on-screen soft proof on or off, showing the art as the proof device would print it. Use when checking how saturated colours will look in print.
 - `proof-monitor-rgb` (View > Proof Setup > Monitor RGB): Monitor RGB, as in View > Proof Setup > Monitor RGB.
-- `proof-profile-0` (View > Proof Setup > formpath Generic CMYK): formpath Generic CMYK, as in View > Proof Setup > formpath Generic CMYK.
-- `proof-profile-1` (View > Proof Setup > U.S. Web Coated (SWOP) v2): U.S. Web Coated (SWOP) v2, as in View > Proof Setup > U.S. Web Coated (SWOP) v2.
-- `proof-profile-2` (View > Proof Setup > FOGRA39L Coated): FOGRA39L Coated, as in View > Proof Setup > FOGRA39L Coated.
 - `proof-setup` (View > Proof Setup > Customize): Opens Proof Setup to pick the device to simulate, whether to preserve numbers, and whether to simulate paper color and black ink. Use before Proof Colors to describe the printing condition being checked.
 - `proof-working-cmyk` (View > Proof Setup > Working CMYK): Working CMYK, as in View > Proof Setup > Working CMYK.
 - `release-guides` (View > Guides > Release Guides): Release Guides, as in View > Guides > Release Guides.
@@ -590,7 +593,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `toggle-bbox` (View > Show Bounding Box): Shows or hides the bounding box of the selection. Use when handles get in the way.
 - `toggle-corner-widget` (View > Show Corner Widget): Show Corner Widget, as in View > Show Corner Widget.
 - `toggle-edges` (View > Show Edges): Show Edges, as in View > Show Edges.
-- `toggle-generative` (Window > Generative Features): Shows or hides every generative feature: the Generative menu, Generate Patterns, Retype and their panels.
+- `toggle-generative` (Window > Generative Features): Shows or hides every generative feature: the Generative menu, AI Patterns, Font Match and their panels.
 - `toggle-gradient-annotator` (View > Show Gradient Annotator): Show Gradient Annotator, as in View > Show Gradient Annotator.
 - `toggle-grid` (View > Show Grid): Shows or hides the grid. Use when aligning art to a grid.
 - `toggle-guides` (View > Guides > Show Guides): Shows or hides the guides. Use when guides get in the way of the view.

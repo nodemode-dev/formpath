@@ -15,6 +15,7 @@ export interface ToolContext {
   invalidateTargets(): void;
   redraw(): void;
   typeAt(detail: { id?: string; x?: number; y?: number; box?: { w: number; h: number }; path?: string; caret?: number; vertical?: boolean }): void;
+  sample?(screen: Pt): RGB | null;
 }
 
 export type OptionSpec = (

@@ -18,6 +18,7 @@ import { t } from '../i18n';
 import { el, isMac, q, setClass, setHidden, setStyleVar } from './dom';
 import { icon } from './icons';
 import { paint, type StagePaint } from './palette';
+import { SampleChip, sampleAt, sampleLayer } from './color-sampler';
 
 const RULER = 18;
 
@@ -49,6 +50,7 @@ export class Stage {
   private checker: { key: string; pattern: CanvasPattern } | null = null;
   private targets: { doc: Doc; key: string; t: SnapTargets } | null = null;
   private draft: GuideDraft | null = null;
+  private readonly chip = new SampleChip();
   private loading = new Set<string>();
   private typeHandler: ((r: TypeRequest) => void) | null = null;
   private lastTool: Tool | undefined;
@@ -62,6 +64,7 @@ export class Stage {
 
   constructor(private readonly host: HTMLElement, private readonly engine: Engine) {
     this.scene = q<HTMLCanvasElement>(host, '.cv-scene');
+    sampleLayer(this.scene);
     this.overlay = q<HTMLCanvasElement>(host, '.cv-overlay-canvas');
     this.rulerH = q<HTMLCanvasElement>(host, '.cv-ruler-h');
     this.rulerV = q<HTMLCanvasElement>(host, '.cv-ruler-v');
@@ -105,6 +108,7 @@ export class Stage {
       invalidateTargets: () => { this.targets = null; },
       redraw: () => this.queue(false, true),
       typeAt: (detail) => this.typeHandler?.(detail),
+      sample: (s) => { const r = this.host.getBoundingClientRect(); return sampleAt(r.left + s.x, r.top + s.y); },
     };
     new ResizeObserver(() => this.resize()).observe(host);
     window.addEventListener('resize', () => this.resize());
@@ -113,7 +117,7 @@ export class Stage {
     for (const k of ['overlay', 'options', 'selection'] as const) engine.on(k, () => this.queue(false, true));
     engine.on('doc', () => { this.targets = null; });
     engine.on('projects', () => { this.syncWelcome(); this.updateCursor(); });
-    engine.on('tool', () => { this.switchTool(); this.queue(false, true); this.updateCursor(); });
+    engine.on('tool', () => { this.switchTool(); this.queue(false, true); this.updateCursor(); this.chip.enable(engine.tool === 'eyedropper'); });
     this.bindTouch();
     this.bindPointer();
     this.syncWelcome();
@@ -157,7 +161,7 @@ export class Stage {
     const tol = Stage.prefs.snapTol / pr.viewport.zoom;
     const r = snapPoint(p, this.targets.t, { tol, smart: v.smartGuides, point: v.snapPoint, path: true, intersect: true, highlight: v.smartHighlight, grid: { on: v.snapGrid, spacing: pr.doc.grid.spacing, sub: pr.doc.grid.subdivisions } });
     let out: SnapAt = { p: r.p, lines: r.lines, label: r.label };
-    if (opts.from && v.smartGuides && r.hit !== 'spot' && r.hit !== 'grid' && !(r.hit === 'curve' && r.label === 'intersect')) {
+    if (opts.from && v.smartGuides && r.hit !== 'spot' && r.hit !== 'grid' && !(r.hit === 'axis' && r.lines.length > 1) && !(r.hit === 'curve' && r.label === 'intersect')) {
       const s = snapLine(p, opts.from, this.targets.t, tol, Stage.prefs.snapAngles);
       if (s && (r.hit !== 'curve' || Math.hypot(s.p.x - p.x, s.p.y - p.y) < Math.hypot(r.p.x - p.x, r.p.y - p.y))) out = { p: s.p, lines: s.lines, label: s.label };
     }

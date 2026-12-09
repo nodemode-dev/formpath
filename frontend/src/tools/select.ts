@@ -19,6 +19,7 @@ import { setCornersOp, type CornerTargets } from '../engine/ops/corner-ops';
 import { CURSORS, cursorFor } from '../ui/cursors';
 import { isMac } from '../ui/dom';
 import { anchorUi, fmt, hud, layerColor, measureHud, marquee, outlineNode, stroke2, tolDoc, unitLabel } from './util';
+import { pivotIsSet, pivotOf, setPivot } from './pivot';
 
 const xf = (e: Engine) => ({ strokes: e.view.scaleStrokes, patterns: e.view.transformPatterns, gradients: true });
 
@@ -44,11 +45,13 @@ export function handleAt(ctx: ToolContext, p: ToolPointer): number {
 }
 
 type Frame = NonNullable<ReturnType<Engine['selectionFrame']>>;
-interface Drag { mode: 'move' | 'scale' | 'rotate' | 'marquee' | null; start: Pt; cur: Pt; ids: string[]; box: Rect | null; frame: Frame | null; handle: number; moved: boolean; copyIds: string[] | null; info: string[] }
-export const newDrag = (): Drag => ({ mode: null, start: { x: 0, y: 0 }, cur: { x: 0, y: 0 }, ids: [], box: null, frame: null, handle: -1, moved: false, copyIds: null, info: [] });
+interface Drag { mode: 'move' | 'scale' | 'rotate' | 'marquee' | null; start: Pt; cur: Pt; ids: string[]; box: Rect | null; frame: Frame | null; handle: number; moved: boolean; copyIds: string[] | null; info: string[]; pivot: Pt | null }
+export const newDrag = (): Drag => ({ mode: null, start: { x: 0, y: 0 }, cur: { x: 0, y: 0 }, ids: [], box: null, frame: null, handle: -1, moved: false, copyIds: null, info: [], pivot: null });
+const PV = { on: false };
 
 export function beginTransform(ctx: ToolContext, S: Drag, p: ToolPointer, mode: 'move' | 'scale' | 'rotate', handle = -1): void {
   const e = ctx.engine;
+  S.pivot = pivotIsSet(e) ? pivotOf(e) : null;
   S.mode = mode; S.start = p.doc; S.cur = p.doc; S.moved = false; S.copyIds = null; S.handle = handle;
   S.ids = e.targetIds(); S.box = e.selectionBounds(false); S.frame = e.selectionFrame();
   e.beginDrag(mode === 'move' ? 'Move' : mode === 'scale' ? 'Scale' : 'Rotate');
@@ -72,10 +75,11 @@ export function dragTransform(ctx: ToolContext, S: Drag, p: ToolPointer): void {
     S.info = [`dX: ${unitLabel(e, dx)}`, `dY: ${unitLabel(e, dy)}`];
   } else if (S.mode === 'scale') {
     const a = S.frame?.angle ?? 0, r = S.frame?.local ?? b, toLocal = rotateAbout(-a, 0, 0), toDoc = rotateAbout(a, 0, 0);
-    const i = S.handle, hs = boxHandles(r), h = hs[i], o = p.alt ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : hs[(i + 4) % 8];
+    const i = S.handle, hs = boxHandles(r), h = hs[i], o = p.alt ? (S.pivot ? apply(toLocal, S.pivot.x, S.pivot.y) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }) : hs[(i + 4) % 8];
     const qd = ctx.snap(p.doc, new Set(S.ids)).p, q = apply(toLocal, qd.x, qd.y);
-    let sx = i === 1 || i === 5 ? 1 : (q.x - o.x) / (Math.abs(h.x - o.x) > 1e-9 ? h.x - o.x : 1e-9);
-    let sy = i === 3 || i === 7 ? 1 : (q.y - o.y) / (Math.abs(h.y - o.y) > 1e-9 ? h.y - o.y : 1e-9);
+    const flatX = Math.abs(h.x - o.x) <= 1e-6, flatY = Math.abs(h.y - o.y) <= 1e-6;
+    let sx = i === 1 || i === 5 || flatX ? 1 : (q.x - o.x) / (h.x - o.x);
+    let sy = i === 3 || i === 7 || flatY ? 1 : (q.y - o.y) / (h.y - o.y);
     if (p.shift) {
       if (i % 2 === 0) { const s = Math.max(Math.abs(sx), Math.abs(sy)); sx = Math.sign(sx || 1) * s; sy = Math.sign(sy || 1) * s; }
       else if (i === 1 || i === 5) sx = Math.abs(sy);
@@ -88,7 +92,7 @@ export function dragTransform(ctx: ToolContext, S: Drag, p: ToolPointer): void {
     e.noteDragTransform(sm, false);
     S.info = [`W: ${unitLabel(e, r.w * Math.abs(sx))}`, `H: ${unitLabel(e, r.h * Math.abs(sy))}`];
   } else if (S.mode === 'rotate') {
-    const fc = S.frame?.corners, c = fc ? { x: (fc[0].x + fc[2].x) / 2, y: (fc[0].y + fc[2].y) / 2 } : { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    const fc = S.frame?.corners, c = S.pivot ?? (fc ? { x: (fc[0].x + fc[2].x) / 2, y: (fc[0].y + fc[2].y) / 2 } : { x: b.x + b.w / 2, y: b.y + b.h / 2 });
     let deg = ((Math.atan2(p.doc.y - c.y, p.doc.x - c.x) - Math.atan2(S.start.y - c.y, S.start.x - c.x)) * 180) / Math.PI;
     if (p.shift) deg = Math.round(deg / 45) * 45;
     e.dragTo(transformNodes(origin, S.ids, rotateAbout(deg, c.x, c.y), p.alt, xf(e)).doc);
@@ -262,10 +266,11 @@ function dragSlice(ctx: ToolContext, p: ToolPointer): void {
 registerTool({
   id: 'selection', label: 'Selection Tool', group: 'select', order: 10, shortcut: 'V',
   icon: () => 'vSelect',
-  hint: () => `Click or drag a marquee to select; ${isMac ? 'Cmd' : 'Ctrl'}-click again to select the object behind. Drag to move, Alt-drag to copy, Shift to constrain. Drag a handle to scale, just outside a corner to rotate, a corner widget to round corners. Double-click a group to isolate it.`,
+  hint: () => `Click or drag a marquee to select; ${isMac ? 'Cmd' : 'Ctrl'}-click again to select the object behind. Drag to move, Alt-drag to copy, Shift to constrain. Drag a handle to scale, just outside a corner to rotate, a corner widget to round corners. Drag the pivot point to set the center of rotation (Alt-scaling uses it too); double-click it to center it again. Double-click a group to isolate it.`,
   cursor: (ctx, p) => {
     if (L.id) return CURSORS.loadedText;
     if (!p) return CURSORS.select;
+    if (PV.on || pivotHit(ctx, p)) return CURSORS.cross;
     const h = handleAt(ctx, p);
     if (h >= 100) return CURSORS.rotate;
     if (h >= 0) return cursorFor(h);
@@ -282,6 +287,7 @@ registerTool({
     if (wdg) { CW.on = true; CW.w = wdg; CW.moved = false; e.beginDrag('Corner Radius'); return; }
     const sg = sliceGuideAt(ctx, p);
     if (sg) { SG.edge = sg; SG.moved = false; e.beginDrag('9-Slice Scaling Guides'); return; }
+    if (pivotHit(ctx, p)) { PV.on = true; return; }
     const h = handleAt(ctx, p);
     if (h >= 0) { beginTransform(ctx, S, p, h >= 100 ? 'rotate' : 'scale', h % 100); return; }
     if (p.mod && !p.shift) {
@@ -305,6 +311,7 @@ registerTool({
     if (BR.on) { bracketMove(ctx, p); return; }
     if (CW.on) { dragWidget(ctx, p); return; }
     if (SG.edge) { dragSlice(ctx, p); return; }
+    if (PV.on) { setPivot(ctx.engine, p.shift ? p.doc : ctx.snap(p.doc).p); ctx.redraw(); return; }
     if (L.drag) { L.cur = p.doc; ctx.redraw(); return; }
     if (S.mode === 'marquee') { S.cur = p.doc; ctx.redraw(); return; }
     dragTransform(ctx, S, p);
@@ -314,6 +321,7 @@ registerTool({
     if (BR.on) { bracketUp(ctx); return; }
     if (CW.on) { CW.on = false; CW.w = null; e.clearOverlay(); if (CW.moved) e.commitDrag(); else e.cancelDrag(); return; }
     if (SG.edge) { SG.edge = null; e.clearOverlay(); if (SG.moved) e.commitDrag(); else e.cancelDrag(); return; }
+    if (PV.on) { PV.on = false; e.clearOverlay(); ctx.redraw(); return; }
     if (L.drag) { placeLoaded(ctx, p); ctx.redraw(); return; }
     if (S.mode === 'marquee') {
       const r = normRect(S.start.x, S.start.y, p.doc.x, p.doc.y), z = ctx.view().zoom;
@@ -333,6 +341,7 @@ registerTool({
   dblclick: (ctx, p) => {
     const e = ctx.engine, pr = e.current;
     if (!pr) return;
+    if (pivotHit(ctx, p)) { setPivot(e, null); ctx.redraw(); return; }
     const hit = e.hit(p.doc);
     if (!hit) { if (pr.isolation) e.isolate(null); return; }
     const leaf = findNode(pr.doc, hit.id);
@@ -352,8 +361,27 @@ registerTool({
     else if (S.mode === 'marquee') marquee(ctx, g, S.start, S.cur);
     else if (!S.mode && hover && !pr.selection.has(hover)) { const n = findNode(pr.doc, hover); if (n) outlineNode(ctx, g, pr.doc, n, layerColor(e, hover), 1.5); }
     if (S.mode && S.moved) (S.mode === 'rotate' ? hud : measureHud)(ctx, g, ctx.view().toScreen(S.cur), S.info);
+    const pv = (!S.mode || S.mode === 'rotate') && e.view.boundingBox && pr.selection.size && !pr.anchors.size ? (S.mode === 'rotate' && S.pivot ? S.pivot : pivotOf(e)) : null;
+    if (pv) {
+      const s = ctx.view().toScreen(pv), c = pr.selection.size ? layerColor(e, [...pr.selection][0]) : ctx.paint().accent;
+      g.save();
+      g.beginPath(); g.arc(s.x, s.y, 4, 0, Math.PI * 2); g.moveTo(s.x - 9, s.y); g.lineTo(s.x - 4, s.y); g.moveTo(s.x + 4, s.y); g.lineTo(s.x + 9, s.y); g.moveTo(s.x, s.y - 9); g.lineTo(s.x, s.y - 4); g.moveTo(s.x, s.y + 4); g.lineTo(s.x, s.y + 9);
+      g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+      g.lineWidth = 1.25; g.strokeStyle = c; g.stroke();
+      g.fillStyle = c; g.fillRect(s.x - 1, s.y - 1, 2, 2);
+      g.restore();
+    }
   },
 });
+
+function pivotHit(ctx: ToolContext, p: ToolPointer): boolean {
+  const e = ctx.engine, pr = e.current;
+  if (!pr || !e.view.boundingBox || !pr.selection.size || pr.anchors.size) return false;
+  const o = pivotOf(e);
+  if (!o) return false;
+  const s = ctx.view().toScreen(o);
+  return Math.hypot(s.x - p.screen.x, s.y - p.screen.y) <= 6;
+}
 
 function leafPaths(n: VNode): Array<{ id: string; d: PathData }> {
   if (n.kind === 'path') return [{ id: n.id, d: n.d }];
@@ -378,6 +406,15 @@ function withPath(n: VNode, d: PathData): VNode {
   if (n.kind === 'path') return { ...n, d, live: undefined };
   if (n.kind === 'text' && n.mode === 'path') return { ...n, path: d };
   return n;
+}
+
+function movingAnchors(anchors: Map<string, Set<number>>): Set<string> {
+  const out = new Set<string>();
+  for (const [id, set] of anchors) {
+    if (set.has(-1) || set.has(-2)) out.add(id);
+    else { out.add(`${id}#`); for (const k of set) out.add(`${id}#${k}`); }
+  }
+  return out;
 }
 
 function mapAnchors(d: PathData, pick: (idx: number) => boolean, f: (a: Anchor) => Anchor): PathData {
@@ -648,7 +685,7 @@ function directMove(ctx: ToolContext, p: ToolPointer): void {
   if (D.mode === 'anchors') {
     const q0 = p.shift ? constrainAngle(D.start, p.doc) : p.doc;
     let dx = q0.x - D.start.x, dy = q0.y - D.start.y;
-    if (!p.shift) { const s = ctx.snap({ x: D.grab.x + dx, y: D.grab.y + dy }, new Set(pr.anchors.keys())); dx = s.p.x - D.grab.x; dy = s.p.y - D.grab.y; }
+    if (!p.shift) { const s = ctx.snap({ x: D.grab.x + dx, y: D.grab.y + dy }, movingAnchors(pr.anchors)); dx = s.p.x - D.grab.x; dy = s.p.y - D.grab.y; }
     let doc = origin;
     for (const [id, set] of pr.anchors) {
       if (set.has(-2)) continue;
@@ -662,7 +699,7 @@ function directMove(ctx: ToolContext, p: ToolPointer): void {
   } else if (D.mode === 'handle') {
     const n = findNode(origin, D.path), d = n ? pathDataOf(n) : null;
     if (!n || !d) return;
-    const q = ctx.snap(p.doc, new Set([D.path])).p;
+    const q = ctx.snap(p.doc, new Set([`${D.path}#${D.idx}`])).p;
     const nd = mapAnchors(d, (k) => k === D.idx, (a) => {
       const keep = !p.alt && (a.smooth !== false) && collinear(a);
       if (D.part === 'out') {

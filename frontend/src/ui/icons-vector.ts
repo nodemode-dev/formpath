@@ -74,7 +74,7 @@ export const VECTOR_ICONS: Record<string, string> = {
   vLivePaintSelect:S('<path d="M5 9l8-6 7 7-8 6-7-7z"/><path d="M14 13l7 7"/>'),
   vMesh: S('<path d="M4 4c5 2 11 2 16 0v16c-5-2-11-2-16 0V4z"/><path d="M12 4.6v14.8M4 12c5 1.4 11 1.4 16 0"/>', 1.3),
   vGradient: S('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M7 12h10"/>' + SQ(7, 12, 3) + `<rect x="15.5" y="10.5" width="3" height="3" fill="none"/>`),
-  vEyedropper: S('<path d="M15 4l5 5-2 2-1-1-8 8H6v-3l8-8-1-1 2-2z"/><path d="M4 20l2-2"/>'),
+  vEyedropper: S('<g transform="rotate(45 12 12)"><rect x="9.6" y="1.2" width="4.8" height="5.6" rx="2.4"/><path d="M8.2 6.8h7.6v2.2H8.2z"/><path d="M10.6 9v9.4l1.4 3.6 1.4-3.6V9"/><path d="M10.6 14.5h2.8"/></g>'),
   vMeasure: S('<path d="M3.5 16h17M3.5 12.5v7M20.5 12.5v7M6.5 14.5L5 16l1.5 1.5M17.5 14.5L19 16l-1.5 1.5"/><path d="M7.5 4.5h9v4h-9zM10.5 4.5v2M13.5 4.5v2" stroke-width="1.2"/>'),
   vDimension: S('<path d="M4 9v11M20 9v11M4.5 15h15"/><path d="M7.5 13l-3 2 3 2M16.5 13l3 2-3 2"/><path d="M9 6h1.5v4M9 10h3M14 6.5a1.4 1.4 0 0 1 2.4 1L14 10h2.6" stroke-width="1.2"/>'),
   vBlend: S('<rect x="3" y="4" width="7" height="7" rx="1"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="M8 11l7 3M9 9.5l6.8 3.8" stroke-dasharray="1.5 2"/>'),

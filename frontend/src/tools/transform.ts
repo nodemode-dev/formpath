@@ -8,20 +8,15 @@ import { registerTool, toolHost, type ToolContext, type ToolPointer } from '../e
 import { CURSORS, cursorFor } from '../ui/cursors';
 import { beginTransform, dragTransform, endTransform, handleAt, newDrag, replaceNode } from './select';
 import { refine } from './liquify-detail';
+import { pivotOf, setPivot } from './pivot';
 import { fmt, hud, marquee } from './util';
 
 const xf = (e: Engine) => ({ strokes: e.view.scaleStrokes, patterns: e.view.transformPatterns, gradients: true });
 
-interface T { origin: Pt | null; forSel: string; on: boolean; start: Pt; cur: Pt; moved: boolean; copy: boolean; copyIds: string[] | null; ids: string[]; info: string[] }
-const T: T = { origin: null, forSel: '', on: false, start: { x: 0, y: 0 }, cur: { x: 0, y: 0 }, moved: false, copy: false, copyIds: null, ids: [], info: [] };
+interface T { on: boolean; start: Pt; cur: Pt; moved: boolean; copy: boolean; copyIds: string[] | null; ids: string[]; info: string[] }
+const T: T = { on: false, start: { x: 0, y: 0 }, cur: { x: 0, y: 0 }, moved: false, copy: false, copyIds: null, ids: [], info: [] };
 
-function origin(e: Engine): Pt | null {
-  const key = e.selectedIds().join(',');
-  if (T.forSel !== key) { T.forSel = key; T.origin = null; }
-  if (T.origin) return T.origin;
-  const b = e.selectionBounds(false);
-  return b ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : null;
-}
+function origin(e: Engine): Pt | null { return pivotOf(e); }
 
 export function toolOrigin(e: Engine): Pt | null { return origin(e); }
 
@@ -57,7 +52,7 @@ function xformTool(id: string, label: string, iconName: string, group: string, o
     down: (ctx, p) => {
       const e = ctx.engine, o = origin(e);
       if (!e.hasSelection || !o) return;
-      if (Math.hypot(p.doc.x - o.x, p.doc.y - o.y) * ctx.view().zoom < 5) { T.origin = ctx.snap(p.doc).p; ctx.redraw(); return; }
+      if (Math.hypot(p.doc.x - o.x, p.doc.y - o.y) * ctx.view().zoom < 5) { setPivot(e, ctx.snap(p.doc).p); ctx.redraw(); return; }
       T.on = true; T.start = p.doc; T.cur = p.doc; T.moved = false; T.ids = e.targetIds(); T.copyIds = null;
       e.beginDrag(label.replace(/ Tool$/, ''));
     },
@@ -80,7 +75,7 @@ function xformTool(id: string, label: string, iconName: string, group: string, o
       if (!T.on) return;
       T.on = false;
       if (T.moved) e.commitDrag(T.copyIds ?? undefined);
-      else { e.cancelDrag(); T.origin = ctx.snap(p.doc).p; if (p.alt) toolHost.run(dialog); }
+      else { e.cancelDrag(); setPivot(e, ctx.snap(p.doc).p); if (p.alt) toolHost.run(dialog); }
       T.info = [];
       ctx.redraw();
     },

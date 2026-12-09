@@ -21,7 +21,8 @@ function build(e: Engine, kind: Kind, a: Pt, b: Pt, square: boolean, center: boo
     const r = Math.hypot(b.x - a.x, b.y - a.y);
     if (r < 1e-6) return null;
     const ang = square ? 0 : (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + 90;
-    const n = e.shapePath(kind, a.x - r, a.y - r, 2 * r, 2 * r);
+    const k = e.options.starPoints;
+    const n = e.shapePath(kind, a.x - r, a.y - r, 2 * r, 2 * r, kind === 'star' && center && k > 4 ? { ratio: Math.cos((2 * Math.PI) / k) / Math.cos(Math.PI / k) } : {});
     return ang && kind !== 'spiral' ? transformNode(n, rotateAbout(ang, a.x, a.y)) : n;
   }
   if (linear.has(kind)) {
@@ -131,7 +132,7 @@ shapeTool('rectangle', 'Rectangle Tool', 'vRect', 'shape', 30, 'M', 'rectangle',
 shapeTool('roundedRectangle', 'Rounded Rectangle Tool', 'vRoundRect', 'shape', 31, undefined, 'rounded_rectangle', 'Drag to draw a rounded rectangle; Up and Down arrows change the radius while dragging.');
 shapeTool('ellipse', 'Ellipse Tool', 'vEllipse', 'shape', 32, 'L', 'ellipse', 'Drag to draw an ellipse. Shift makes a circle, Alt draws from the center.');
 shapeTool('polygon', 'Polygon Tool', 'vPolygon', 'shape', 33, undefined, 'polygon', 'Drag from the center to draw a polygon; Up and Down arrows change the number of sides, Shift keeps it upright.');
-shapeTool('star', 'Star Tool', 'vStar', 'shape', 34, undefined, 'star', 'Drag from the center to draw a star; Up and Down arrows change the number of points.');
+shapeTool('star', 'Star Tool', 'vStar', 'shape', 34, undefined, 'star', 'Drag from the center to draw a star; Up and Down arrows change the number of points. Hold Alt to keep opposite arms in straight lines.');
 shapeTool('flare', 'Flare Tool', 'vFlare', 'shape', 35, undefined, 'flare', 'Drag from the center to draw a flare.');
 shapeTool('line', 'Line Segment Tool', 'vLine', 'line', 25, '\\', 'line', 'Drag to draw a straight line. Shift constrains to 45 degrees, Alt draws from the center.');
 shapeTool('arc', 'Arc Tool', 'vArc', 'line', 26, undefined, 'arc', 'Drag to draw an arc.');
