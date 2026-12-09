@@ -164,12 +164,31 @@ export class SwatchesPanel {
   private frame = 0;
 
   pickedIds(): string[] { return [...this.picked]; }
+  private views: HTMLElement | null = null;
+  private setView(v: 'grid' | 'list'): void {
+    setClass(this.grid, 'is-list', v === 'list');
+    for (const b of Array.from(this.views?.children ?? []) as HTMLElement[]) { setClass(b, 'is-active', b.dataset.view === v); b.setAttribute('aria-pressed', String(b.dataset.view === v)); }
+  }
 
   constructor(private readonly engine: Engine, private readonly pickColor: (c: Color) => Promise<Color | null>, private readonly libMenu: (anchor: HTMLElement) => void = () => undefined, private readonly info: () => void = () => undefined) {
     const head = el('<div class="cv-kit-row cv-swatchp-head"></div>');
     const kinds = seg([{ id: 'all', label: 'All' }, { id: 'color', label: 'Colors' }, { id: 'gradient', label: 'Gradients' }, { id: 'pattern', label: 'Patterns' }], (id) => { this.kind = id as typeof this.kind; kinds.set(id); this.sync(); }, 'cv-seg-small');
     kinds.set('all');
     head.appendChild(kinds.el);
+    const views = el('<div class="cv-swatchp-views" role="group"></div>');
+    const viewBtn = (v: 'grid' | 'list', name: string, label: string): HTMLButtonElement => {
+      const b = el<HTMLButtonElement>(`<button class="cv-icon-btn cv-kit-btn" type="button" title="${label}" aria-label="${label}">${icon(name, 15)}</button>`);
+      b.dataset.view = v;
+      b.addEventListener('click', () => { try { localStorage.setItem('formpath.swatchView', v); } catch { } this.setView(v); });
+      views.appendChild(b);
+      return b;
+    };
+    viewBtn('grid', 'viewGrid', 'Grid View'); viewBtn('list', 'viewList', 'List View');
+    head.appendChild(views);
+    this.views = views;
+    let saved = 'grid';
+    try { saved = localStorage.getItem('formpath.swatchView') ?? 'grid'; } catch { }
+    this.setView(saved === 'list' ? 'list' : 'grid');
     const foot = el('<div class="cv-panel-foot cv-swatchp-foot"></div>');
     const mk = (name: string, label: string, run: (b: HTMLButtonElement) => void): HTMLButtonElement => { const b = el<HTMLButtonElement>(`<button class="cv-icon-btn" type="button" title="${label}" aria-label="${label}">${icon(name, 16)}</button>`); b.addEventListener('click', () => run(b)); foot.appendChild(b); return b; };
     mk('library', 'Swatch Libraries menu', (b) => this.libMenu(b));
@@ -319,7 +338,7 @@ export class SwatchesPanel {
       key: (r) => r.k,
       create: (r) => {
         if (r.g !== undefined) { const h = el(`<div class="cv-sw-group" role="option" draggable="false">${icon('folder', 14)}<span class="cv-sw-group-name"></span></div>`); this.head(h, r.g); return h; }
-        const b = el('<button class="cv-sw-tile" type="button" role="option" draggable="true"></button>'); if (r.s) this.fill(b, r.s); return b;
+        const b = el('<button class="cv-sw-tile" type="button" role="option" draggable="true"><span class="cv-sw-name"></span></button>'); if (r.s) this.fill(b, r.s); return b;
       },
       update: (n, r) => { if (r.g !== undefined) this.head(n, r.g); else if (r.s) this.fill(n, r.s); },
     });
@@ -336,6 +355,8 @@ export class SwatchesPanel {
     const tint = s.paint.type === 'color' && !!s.paint.swatch;
     setStyleVar(b, '--paint', s.name === '[Registration]' ? 'repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 4px)' : paintCss(s.paint, this.engine));
     setTitle(b, `${s.name}${s.spot ? ' · spot' : s.global ? ' · global process' : s.paint.type === 'color' && !s.name.startsWith('[') ? ' · process' : ''}${tint ? ' · tint' : ''}`);
+    const nm = b.querySelector<HTMLElement>('.cv-sw-name');
+    if (nm) setText(nm, s.name);
     setClass(b, 'is-global', s.global && !s.spot);
     setClass(b, 'is-spot', s.spot);
     setClass(b, 'is-tint', tint);
