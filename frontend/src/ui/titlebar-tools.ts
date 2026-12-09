@@ -4,22 +4,42 @@ import { el, setClass, setHidden, setText } from './dom';
 import { icon } from './icons';
 import { readChoice, setTheme } from './themes';
 import { enhanceSelect } from './dropdown';
+import type { DockLayout } from './dock';
 
-export interface Workspace { id: string; label: string; order: string[]; hidden: string[]; propsColumn: boolean }
+export interface Workspace { id: string; label: string; layout: DockLayout; homes: Record<string, string>; tools: 1 | 2; rulers?: boolean; user?: boolean }
+
+const COMMON_HOMES: Record<string, string> = { color: 'color-group', swatches: 'color-group', gradient: 'color-group', 'color-guide': 'color-group', 'swatch-library': 'color-group', stroke: 'stroke-group', transparency: 'stroke-group', brushes: 'stroke-group', attributes: 'stroke-group', 'brush-library': 'stroke-group', appearance: 'appearance-group', 'graphic-styles': 'appearance-group', 'three-d': 'appearance-group', symbols: 'symbols-group', artboards: 'symbols-group', links: 'symbols-group', 'image-trace': 'symbols-group', 'symbol-library': 'symbols-group', 'shape-fill': 'symbols-group', 'generate-patterns': 'symbols-group', 'text-to-vector': 'symbols-group', navigator: 'navigator-group', info: 'navigator-group', history: 'navigator-group', actions: 'navigator-group', variables: 'navigator-group', 'asset-export': 'navigator-group', character: 'type-group', paragraph: 'type-group', 'character-styles': 'type-group', 'paragraph-styles': 'type-group', glyphs: 'type-group', tabs: 'type-group', retype: 'type-group' };
+export const ESSENTIAL_HOMES: Record<string, string> = { properties: 'properties-group', layers: 'properties-group', libraries: 'properties-group', transform: 'object-group', align: 'object-group', pathfinder: 'object-group', 'pattern-options': 'object-group', ...COMMON_HOMES };
+const CLASSIC_HOMES: Record<string, string> = { properties: 'properties-group', transform: 'properties-group', align: 'properties-group', pathfinder: 'properties-group', 'pattern-options': 'properties-group', layers: 'layers-panel', libraries: 'layers-panel', ...COMMON_HOMES };
+
+const RAIL = ['color', 'stroke', 'appearance', 'object', 'type', 'symbols', 'navigator'];
+const rail = (first: string[]): string[] => [...first, ...RAIL.filter((x) => !first.includes(x))];
 export const WORKSPACES: readonly Workspace[] = [
-  { id: 'essentials', label: 'Essentials', order: ['color', 'layers', 'appearance', 'stroke', 'symbols', 'navigator'], hidden: ['stroke', 'symbols', 'navigator'], propsColumn: true },
-  { id: 'classic', label: 'Essentials Classic', order: ['color', 'stroke', 'appearance', 'symbols', 'navigator', 'layers'], hidden: ['navigator'], propsColumn: true },
-  { id: 'painting', label: 'Painting', order: ['color', 'symbols', 'appearance', 'stroke', 'navigator', 'layers'], hidden: ['navigator'], propsColumn: true },
-  { id: 'typography', label: 'Typography', order: ['color', 'appearance', 'stroke', 'symbols', 'navigator', 'layers'], hidden: ['symbols', 'navigator', 'stroke'], propsColumn: true },
-  { id: 'layout', label: 'Layout', order: ['navigator', 'color', 'appearance', 'stroke', 'symbols', 'layers'], hidden: ['symbols'], propsColumn: true },
-  { id: 'web', label: 'Web', order: ['color', 'appearance', 'symbols', 'stroke', 'navigator', 'layers'], hidden: ['stroke', 'navigator'], propsColumn: true },
+  { id: 'essentials', label: 'Essentials', homes: ESSENTIAL_HOMES, tools: 1, layout: { order: ['properties', 'layers'], hidden: [], side: [], rail: RAIL } },
+  { id: 'classic', label: 'Essentials Classic', homes: CLASSIC_HOMES, tools: 2, rulers: true, layout: { order: ['color', 'layers', 'appearance'], hidden: [], side: ['properties', 'type'], rail: ['stroke', 'symbols', 'navigator', 'object'] } },
+  { id: 'painting', label: 'Painting', homes: ESSENTIAL_HOMES, tools: 2, layout: { order: ['color', 'properties', 'layers'], hidden: [], side: [], rail: rail(['stroke', 'appearance', 'symbols']).filter((x) => x !== 'color') } },
+  { id: 'typography', label: 'Typography', homes: ESSENTIAL_HOMES, tools: 1, layout: { order: ['properties', 'layers'], hidden: [], side: ['type'], rail: RAIL.filter((x) => x !== 'type') } },
+  { id: 'layout', label: 'Layout', homes: ESSENTIAL_HOMES, tools: 1, rulers: true, layout: { order: ['properties', 'layers'], hidden: [], side: ['object'], rail: rail(['navigator', 'symbols']).filter((x) => x !== 'object') } },
+  { id: 'web', label: 'Web', homes: ESSENTIAL_HOMES, tools: 1, layout: { order: ['properties', 'layers'], hidden: [], side: [], rail: rail(['symbols', 'navigator']) } },
 ];
+
+const SAVED = 'formpath.workspaces';
+const CUSTOM = 'formpath.workspace.custom.';
+export function savedWorkspaces(): Workspace[] {
+  try { const v: unknown = JSON.parse(localStorage.getItem(SAVED) ?? '[]'); return Array.isArray(v) ? (v as Workspace[]).filter((w) => w && typeof w.id === 'string' && w.layout && w.homes).map((w) => ({ ...w, user: true })) : []; } catch { return []; }
+}
+export function findWorkspace(id: string): Workspace | undefined { return WORKSPACES.find((w) => w.id === id) ?? savedWorkspaces().find((w) => w.id === id); }
+export function customized(id: string): Workspace | null { try { const v = JSON.parse(localStorage.getItem(CUSTOM + id) ?? 'null') as Workspace | null; return v && v.layout && v.homes ? v : null; } catch { return null; } }
+export function keepCustomized(w: Workspace): void { try { localStorage.setItem(CUSTOM + w.id, JSON.stringify(w)); } catch { } }
+export function dropCustomized(id: string): void { try { localStorage.removeItem(CUSTOM + id); } catch { } }
 
 const RENAMED: Record<string, string> = {};
 
 export interface TitleToolsDeps {
   commands: Commands;
   arrange: (w: Workspace) => void;
+  capture: (id: string, label: string) => Workspace;
+  ask: (title: string, value: string) => Promise<string | null>;
   locked: () => boolean;
   setLocked: (on: boolean) => void;
   dock?: (kind: 'claude' | 'shell') => void;
@@ -27,6 +47,8 @@ export interface TitleToolsDeps {
 
 export class TitleTools {
   readonly root = el('<div class="cv-title-tools"></div>');
+  applyWorkspace: (id: string, reset: boolean) => void = () => { };
+  workspaceId: () => string = () => 'essentials';
   private readonly results = el('<div class="cv-search-results" role="listbox"></div>');
   private readonly pop = el('<div class="cv-search-pop" hidden><input class="cv-search-input" type="search" placeholder="Search commands" aria-label="Search commands"></div>');
   private picked = 0;
@@ -38,17 +60,58 @@ export class TitleTools {
     const search = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" title="Search commands" aria-label="Search commands">${icon('search', 16)}</button>`);
     this.claudeBtn.addEventListener('click', () => d.dock?.('claude'));
     this.shellBtn.addEventListener('click', () => d.dock?.('shell'));
-    const ws = el<HTMLSelectElement>(`<select class="cv-tt-select" aria-label="Workspace"><optgroup label="Built-in">${WORKSPACES.map((w) => `<option value="${w.id}">${w.label}</option>`).join('')}</optgroup></select>`);
+    const ws = el<HTMLSelectElement>('<select class="cv-tt-select" aria-label="Workspace"></select>');
+    let current = 'essentials';
+    const fillWs = (): void => {
+      const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+      const saved = savedWorkspaces();
+      ws.innerHTML = `<optgroup label="${t('Built-in')}">${WORKSPACES.map((w) => `<option value="${w.id}">${t(w.label)}</option>`).join('')}</optgroup>`
+        + (saved.length ? `<optgroup label="${t('Saved')}">${saved.map((w) => `<option value="${esc(w.id)}">${esc(w.label)}</option>`).join('')}</optgroup>` : '')
+        + `<optgroup label="${t('Workspace')}"><option value="@new">${t('New Workspace...')}</option><option value="@reset">${t('Reset Workspace')}</option>${saved.some((w) => w.id === current) ? `<option value="@delete">${t('Delete Workspace')}</option>` : ''}</optgroup>`;
+      ws.value = current;
+    };
+    const switchTo = (w: Workspace, keep = true): void => {
+      const from = findWorkspace(current);
+      if (keep && from && from.id !== w.id) keepCustomized(d.capture(from.id, from.label));
+      current = w.id;
+      try { localStorage.setItem('formpath.workspace', w.id); } catch { }
+      d.arrange(customized(w.id) ?? w);
+      fillWs();
+    };
+    this.applyWorkspace = (id, reset) => { const w = findWorkspace(id); if (!w) return; if (reset) dropCustomized(w.id); switchTo(w, false); };
+    this.workspaceId = () => current;
     const lock = el<HTMLButtonElement>('<button class="cv-tt-btn" type="button"></button>');
     const syncTheme = (): void => { const light = readChoice().theme === 'light'; theme.innerHTML = icon(light ? 'moon' : 'sun', 17); theme.setAttribute('aria-pressed', String(light)); };
     theme.addEventListener('click', () => { setTheme(readChoice().theme === 'light' ? 'studio' : 'light'); syncTheme(); });
     syncTheme();
-    try { const saved = localStorage.getItem('formpath.workspace') ?? 'essentials'; ws.value = RENAMED[saved] ?? saved; } catch { }
+    try { const saved = localStorage.getItem('formpath.workspace') ?? 'essentials'; current = findWorkspace(RENAMED[saved] ?? saved)?.id ?? 'essentials'; } catch { }
+    fillWs();
     ws.addEventListener('change', () => {
-      const w = WORKSPACES.find((x) => x.id === ws.value);
-      if (!w) return;
-      try { localStorage.setItem('formpath.workspace', w.id); } catch { }
-      d.arrange(w);
+      const v = ws.value;
+      if (v === '@reset') { this.applyWorkspace(current, true); return; }
+      if (v === '@delete') {
+        try { localStorage.setItem(SAVED, JSON.stringify(savedWorkspaces().filter((w) => w.id !== current))); } catch { }
+        dropCustomized(current);
+        this.applyWorkspace('essentials', false);
+        return;
+      }
+      if (v === '@new') {
+        ws.value = current;
+        void d.ask(t('New Workspace'), '').then((name) => {
+          const label = name?.trim();
+          if (!label) return;
+          const old = savedWorkspaces().find((w) => w.label === label), id = old?.id ?? `user-${Date.now().toString(36)}`;
+          const w = { ...d.capture(id, label), user: true };
+          try { localStorage.setItem(SAVED, JSON.stringify([...savedWorkspaces().filter((x) => x.id !== id), w])); } catch { }
+          dropCustomized(id);
+          current = id;
+          try { localStorage.setItem('formpath.workspace', id); } catch { }
+          fillWs();
+        });
+        return;
+      }
+      const w = findWorkspace(v);
+      if (w) switchTo(w);
     });
     const syncLock = (): void => {
       const on = d.locked();

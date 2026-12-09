@@ -48,7 +48,7 @@ import { brandMark } from './ui/brand';
 import { Commands } from './ui/commands';
 import { anyDialogOpen, askPassword, askSaveChanges, confirmAction, promptName } from './ui/dialogs';
 import { Dock, ALL_PANELS } from './ui/dock';
-import { el, mountOnce, q, revealApp, setDisabled, setHidden, setStyleVar, setText, setTitle } from './ui/dom';
+import { el, mountOnce, q, revealApp, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle } from './ui/dom';
 import { enhanceAllSelects } from './ui/dropdown';
 import { ErrorLog } from './ui/errors';
 import { askForm, type FieldValue } from './ui/form-dialog';
@@ -126,7 +126,8 @@ import { ThreeDWidget } from './ui/three-d-widget';
 import { Tabs } from './ui/tabs';
 import { CaptionButtons, wantsCustomTitleBar } from './ui/caption-buttons';
 import { TextEditor, typing as typingRef } from './ui/text-editor';
-import { TitleTools } from './ui/titlebar-tools';
+import { ESSENTIAL_HOMES, TitleTools } from './ui/titlebar-tools';
+import { LibrariesPanel } from './ui/panels/library-kits';
 import { toast } from './ui/toast';
 import { activateDocument, isProofing, onColorChange, profileList, refreshProfiles, type ProfileInfo } from './engine/color-management';
 import { invalidateLayers } from './engine/render';
@@ -165,7 +166,7 @@ const SHELL = `<div class="cv-app">
 </header>
 <div class="cv-main">
 <div class="cv-options"></div>
-<aside class="cv-rail" aria-label="Tools"><div class="cv-rail-tools"></div><div class="cv-colors"></div><div class="cv-rail-modes"><button class="cv-tool cv-mode-btn" type="button" data-cmd="draw-mode" aria-label="Drawing mode"></button><button class="cv-tool cv-mode-btn" type="button" data-cmd="screen-next" title="Change Screen Mode (F)" aria-label="Change Screen Mode">${icon('maximize', 18)}</button></div></aside>
+<aside class="cv-rail" aria-label="Tools"><button class="cv-rail-toggle" type="button" data-cmd="tool-columns" title="One or two columns of tools" aria-label="One or two columns of tools">${icon('chevronRight', 14)}</button><div class="cv-rail-tools"></div><div class="cv-colors"></div><div class="cv-rail-modes"><button class="cv-tool cv-mode-btn" type="button" data-cmd="draw-mode" aria-label="Drawing mode"></button><button class="cv-tool cv-mode-btn" type="button" data-cmd="screen-next" title="Change Screen Mode (F)" aria-label="Change Screen Mode">${icon('maximize', 18)}</button></div></aside>
 <div class="cv-stage-col">
 <div class="cv-doc-tabs"><div class="cv-tabs"><div class="cv-tab-strip" role="tablist"></div><button class="cv-icon-btn" type="button" data-cmd="new">${icon('add', 16)}</button></div></div>
 <main class="cv-stage">
@@ -183,6 +184,7 @@ const SHELL = `<div class="cv-app">
 </main>
 </div>
 <section class="cv-props-col" aria-label="Properties"></section>
+<nav class="cv-panel-rail" aria-label="Panel icons"></nav>
 <div class="cv-resizer" role="separator" aria-orientation="vertical" aria-label="Resize the panels"></div>
 <section class="cv-layers" aria-label="Panels"></section>
 </div>
@@ -190,7 +192,7 @@ const SHELL = `<div class="cv-app">
 <footer class="cv-status"></footer>
 </div>`;
 
-const TAB_HOMES: Record<string, string> = { color: 'color-group', swatches: 'color-group', gradient: 'color-group', 'color-guide': 'color-group', stroke: 'stroke-group', transparency: 'stroke-group', brushes: 'stroke-group', attributes: 'stroke-group', 'swatch-library': 'color-group', 'brush-library': 'stroke-group', appearance: 'appearance-group', 'graphic-styles': 'appearance-group', 'three-d': 'appearance-group', symbols: 'symbols-group', artboards: 'symbols-group', links: 'symbols-group', 'image-trace': 'symbols-group', 'symbol-library': 'symbols-group', 'shape-fill': 'symbols-group', 'generate-patterns': 'symbols-group', 'text-to-vector': 'symbols-group', retype: 'type-group', navigator: 'navigator-group', info: 'navigator-group', history: 'navigator-group', actions: 'navigator-group', variables: 'navigator-group', 'asset-export': 'navigator-group', layers: 'layers-panel', properties: 'properties-group', transform: 'properties-group', align: 'properties-group', pathfinder: 'properties-group', 'pattern-options': 'properties-group', character: 'type-group', paragraph: 'type-group', 'character-styles': 'type-group', 'paragraph-styles': 'type-group', glyphs: 'type-group', tabs: 'type-group' };
+const TAB_HOMES: Record<string, string> = ESSENTIAL_HOMES;
 
 export function startApp(): void {
   registerBuiltinTools();
@@ -294,13 +296,21 @@ export function startApp(): void {
   new PanelGroup(dockHost, 'appearance-group', [{ id: 'appearance', label: 'Appearance', body: appearanceP.body }, { id: 'graphic-styles', label: 'Graphic Styles', body: stylesP.body }, { id: 'three-d', label: '3D and Materials', body: new ThreeDPanel(engine, (c) => { commands.run(c); }).body }], 'Appearance');
   new PanelGroup(dockHost, 'symbols-group', [{ id: 'symbols', label: 'Symbols', body: symbolsP.body }, { id: 'artboards', label: 'Artboards', body: artboardsP.body }, { id: 'links', label: 'Links', body: linksP.body }, { id: 'image-trace', label: 'Trace Image', body: new ImageTracePanel(engine, (id, a) => trace(id, a)).body }, { id: 'symbol-library', label: 'Symbol Library', body: symbolLibP.body }, { id: 'shape-fill', label: 'AI Shape Fill', body: shapeFillP.body }, { id: 'generate-patterns', label: 'AI Patterns', body: patternGenP.body }, { id: 'text-to-vector', label: 'AI Vector from Text', body: textToVectorP.body }], 'Symbols');
   new PanelGroup(dockHost, 'navigator-group', [{ id: 'navigator', label: 'Navigator', body: navP.body }, { id: 'info', label: 'Info', body: infoP.body }, { id: 'history', label: 'History', body: historyP.body }, { id: 'actions', label: 'Actions', body: actionsP.body }, { id: 'variables', label: 'Variables', body: variablesP.body }, { id: 'asset-export', label: 'Asset Export', body: new AssetExportPanel(engine, (list, items) => exportAssetList(list, items)).body }], 'Navigator');
-  new PanelGroup(dockHost, 'layers-panel', [{ id: 'layers', label: 'Layers', body: layersP.body }], 'Layers').setMenu(() => ['new-layer', 'layers-new-sublayer', 'layers-duplicate', 'layers-duplicate-selection', '-', 'layers-options', 'layers-locate', 'collect-layer', '-', 'layers-merge', 'layers-flatten', 'layers-release-sequence', 'layers-release-build', 'layers-reverse']);
+  new PanelGroup(dockHost, 'layers-panel', [{ id: 'layers', label: 'Layers', body: layersP.body }, { id: 'libraries', label: 'Libraries', body: new LibrariesPanel(engine).body }], 'Layers').setMenu(() => ['new-layer', 'layers-new-sublayer', 'layers-duplicate', 'layers-duplicate-selection', '-', 'layers-options', 'layers-locate', 'collect-layer', '-', 'layers-merge', 'layers-flatten', 'layers-release-sequence', 'layers-release-build', 'layers-reverse']);
   new PanelGroup(sideHost, 'properties-group', [{ id: 'properties', label: 'Properties', body: propsP.body }, { id: 'transform', label: 'Transform', body: xformP.body }, { id: 'align', label: 'Align', body: alignP.body }, { id: 'pathfinder', label: 'Pathfinder', body: pfP.body }, { id: 'pattern-options', label: 'Pattern Options', body: new PatternOptionsPanel(engine, (c) => { commands.run(c); }).body }], 'Properties');
+  new PanelGroup(sideHost, 'object-group', [], 'Transform');
   new PanelGroup(sideHost, 'type-group', [{ id: 'character', label: 'Character', body: charP.body }, { id: 'paragraph', label: 'Paragraph', body: paraP.body }, { id: 'character-styles', label: 'Character Styles', body: charStylesP.body }, { id: 'paragraph-styles', label: 'Paragraph Styles', body: paraStylesP.body }, { id: 'glyphs', label: 'Glyphs', body: glyphsP.body }, { id: 'tabs', label: 'Tabs', body: tabsP.body }, { id: 'retype', label: 'Font Match', body: retypeP.body }], 'Type');
-  const dock = new Dock(dockHost, sideHost);
+  const railHost = q(root, '.cv-panel-rail');
+  const dock = new Dock(dockHost, sideHost, railHost);
   const propsShown = (): boolean => stored('formpath.propsCol') !== 'hidden';
   const sideOpen = (): boolean => propsShown() && dock.sideShown() > 0;
-  const syncPropsCol = (): void => { setHidden(sideHost, !sideOpen()); setStyleVar(root, '--cv-props-w', sideOpen() ? '46px' : '0px'); Viewport.insetRight = sideOpen() ? 238 : 0; };
+  const syncPropsCol = (): void => { setHidden(sideHost, !sideOpen()); setStyleVar(root, '--cv-props-w', sideOpen() ? '46px' : '0px'); Viewport.insetRight = sideOpen() ? 238 : 0; setHidden(railHost, !dock.railShown()); setStyleVar(root, '--cv-prail-w', dock.railShown() ? '44px' : '0px'); };
+  const toolColumns = (): 1 | 2 => (stored('formpath.toolColumns') === '2' ? 2 : 1);
+  const setToolColumns = (n: 1 | 2): void => { store('formpath.toolColumns', String(n)); setClass(q(root, '.cv-rail'), 'is-double', n === 2); };
+  setToolColumns(toolColumns());
+  let railTarget = '';
+  const railMenu = new PopupMenu(commands, null, true);
+  dock.onRailMenu = (gid, anchor) => { railTarget = gid; railMenu.setItems(['rail-open-dock', 'rail-open-side', '-', 'rail-hide']); const r = anchor.getBoundingClientRect(); railMenu.openAt(r.left - 8, r.top); };
   dock.onChange = () => syncPropsCol();
   syncPropsCol();
   PanelGroup.restoreHomes();
@@ -313,7 +323,8 @@ export function startApp(): void {
     const g = gid ? PanelGroup.all.get(gid) : null;
     const dockId = ALL_PANELS.find((x) => x.selector === `section.cv-${gid}`)?.id;
     if (dockId && !dock.isShown(dockId)) dock.toggle(dockId);
-    if (gid === 'properties-group' || gid === 'type-group') { store('formpath.propsCol', 'shown'); syncPropsCol(); }
+    if (dockId && dock.railIds().includes(dockId) && dock.reveal(dockId, tab)) return;
+    if (gid === 'properties-group' || gid === 'type-group' || gid === 'object-group') { store('formpath.propsCol', 'shown'); syncPropsCol(); }
     g?.setMinimised(false);
     g?.show(tab);
   };
@@ -321,11 +332,23 @@ export function startApp(): void {
   enhanceAllSelects();
   const titleTools = new TitleTools(q(root, '.cv-titlebar'), {
     commands,
-    arrange: (w) => { dock.arrange(w.order, w.hidden); store('formpath.propsCol', w.propsColumn ? 'shown' : 'hidden'); syncPropsCol(); },
+    arrange: (w) => {
+      PanelGroup.resetHomes(w.homes);
+      PanelGroup.saveHomes();
+      PanelGroup.resetStates();
+      store('formpath.propsCol', 'shown');
+      dock.setLayout(w.layout);
+      syncPropsCol();
+      setToolColumns(w.tools);
+      if (w.rulers !== undefined && engine.doc && !!engine.view.rulers !== w.rulers) engine.setView({ rulers: w.rulers });
+    },
+    capture: (id, label) => ({ id, label, layout: dock.layout(), homes: PanelGroup.homesNow(), tools: toolColumns(), rulers: engine.doc ? !!engine.view.rulers : undefined }),
+    ask: async (title, value) => { const v = await askForm(title, [{ kind: 'text', key: 'name', label: 'Name', value }]); return typeof v?.name === 'string' ? v.name : null; },
     locked: () => dock.locked,
     setLocked: (on) => { dock.locked = on; },
     dock: (kind) => { void termDock.toggleKind(kind); },
   });
+  if (stored('formpath.layout.v') !== '2') { titleTools.applyWorkspace(titleTools.workspaceId(), true); store('formpath.layout.v', '2'); }
   const captionButtons = new CaptionButtons(q(root, '.cv-titlebar'), () => stored(CUSTOM_TITLE_BAR_KEY) === '1');
   dock.locked = dock.locked;
   const narrow = window.matchMedia('(max-width: 1099px)');
@@ -1912,7 +1935,11 @@ export function startApp(): void {
     { id: 'br-user-none', label: 'No saved libraries yet', enabled: () => false, run: () => undefined },
     { id: 'br-lib-other', label: 'Open Brush Library...', run: () => { libKind = 'brush'; libInput.accept = '.fpth'; libInput.click(); } },
     { id: 'br-lib-save', label: 'Save Brushes...', enabled: has, run: () => void saveBrushLibrary() },
-    { id: 'reset-panels', label: 'Reset Essentials', run: () => { dock.reset(); PanelGroup.resetStates(); PanelGroup.resetHomes(TAB_HOMES); store('formpath.propsCol', 'shown'); syncPropsCol(); } },
+    { id: 'reset-panels', label: 'Reset Workspace', run: () => { PanelGroup.resetStates(); titleTools.applyWorkspace(titleTools.workspaceId(), true); } },
+    { id: 'tool-columns', label: 'Two-Column Toolbar', checked: () => toolColumns() === 2, run: () => setToolColumns(toolColumns() === 2 ? 1 : 2) },
+    { id: 'rail-open-dock', label: 'Open in the Panel Column', run: () => { if (railTarget) dock.insertPanel(railTarget, 'dock', 99); syncPropsCol(); } },
+    { id: 'rail-open-side', label: 'Open in the Properties Column', run: () => { if (railTarget) { store('formpath.propsCol', 'shown'); dock.insertPanel(railTarget, 'side', 99); syncPropsCol(); } } },
+    { id: 'rail-hide', label: 'Hide from the Icon Column', run: () => { if (railTarget) dock.toggle(railTarget); syncPropsCol(); } },
     { id: 'help', label: 'formpath Help', keys: ['F1'], run: () => help.show() },
     ...DEMO_CARDS.map((d) => ({ id: `demo-${d.id}`, label: d.title, group: 'Help', enabled: () => demoOpening === null, run: () => { void openDemo(d.id); } })),
     { id: 'demo-open', label: 'Open a Demo', group: 'Help', params: { id: { type: 'string' as const, enum: DEMO_CARDS.map((d) => d.id), description: 'The demo: poster, icons or pattern.', required: true } }, enabled: () => demoOpening === null, run: (a?: Record<string, unknown>) => { void openDemo(String(a?.id ?? '')); } },
@@ -2001,7 +2028,7 @@ export function startApp(): void {
     { label: 'Effect', items: () => ['apply-last-effect', 'last-effect', '-', 'raster-settings', '-', ...effectItems()] },
     { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', 'custom-title-bar', 'menus-in-window', '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
     { label: 'Plugins', items: () => { const ids = pluginHost.commandIds(); return ['manage-plugins', ...(ids.length ? ['-', ...ids] : [])]; } },
-    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'reset-panels'] },
+    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'tool-columns', 'reset-panels'] },
     { label: 'Help', items: ['help', { label: 'Demos', items: DEMO_CARDS.map((d) => `demo-${d.id}`) }, '-', 'shortcuts', 'copy-error-log', 'about'] },
   ];
   const menubar = new MenuBar(q(root, '.cv-menubar'), commands, menus);
