@@ -2,6 +2,18 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.66.0 · 2026-12-09
+
+The second of five releases for issue 31: workspaces that change the whole layout, an icon column for panels, a redesigned right column and a Libraries panel. Tried in Chromium on Linux.
+
+### New
+- Essentials has a new right side: Properties, Layers and Libraries as tabs in one column on the far right, and an icon column beside it with every other panel as an icon, grouped by kind. Click an icon to open its panel beside the column.
+- Workspaces change the whole layout, not only the right column: which panels are open, which are icons, the properties column, and one or two columns of tools. Essentials Classic brings back the open panels and the two-column toolbar.
+- Customize any workspace: drag a panel group onto the icon column to collapse it there, drag an icon onto a column to open it there, or right-click an icon. Each workspace remembers your changes; Reset Workspace puts it back. New Workspace saves your layout under a name.
+- The panel column still collapses to icons from the arrow in its first header, now with one icon per panel, grouped.
+- Libraries panel: keep colours, graphics, text styles, brushes and symbols in named libraries that work in every document. Add from the selection with the buttons at the top; click an item to use it.
+- Window > Two-Column Toolbar, and a chevron at the top of the toolbar, switch between one and two columns of tools.
+
 ## 0.65.0 · 2026-12-09
 
 The first of five releases for issue 31: the eleven bugs, and a box mode for the Shape Crafter. Tried in Chromium on Linux with the cases from the issue's videos and images.
