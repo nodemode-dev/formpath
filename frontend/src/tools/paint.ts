@@ -1,12 +1,14 @@
 import { findNode, newId } from '../engine/doc';
 import { cachedPath } from '../engine/render';
 import { addMeshLine, meshPointAt, removeMeshLines } from '../engine/mesh';
-import { computeFaces, faceAt, faceContains, liveFaces } from '../engine/livepaint';
+import { computeFaces, faceAt, faceContains, liveFaces, type LiveFace } from '../engine/livepaint';
 import { insideFill, nearestOnPath, pathLength } from '../engine/geometry';
 import { area } from '../engine/kernel';
 import { envelopeOutline } from '../engine/live';
-import { cssColor, defaultGradient, firstFill, firstStroke, freeformColorAt, solid, toRgb, withFirstFill, withFirstStroke } from '../engine/paint';
-import type { Doc, Engine, FreeformPoint, Gradient, GroupNode, MeshNode, MeshPoint, PathData, Pt, VNode } from '../engine';
+import { cssColor, defaultGradient, firstFill, firstStroke, freeformColorAt, gradientAt, rgb, solid, stop as gradientStop, toRgb, withFirstFill, withFirstStroke } from '../engine/paint';
+import { gradientGeom } from '../engine/render';
+import { constrainAngle } from '../engine/snap';
+import type { Doc, Engine, FreeformPoint, Gradient, GradientGeom, GradientStop, GroupNode, MeshNode, MeshPoint, Paint, PathData, Pt, VNode } from '../engine';
 import { registerTool, type ToolContext, type ToolPointer } from '../extensions/registry';
 import { CURSORS } from '../ui/cursors';
 import { EP, envelopeDown, envelopeMove, envelopeOverlay, envelopePointHit, envelopeUp, replaceNode } from './select';
@@ -15,13 +17,18 @@ import { fmt, hud, inView, layerColor, tolDoc, unitLabel } from './util';
 registerTool({
   id: 'eyedropper', label: 'Eyedropper Tool', group: 'eyedropper', order: 70, shortcut: 'I',
   icon: () => 'vEyedropper',
-  hint: () => 'Click an object to copy its paint and appearance to the selection. Shift-click takes just the color into the active Fill or Stroke.',
+  hint: () => 'Click an object to copy its paint and appearance to the selection. Shift-click takes just the color into the active Fill or Stroke. Click an empty spot, or press on the canvas and drag anywhere in the window, to take the color shown under the pointer.',
   cursor: () => CURSORS.eyedropper,
-  down: (ctx, p) => {
+  down: (_ctx, p) => { ED.on = true; ED.start = p.screen; ED.moved = false; },
+  move: (_ctx, p) => { if (ED.on && Math.hypot(p.screen.x - ED.start.x, p.screen.y - ED.start.y) > 3) ED.moved = true; },
+  cancel: () => { ED.on = false; },
+  up: (ctx, p) => {
+    if (!ED.on) return;
+    ED.on = false;
     const e = ctx.engine, pr = e.current;
     if (!pr) return;
-    const h = e.hit(p.doc);
-    if (!h) return;
+    const h = ED.moved ? null : e.hit(p.doc);
+    if (!h) { const c = ctx.sample?.(p.screen); if (c) e.setActivePaint(solid(rgb(c.r, c.g, c.b))); return; }
     const src = findNode(pr.doc, h.id);
     if (!src) return;
     if (src.kind === 'text') {
@@ -40,6 +47,7 @@ registerTool({
   },
 });
 
+const ED = { on: false, start: { x: 0, y: 0 } as Pt, moved: false };
 const GR = { on: false, id: '', start: { x: 0, y: 0 }, cur: { x: 0, y: 0 }, moved: false };
 export const FF = { sel: -1, drag: null as null | { id: string; kind: 'point' | 'spread'; i: number; moved: boolean } };
 
@@ -100,10 +108,53 @@ function freeformOverlay(ctx: ToolContext, g2: CanvasRenderingContext2D, t: { n:
   g2.restore();
 }
 
+type GPart = 'start' | 'end' | 'stop' | 'mid';
+interface GTarget { n: VNode; gr: Gradient; stroke: boolean; geom: GradientGeom }
+const GH = { part: null as GPart | null, id: '', idx: -1, moved: false, off: false, t: null as GTarget | null, stop: null as GradientStop | null };
+const SLIDER = 16;
+
+function gradientTargets(e: Engine, doc?: Doc): GTarget[] {
+  const d = doc ?? e.doc, out: GTarget[] = [];
+  if (!d) return out;
+  for (const id of e.targetIds()) {
+    const n = findNode(d, id);
+    if (!n || n.kind === 'text' || n.kind === 'group' || n.kind === 'layer') continue;
+    const stroke = e.activeSlot === 'stroke', pt = stroke ? firstStroke(n.ap)?.paint : firstFill(n.ap)?.paint;
+    if (!pt || pt.type !== 'gradient' || pt.gradient.kind === 'freeform') continue;
+    out.push({ n, gr: pt.gradient, stroke, geom: gradientGeom(pt.gradient, e.boundsOf(n)) });
+  }
+  return out;
+}
+
+function barScreen(ctx: ToolContext, t: GTarget): { s: Pt; q: Pt; nx: number; ny: number; at: (u: number, off?: number) => Pt } {
+  const v = ctx.view(), s = v.toScreen({ x: t.geom.x1, y: t.geom.y1 }), q = v.toScreen({ x: t.geom.x2, y: t.geom.y2 });
+  const len = Math.hypot(q.x - s.x, q.y - s.y) || 1, nx = -(q.y - s.y) / len, ny = (q.x - s.x) / len;
+  return { s, q, nx, ny, at: (u, off = 0) => ({ x: s.x + (q.x - s.x) * u + nx * off, y: s.y + (q.y - s.y) * u + ny * off }) };
+}
+
+function gradientHandleAt(ctx: ToolContext, p: ToolPointer): { t: GTarget; part: GPart | 'slider'; idx: number; u: number } | null {
+  const near = (a: Pt, r: number): boolean => Math.hypot(a.x - p.screen.x, a.y - p.screen.y) <= r;
+  for (const t of gradientTargets(ctx.engine)) {
+    const b = barScreen(ctx, t), st = t.gr.stops;
+    for (let i = 0; i < st.length; i++) if (near(b.at(st[i].offset, SLIDER), 7)) return { t, part: 'stop', idx: i, u: st[i].offset };
+    for (let i = 0; i + 1 < st.length; i++) { const u = st[i].offset + (st[i + 1].offset - st[i].offset) * st[i].mid; if (near(b.at(u, SLIDER), 6)) return { t, part: 'mid', idx: i, u }; }
+    if (near(b.s, 7)) return { t, part: 'start', idx: -1, u: 0 };
+    if (near(b.q, 7)) return { t, part: 'end', idx: -1, u: 1 };
+    const dx = b.q.x - b.s.x, dy = b.q.y - b.s.y, l2 = dx * dx + dy * dy || 1, u = ((p.screen.x - b.s.x) * dx + (p.screen.y - b.s.y) * dy) / l2;
+    if (u > 0 && u < 1 && near(b.at(u, SLIDER), 5)) return { t, part: 'slider', idx: -1, u };
+  }
+  return null;
+}
+
+function withGradient(doc: Doc, t: GTarget, gr: Gradient): Doc {
+  const paint: Paint = { type: 'gradient', gradient: gr };
+  return replaceNode(doc, t.n.id, { ...t.n, ap: t.stroke ? withFirstStroke(t.n.ap, { paint }) : withFirstFill(t.n.ap, paint) });
+}
+
 registerTool({
   id: 'gradient', label: 'Gradient Tool', group: 'gradient', order: 71, shortcut: 'G',
   icon: () => 'vGradient',
-  hint: (e) => (freeformTarget(e) ? 'Freeform: click inside the object to add a color point, drag a point to move it, drag the square on its ring to change its spread, Delete removes the selected point.' : 'Drag across the selected objects to set the direction and length of their gradient fill; click to apply the default gradient.'),
+  hint: (e) => (freeformTarget(e) ? 'Freeform: click inside the object to add a color point, drag a point to move it, drag the square on its ring to change its spread, Delete removes the selected point.' : 'Drag across the selected objects to set the direction and length of their gradient fill; click to apply the default gradient. Drag the ends of the gradient bar to move them, the colour stops and midpoints under it to adjust them; click under the bar to add a stop, drag a stop away to remove it.'),
   cursor: () => CURSORS.cross,
   down: (ctx, p) => {
     const e = ctx.engine, pr = e.current;
@@ -112,6 +163,17 @@ registerTool({
     if (!e.hasSelection) return;
     const ff = freeformTarget(e);
     if (ff) { freeformDown(ctx, p, ff); return; }
+    const h = gradientHandleAt(ctx, p);
+    if (h) {
+      GH.t = h.t; GH.idx = h.idx; GH.moved = false; GH.off = false; GH.stop = null;
+      if (h.part === 'slider') {
+        const c = gradientAt(h.t.gr, h.u), ns = gradientStop(h.u, c.color, c.opacity), stops = [...h.t.gr.stops, ns].sort((a, b) => a.offset - b.offset);
+        e.beginDrag('Add Gradient Stop');
+        e.dragTo(withGradient(e.dragOrigin ?? pr.doc, h.t, { ...h.t.gr, stops }));
+        GH.t = { ...h.t, gr: { ...h.t.gr, stops } }; GH.part = 'stop'; GH.stop = ns; GH.idx = stops.indexOf(ns); GH.moved = true;
+      } else { GH.part = h.part; GH.stop = h.part === 'stop' ? h.t.gr.stops[h.idx] : null; e.beginDrag(h.part === 'stop' ? 'Move Gradient Stop' : h.part === 'mid' ? 'Move Gradient Midpoint' : 'Move Gradient Point'); }
+      return;
+    }
     GR.on = true; GR.start = p.doc; GR.cur = p.doc; GR.moved = false;
     e.beginDrag('Gradient');
   },
@@ -125,6 +187,34 @@ registerTool({
   },
   move: (ctx, p) => {
     const e = ctx.engine, base = e.dragOrigin;
+    if (GH.part && GH.t && base) {
+      const t = GH.t, g = t.geom, gr = t.gr;
+      GH.moved = true;
+      if (GH.part === 'start' || GH.part === 'end') {
+        const other = GH.part === 'start' ? { x: g.x2, y: g.y2 } : { x: g.x1, y: g.y1 };
+        const q = p.shift ? constrainAngle(other, p.doc) : ctx.snap(p.doc, new Set([t.n.id])).p;
+        const geom: GradientGeom = GH.part === 'start' ? { ...g, x1: q.x, y1: q.y } : { ...g, x2: q.x, y2: q.y };
+        e.dragTo(withGradient(base, t, { ...gr, geom }));
+        return;
+      }
+      const b = barScreen(ctx, t), dx = b.q.x - b.s.x, dy = b.q.y - b.s.y, l2 = dx * dx + dy * dy || 1;
+      const u = Math.max(0, Math.min(1, ((p.screen.x - b.s.x) * dx + (p.screen.y - b.s.y) * dy) / l2));
+      if (GH.part === 'stop' && GH.stop) {
+        const away = Math.abs((p.screen.x - b.s.x) * b.nx + (p.screen.y - b.s.y) * b.ny - SLIDER) > 40;
+        GH.off = away && gr.stops.length > 2;
+        const moved = { ...GH.stop, offset: u }, rest = gr.stops.filter((x) => x !== GH.stop);
+        const stops = GH.off ? rest : [...rest, moved].sort((a, c) => a.offset - c.offset);
+        e.dragTo(withGradient(base, t, { ...gr, geom: gr.geom ?? g, stops }));
+        return;
+      }
+      if (GH.part === 'mid') {
+        const a = gr.stops[GH.idx], c = gr.stops[GH.idx + 1], span = c.offset - a.offset;
+        if (span <= 1e-6) return;
+        const mid = Math.max(0.05, Math.min(0.95, (u - a.offset) / span));
+        e.dragTo(withGradient(base, t, { ...gr, geom: gr.geom ?? g, stops: gr.stops.map((x, i) => (i === GH.idx ? { ...x, mid } : x)) }));
+      }
+      return;
+    }
     if (FF.drag && base) {
       const t = freeformTarget(e, base), d = FF.drag;
       if (!t) return;
@@ -151,6 +241,7 @@ registerTool({
   up: (ctx) => {
     const e = ctx.engine;
     if (FF.drag) { const d = FF.drag; FF.drag = null; if (d.moved) e.commitDrag(); else e.cancelDrag(); return; }
+    if (GH.part) { const moved = GH.moved; GH.part = null; GH.t = null; GH.stop = null; GH.off = false; if (moved) e.commitDrag(); else e.cancelDrag(); ctx.redraw(); return; }
     if (!GR.on) return;
     GR.on = false;
     if (GR.moved) { e.commitDrag(); return; }
@@ -167,24 +258,29 @@ registerTool({
     if (e.fillPaint.type === 'gradient' && e.fillPaint.gradient.kind === 'freeform') { e.setFreeform(e.fillPaint.gradient.mode ?? 'points'); FF.sel = -1; return; }
     if (!f || f.paint.type !== 'gradient') e.setFill({ type: 'gradient', gradient: e.fillPaint.type === 'gradient' ? e.fillPaint.gradient : defaultGradient() });
   },
-  cancel: (ctx) => { if (FF.drag || GR.on) { FF.drag = null; GR.on = false; ctx.engine.cancelDrag(); } },
+  cancel: (ctx) => { if (FF.drag || GR.on || GH.part) { FF.drag = null; GR.on = false; GH.part = null; GH.t = null; ctx.engine.cancelDrag(); } },
   overlay: (ctx, g) => {
     const e = ctx.engine, pr = e.current;
     if (!pr || !e.view.gradientAnnotator) return;
     const ff = freeformTarget(e);
     if (ff) { freeformOverlay(ctx, g, ff); return; }
-    const v = ctx.view();
-    for (const id of e.targetIds()) {
-      const n = findNode(pr.doc, id), f = n ? firstFill(n.ap) : null;
-      if (!f || f.paint.type !== 'gradient' || f.paint.gradient.kind === 'freeform') continue;
-      const b = e.boundsOf(n as VNode), gr = f.paint.gradient, cx = b.x + b.w / 2, cy = b.y + b.h / 2, a = (gr.angle * Math.PI) / 180;
-      const geom = gr.geom ?? { x1: cx - (Math.cos(a) * b.w) / 2, y1: cy + (Math.sin(a) * b.h) / 2, x2: cx + (Math.cos(a) * b.w) / 2, y2: cy - (Math.sin(a) * b.h) / 2 };
-      const s = v.toScreen({ x: geom.x1, y: geom.y1 }), t = v.toScreen({ x: geom.x2, y: geom.y2 });
+    for (const t of gradientTargets(e)) {
+      const b = barScreen(ctx, t), s = b.s, q = b.q, gr = t.gr;
       g.save();
-      g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(t.x, t.y); g.stroke();
+      if (gr.kind === 'radial') { g.setLineDash([4, 3]); g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = 1; g.beginPath(); g.arc(s.x, s.y, Math.hypot(q.x - s.x, q.y - s.y), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+      g.strokeStyle = '#000'; g.lineWidth = 3; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(q.x, q.y); g.stroke();
       g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke();
-      for (const st of gr.stops) { const x = s.x + (t.x - s.x) * st.offset, y = s.y + (t.y - s.y) * st.offset; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#000'; g.stroke(); }
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, 3.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      const a0 = b.at(0, SLIDER), a1 = b.at(1, SLIDER);
+      g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(a0.x, a0.y); g.lineTo(a1.x, a1.y); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 1; g.stroke();
+      for (let i = 0; i + 1 < gr.stops.length; i++) {
+        const u = gr.stops[i].offset + (gr.stops[i + 1].offset - gr.stops[i].offset) * gr.stops[i].mid, m = b.at(u, SLIDER);
+        g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(m.x, m.y - 4); g.lineTo(m.x + 4, m.y); g.lineTo(m.x, m.y + 4); g.lineTo(m.x - 4, m.y); g.closePath(); g.fill(); g.stroke();
+      }
+      for (const st of gr.stops) { const c = b.at(st.offset, SLIDER); g.fillStyle = cssColor(st.color, st.opacity); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(c.x, c.y, 6, 0, Math.PI * 2); g.stroke(); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1; g.stroke(); }
+      g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 1;
+      g.beginPath(); g.arc(s.x, s.y, 4.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillRect(q.x - 4, q.y - 4, 8, 8); g.strokeRect(q.x - 4 + 0.5, q.y - 4 + 0.5, 8, 8);
       g.restore();
     }
   },
@@ -424,7 +520,43 @@ function edgeAt(e: Engine, p: Pt, tol: number): PathData | null {
   for (const d of edges(e)) { const q = nearestOnPath(d, p); if (q && q.d <= best) { best = q.d; hit = d; } }
   return hit;
 }
-function trail(): Pt[] {
+function boxRect(): { x: number; y: number; w: number; h: number } {
+  const a = SB.pts[0], b = SB.pts[SB.pts.length - 1];
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+}
+function segHitsRect(a: Pt, b: Pt, r: { x: number; y: number; w: number; h: number }): boolean {
+  let t0 = 0, t1 = 1;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  for (const [p, q] of [[-dx, a.x - r.x], [dx, r.x + r.w - a.x], [-dy, a.y - r.y], [dy, r.y + r.h - a.y]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const t = q / p;
+    if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+function facePoint(f: LiveFace): Pt | null {
+  const P = f.polys[0];
+  if (!P?.length) return null;
+  const cx = P.reduce((s, q) => s + q.x, 0) / P.length, cy = P.reduce((s, q) => s + q.y, 0) / P.length;
+  if (faceContains(f, { x: cx, y: cy })) return { x: cx, y: cy };
+  const xs: number[] = [];
+  for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a.y > cy) !== (b.y > cy)) xs.push(a.x + ((cy - a.y) * (b.x - a.x)) / (b.y - a.y)); }
+  xs.sort((a, b) => a - b);
+  for (let i = 0; i + 1 < xs.length; i++) { const q = { x: (xs[i] + xs[i + 1]) / 2, y: cy }; if (faceContains(f, q)) return q; }
+  return null;
+}
+function boxPoints(e: Engine): Pt[] {
+  const r = boxRect(), key = `${r.x},${r.y},${r.w},${r.h}`;
+  if (SB.boxKey === key) return SB.boxPts;
+  const corners = [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y }, { x: r.x, y: r.y + r.h }, { x: r.x + r.w, y: r.y + r.h }];
+  const touches = (f: LiveFace): boolean => f.polys.some((P) => P.some((q, i) => (q.x >= r.x && q.x <= r.x + r.w && q.y >= r.y && q.y <= r.y + r.h) || segHitsRect(q, P[(i + 1) % P.length], r))) || corners.some((c) => faceContains(f, c));
+  SB.boxKey = key;
+  SB.boxPts = (regions(e, true) as LiveFace[]).filter((f) => f.polys && touches(f)).map(facePoint).filter((q): q is Pt => !!q);
+  return SB.boxPts;
+}
+function trail(e?: Engine): Pt[] {
+  if (SB.box && e && SB.pts.length > 1) return boxPoints(e);
   if (SB.mode !== 'straight' || SB.pts.length < 2) return SB.pts;
   const a = SB.pts[0], b = SB.pts[SB.pts.length - 1], n = Math.max(2, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / SB.step));
   return Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n }));
@@ -445,13 +577,13 @@ function ctxHit(d: PathData, p: Pt): boolean {
   return !!hc && hc.isPointInPath(cachedPath(d), p.x, p.y, 'evenodd');
 }
 
-const SB = { on: false, pts: [] as Pt[], hover: null as PathData | null, alt: false, cut: null as { key: string; removed: PathData[] } | null, edge: null as PathData | null, mode: 'freeform', step: 1 };
+const SB = { on: false, pts: [] as Pt[], hover: null as PathData | null, alt: false, cut: null as { key: string; removed: PathData[] } | null, edge: null as PathData | null, mode: 'freeform', step: 1, box: false, boxKey: '', boxPts: [] as Pt[] };
 const GAPS = [{ id: 'small', label: 'Small' }, { id: 'medium', label: 'Medium' }, { id: 'large', label: 'Large' }, { id: 'custom', label: 'Custom' }];
 const rgbHex = (c: { r: number; g: number; b: number }): string => `rgb(${c.r}, ${c.g}, ${c.b})`;
 registerTool({
   id: 'shapeBuilder', label: 'Shape Crafter Tool', group: 'shapeBuilder', order: 73, shortcut: 'Shift+M',
   icon: () => 'vShapeBuilder',
-  hint: () => 'With overlapping shapes selected, drag across regions to merge them into one shape; Alt-drag or Alt-click removes regions.',
+  hint: () => 'With overlapping shapes selected, drag across regions to merge them into one shape; Alt-drag or Alt-click removes regions. Shift-drag a box to merge every region it touches; Alt+Shift-drag a box to remove them.',
   cursor: () => CURSORS.cross,
   options: (e) => [
     { kind: 'title', text: 'Shape Crafter' },
@@ -478,15 +610,15 @@ registerTool({
     SB.alt = !!p?.alt;
     ctx.redraw();
   },
-  down: (ctx, p) => { SB.on = true; SB.pts = [p.doc]; SB.alt = p.alt; SB.cut = null; SB.mode = ctx.engine.options.crafterSelect; SB.step = 2 / ctx.view().zoom; },
+  down: (ctx, p) => { SB.on = true; SB.pts = [p.doc]; SB.alt = p.alt; SB.cut = null; SB.mode = ctx.engine.options.crafterSelect; SB.step = 2 / ctx.view().zoom; SB.box = p.shift; SB.boxKey = ''; SB.boxPts = []; },
   move: (ctx, p) => { if (!SB.on) return; SB.pts.push(p.doc); ctx.redraw(); },
   up: (ctx, p) => {
     if (!SB.on) return;
     SB.on = false;
     const e = ctx.engine, alt = p.alt || SB.alt, tol = 4 / ctx.view().zoom, first = SB.pts[0];
     const click = SB.pts.every((q) => Math.hypot(q.x - first.x, q.y - first.y) <= tol);
-    if (e.hasSelection && !(click && (alt || e.options.crafterSplit) && e.shapeCrafterEdge(first, tol, alt))) e.shapeBuild(trail(), alt);
-    cache = null; SB.pts = []; SB.cut = null; SB.hover = null; SB.edge = null;
+    if (e.hasSelection && !(click && (alt || e.options.crafterSplit) && e.shapeCrafterEdge(first, tol, alt))) e.shapeBuild(click ? [first] : trail(e), alt);
+    cache = null; SB.pts = []; SB.cut = null; SB.hover = null; SB.edge = null; SB.box = false; SB.boxKey = ''; SB.boxPts = [];
     ctx.redraw();
   },
   overlay: (ctx, g) => {
@@ -504,7 +636,7 @@ registerTool({
       inView(ctx, g, () => { g.save(); g.strokeStyle = rgbHex(e.options.crafterHiColor); g.lineWidth = 3 / ctx.view().zoom; g.stroke(cachedPath(edge)); g.restore(); });
       return;
     }
-    const path = SB.on ? trail() : [];
+    const path = SB.on ? trail(e) : [];
     const held = SB.on ? merged(e).filter((d) => path.some((q) => ctxHit(d, q))).map((d) => ({ d })) : [];
     const hits = SB.on ? [...held, ...regions(e, true).filter((r) => path.some((q) => ctxHit(r.d, q)))] : SB.hover ? [{ d: SB.hover }] : [];
     if (!hits.length) return;
@@ -526,7 +658,8 @@ registerTool({
       for (const d of SB.cut.removed) g.stroke(cachedPath(d));
       g.setLineDash([]);
     });
-    if (SB.on) { const v = ctx.view(); g.save(); g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e); g.beginPath(); (SB.mode === 'straight' ? [SB.pts[0], SB.pts[SB.pts.length - 1]] : SB.pts).forEach((q, i) => { const s = v.toScreen(q); if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); }); g.stroke(); g.restore(); }
+    if (SB.on && SB.box && SB.pts.length > 1) { const v = ctx.view(), r = boxRect(), a = v.toScreen({ x: r.x, y: r.y }), b = v.toScreen({ x: r.x + r.w, y: r.y + r.h }); g.save(); g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e); g.setLineDash([4, 3]); g.strokeRect(Math.min(a.x, b.x) + 0.5, Math.min(a.y, b.y) + 0.5, Math.abs(b.x - a.x), Math.abs(b.y - a.y)); g.restore(); }
+    else if (SB.on) { const v = ctx.view(); g.save(); g.strokeStyle = SB.alt ? '#ff4040' : layerColor(e); g.beginPath(); (SB.mode === 'straight' ? [SB.pts[0], SB.pts[SB.pts.length - 1]] : SB.pts).forEach((q, i) => { const s = v.toScreen(q); if (i) g.lineTo(s.x, s.y); else g.moveTo(s.x, s.y); }); g.stroke(); g.restore(); }
   },
 });
 
