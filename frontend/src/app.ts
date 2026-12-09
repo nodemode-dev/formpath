@@ -1108,7 +1108,7 @@ export function startApp(): void {
 
   async function transformDialog(kind: 'move' | 'rotate' | 'scale' | 'reflect' | 'shear'): Promise<void> {
     if (!sel()) return;
-    const ids = engine.targetIds(), o = (/^(rotate|reflect|scale|shear)$/.test(engine.tool) ? toolOrigin(engine) : null) ?? centerOfSel();
+    const ids = engine.targetIds(), o = toolOrigin(engine) ?? centerOfSel();
     const fields = {
       move: [{ kind: 'number', key: 'dx', label: 'Horizontal', value: 0, unit: 'pt' }, { kind: 'number', key: 'dy', label: 'Vertical', value: 0, unit: 'pt' }],
       rotate: [{ kind: 'number', key: 'angle', label: 'Angle', value: 0, unit: '°', min: -360, max: 360 }],

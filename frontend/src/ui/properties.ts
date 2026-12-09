@@ -9,6 +9,7 @@ import { icon } from './icons';
 import { paintCss } from './rail';
 import { check, iconButton, numField, row, section, seg, selectCtl, slider } from './panels/kit';
 import { ShapeFields } from './shape-fields';
+import { setPivotFraction } from '../tools/pivot';
 
 const UNIT: Record<string, number> = { pt: 1, px: 1, mm: 72 / 25.4, cm: 72 / 2.54, in: 72, pc: 12 };
 export const refPoint = { x: 0.5, y: 0.5 };
@@ -47,7 +48,7 @@ class TransformFields {
     this.shear = numField('', '°', (v) => { const b = engine.selectionBounds(); if (b && v) { engine.shear(v, 'horizontal', at(b)); this.shear.set(0); } }, { title: 'Shear' });
     q(this.rot.el, '.cv-pf-label').innerHTML = icon('vRotate', 14);
     q(this.shear.el, '.cv-pf-label').innerHTML = icon('vShear', 14);
-    this.grid = refGrid(() => { syncRef(this.grid); this.sync(); });
+    this.grid = refGrid(() => { syncRef(this.grid); setPivotFraction(engine, refPoint.x, refPoint.y); this.sync(); });
     this.link = el<HTMLButtonElement>(`<button class="cv-link-btn" type="button" title="Constrain width and height proportions" aria-label="Constrain proportions">${icon('link', 14)}</button>`);
     this.link.addEventListener('click', () => { this.linked = !this.linked; setClass(this.link, 'is-on', this.linked); });
     const grid = el('<div class="cv-props-grid"></div>');
