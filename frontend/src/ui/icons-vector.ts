@@ -194,5 +194,9 @@ export const VECTOR_ICONS: Record<string, string> = {
   pCharStyles: S('<path d="M3.5 18L8 6h1l4.5 12M5.2 14h6.6"/><path d="M15 9.5h5.5M15 13h5.5M15 16.5h4"/>', 1.4),
   pParaStyles: S('<path d="M10 19V5h5.5M13 5v14M10 5a3.5 3.5 0 0 0 0 7"/><path d="M17 9.5h3.5M17 13h3.5M17 16.5h3"/>', 1.4),
   pTabs: S('<path d="M3.5 6h17M3.5 18h17"/><path d="M6 10.5v3l2-1.5zM12 10v4M10.5 14h3M17 10.5l2 1.5-2 1.5"/>', 1.3),
+  p3dPlane: S('<path d="M4 15.5l8-4.5 8 4.5-8 4.5z"/><path d="M12 11V4"/><path d="M9.5 6.5L12 4l2.5 2.5"/>', 1.4),
+  p3dExtrude: S('<path d="M5 8.5l7-4 7 4v8l-7 4-7-4z"/><path d="M5 8.5l7 4 7-4M12 12.5v8"/>', 1.4),
+  p3dRevolve: S('<ellipse cx="12" cy="6.5" rx="6.5" ry="2.3"/><path d="M5.5 6.5v11c0 1.3 2.9 2.3 6.5 2.3s6.5-1 6.5-2.3v-11"/><path d="M15 13.5l3.5 1.5 1-3.5" />', 1.4),
+  p3dInflate: S('<path d="M12 4c5 0 8.5 3.5 8 8-.4 4.3-4 8-8 8s-7.6-3.7-8-8c-.5-4.5 3-8 8-8z"/><path d="M8 9.5c1-1.5 2.4-2.2 4-2.2"/>', 1.4),
   pFontMatch: S('<path d="M3.5 18L7.5 6h1l4 12M5 14h6"/><circle cx="16.5" cy="13.5" r="3.5"/><path d="M19 16l2.5 2.5"/>', 1.4),
 };

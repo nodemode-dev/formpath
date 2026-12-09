@@ -34,6 +34,44 @@
 .cv-3dp-canvas { display: block; width: 232px; height: 156px; max-width: 100%; cursor: grab; touch-action: none; }
 .cv-3dp-canvas:active { cursor: grabbing; }
 .cv-3dp .cv-kit-slider { grid-template-columns: 78px minmax(0, 1fr) 70px; }
+.cv-3dp-tabs { flex: 1; }
+.cv-3dp-tabs button { flex: 1 1 0; }
+.cv-3dp-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.cv-3dp-type { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px 6px; border: 1px solid var(--line-1); border-radius: 9px; background: var(--surface-2); color: var(--text-secondary); font: inherit; font-size: 11.5px; cursor: pointer; }
+.cv-3dp-type:hover:not(:disabled) { border-color: var(--line-3); color: var(--text-primary); }
+.cv-3dp-type.is-active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text-primary); }
+.cv-3dp-type:disabled { opacity: 0.45; cursor: default; }
+.cv-3dp-page { display: flex; flex-direction: column; gap: var(--space-2); }
+.cv-3dp-page[hidden] { display: none; }
+.cv-3dp-fold { display: flex; flex-direction: column; gap: var(--space-2); padding-top: 6px; border-top: 1px solid var(--line-0); }
+.cv-3dp-fold-head { display: flex; align-items: center; gap: 6px; padding: 2px 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 12.5px; font-weight: 600; text-align: left; cursor: pointer; }
+.cv-3dp-fold-head .icon { color: var(--text-muted); transition: transform 120ms ease; }
+.cv-3dp-fold.is-shut .cv-3dp-fold-head .icon { transform: rotate(-90deg); }
+.cv-3dp-fold-body { display: flex; flex-direction: column; gap: var(--space-2); }
+.cv-3dp-fold-body[hidden] { display: none; }
+.cv-3dw .cv-dialog-body { display: flex; flex-direction: column; gap: 10px; max-height: min(70vh, 640px); overflow-y: auto; }
+.cv-3dw-top { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px; border: 1px solid var(--line-1); border-radius: 10px; background: var(--surface-1); }
+.cv-3dw-cube { width: 176px; height: 176px; border-radius: 8px; background: var(--surface-0); cursor: grab; touch-action: none; }
+.cv-3dw-cube:active { cursor: grabbing; }
+.cv-3dw-dials { display: flex; flex-direction: column; gap: 6px; }
+.cv-3dw-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 84px; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px; }
+.cv-3dw-row:has(> select), .cv-3dw-row:has(> .cv-dd-btn), .cv-3dw-row:has(> .cv-color), .cv-3dw-row:has(> .cv-3dw-caps), .cv-3dw-row:has(> .cv-mapart-nav) { grid-template-columns: 92px minmax(0, 1fr); }
+.cv-3dw-row.is-off { opacity: 0.45; pointer-events: none; }
+.cv-3dw-block { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line-1); border-radius: 10px; }
+.cv-3dw-head { margin: 0 0 2px; color: var(--text-primary); font-size: 12.5px; font-weight: 600; }
+.cv-3dw-caps { display: inline-flex; gap: 4px; }
+.cv-3dw-cap { display: inline-grid; place-items: center; width: 34px; height: 28px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface-2); color: var(--text-secondary); cursor: pointer; }
+.cv-3dw-cap.is-active { border-color: var(--accent-line); background: var(--accent-soft); color: var(--text-primary); }
+.cv-3dw-more { display: flex; flex-direction: column; gap: 10px; }
+.cv-3dw-more[hidden] { display: none; }
+.cv-3dw-spacer { flex: 1; }
+.cv-3dw-preview { margin-right: 6px; }
+.cv-dialog-foot:has(> .cv-3dw-spacer) { display: flex; align-items: center; gap: 8px; }
+.cv-3dw-actions { display: flex; gap: 6px; }
+.cv-mapart .cv-dialog-body { display: flex; flex-direction: column; gap: 8px; }
+.cv-mapart-nav { display: inline-flex; align-items: center; gap: 6px; }
+.cv-mapart-which { min-width: 110px; text-align: center; color: var(--text-primary); font-size: 12px; }
+.cv-mapart-stage { width: 100%; height: auto; aspect-ratio: 472 / 200; border: 1px solid var(--line-1); border-radius: 8px; background: var(--surface-1); }
 .cv-tracep [hidden] { display: none; }
 .cv-tracep .cv-patp-status { min-height: calc(11px * 1.4 * 4); }
 .cv-genp [hidden] { display: none; }
