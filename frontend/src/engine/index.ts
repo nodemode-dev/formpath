@@ -20,6 +20,7 @@ import { clampArtboardSide } from './types';
 import { convertLive, editLive, type ConvertKind, type LivePatch } from './ops/live-shapes';
 import { addTextStyle, applyCharStyle, applyParaStyle, deleteTextStyle, fontsUsed, redefineTextStyle, renameTextStyle, replaceFont, type FontUse, type TextStyleKind } from './ops/text-styles';
 import { anchorCount, mixPathfinder, objectOnPath, trapShapes, ungroupAll, type OnPathArgs, type TrapArgs } from './ops/illustrator';
+import { expandGradients } from './ops/gradient-expand';
 import { expandCompoundShape, geometryOf, pathOperation, pathfinder, releaseCompoundShape, setShapeMode, shapeBuild, shapeCrafterCut, shapeCrafterEdge, shapeCrafterLineFaces, shapeCrafterMerged, shapeCrafterPieces, type CrafterOpts, type PathOp, type PathOpArgs, type PathfinderOp } from './ops/paths';
 import { isLive, liveExpanded, pathfinderOptions, setPathfinderOptions, type PathfinderOptions } from './pathfinder';
 import { basicAppearance, BLACK, effect, emptyAppearance, fill, firstFill, firstStroke, freeformGradient, hex, NONE, resolvePaint, sameColor, solid, stroke, toRgb, WHITE, withFirstFill, withFirstStroke } from './paint';
@@ -2176,6 +2177,9 @@ export class Engine extends Emitter<EngineEvents> {
     return q;
   }
 
+  expandGradients(mode: 'objects' | 'mesh', count: number, ids?: string[]): boolean {
+    return this.run('Expand Gradient', (d, t) => expandGradients(d, t, mode, count), ids);
+  }
   createMesh(rows: number, cols: number, highlight: 'flat' | 'center' | 'edge' = 'flat', ids?: string[]): boolean {
     return this.run('Create Gradient Mesh', (d, t) => {
       const res: string[] = [];

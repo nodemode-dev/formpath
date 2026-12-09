@@ -380,7 +380,7 @@ export function shapeBuild(doc: Doc, ids: string[], points: Pt[], erase: boolean
 
 
 export type PathOp = 'offset' | 'outline_stroke' | 'simplify' | 'smooth' | 'join' | 'average' | 'reverse' | 'add_anchors' | 'remove_anchors' | 'divide_objects_below' | 'split_into_grid' | 'clean_up' | 'close' | 'open';
-export interface PathOpArgs { straight?: boolean; angle?: number; offset?: number; joins?: Join; miterLimit?: number; precision?: number; axis?: 'horizontal' | 'vertical' | 'both'; rows?: number; columns?: number; gutter?: number; anchors?: Map<string, Set<number>> }
+export interface PathOpArgs { separate?: 'pieces' | 'edges'; straight?: boolean; angle?: number; offset?: number; joins?: Join; miterLimit?: number; precision?: number; axis?: 'horizontal' | 'vertical' | 'both'; rows?: number; columns?: number; gutter?: number; anchors?: Map<string, Set<number>> }
 
 function eachPathNode(doc: Doc, ids: string[], fn: (n: PathNode) => PathNode | VNode | VNode[] | null): Doc {
   const targets: string[] = [];
@@ -425,6 +425,8 @@ export function pathOperation(doc: Doc, ids: string[], op: PathOp, a: PathOpArgs
           if (pieces) { for (const pc of pieces) parts.push(shapeNode(pc.d, n, { items: [fill(pc.paint ?? s.paint, s.opacity * (pc.opacity ?? 1), s.blend)], effects: [] })); continue; }
           const d = strokeRegion(g.d, g.rule, s), art = gradientStrokeArt(out, g.d, s, g.rule);
           if (art) parts.push(...gradientStrokeNodes(art, d, s));
+          else if (d.length && a.separate === 'pieces') for (const pc of splitContours(d)) parts.push(shapeNode(pc, n, { items: [fill(s.paint, s.opacity, s.blend)], effects: [] }));
+          else if (d.length && a.separate === 'edges') for (const sp of d) parts.push(shapeNode([sp], n, { items: [{ ...s, paint: s.paint, width: 1, align: 'center', dash: [], startArrow: 'none', endArrow: 'none', profile: null, brush: null, effects: [] }], effects: [] }));
           else if (d.length) parts.push(shapeNode(d, n, { items: [fill(s.paint, s.opacity, s.blend)], effects: [] }));
         }
         const rep: VNode = parts.length === 1 ? parts[0] : ({ id: newId('g'), kind: 'group', clip: false, children: parts, opacity: n.opacity, blend: n.blend, ap: emptyAppearance() } as GroupNode);
