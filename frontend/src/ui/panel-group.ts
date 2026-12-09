@@ -78,6 +78,7 @@ export class PanelGroup {
     if (!this.active || loadState()[this.id]?.tab === tid) this.show(tid, false);
   }
   has(tid: string): boolean { return this.tabs.has(tid); }
+  tabIds(): string[] { return [...this.tabs].filter(([, t]) => !t.btn.hidden).map(([k]) => k); }
 
   private attach(tid: string, label: string, page: HTMLElement): void {
     const strip = this.root.querySelector('.cv-group-tabs') as HTMLElement, body = this.root.querySelector('.cv-group-body') as HTMLElement;
@@ -142,10 +143,13 @@ export class PanelGroup {
     PanelGroup.onMoved?.();
   }
 
-  static saveHomes(): void {
+  static homesNow(): Record<string, string> {
     const homes: Record<string, string> = {};
     for (const [gid, g] of PanelGroup.all) for (const tid of g.tabs.keys()) homes[tid] = gid;
-    try { localStorage.setItem(HOMES, JSON.stringify(homes)); } catch { }
+    return homes;
+  }
+  static saveHomes(): void {
+    try { localStorage.setItem(HOMES, JSON.stringify(PanelGroup.homesNow())); } catch { }
   }
   static restoreHomes(): void {
     let homes: Record<string, string> = {};

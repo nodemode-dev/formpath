@@ -5623,3 +5623,28 @@ Bug 2. With Alt and more than four points, the inner radius ratio is cos(2π/k)/
 - logged: v0.65.0 · 2026-12-09
 
 While working on bug 9 one import line in paint.ts was changed with `sed -i` (adding `rgb`) against the SEDO rule. The line was checked afterwards and every later edit was made by hand. The `i18n extract` run was reverted for pulling in about 200 unrelated strings; the new strings were added to `keys.json` by hand and translated with `i18n import`, which re-sorted the rows that 0.64.3 left out of order.
+
+### src/ui/dock.ts · the icon column and whole-layout workspaces
+- refers-to: src/ui/dock.ts :: TAB_ICONS, DockLayout, DockState.rail, layout, setLayout, toRail, reveal, openFly, icons, iconDrag, renderRail, renderStrip, gapAt, insertPanel; src/ui/titlebar-tools.ts :: Workspace, ESSENTIAL_HOMES, WORKSPACES, savedWorkspaces, customized; src/ui/panel-group.ts :: tabIds, homesNow; src/app.ts :: arrange, capture, toolColumns, rail-open-*, reset-panels
+- kind: feature
+- logged: v0.66.0 · 2026-12-09
+
+Issue #31, Extra 1 and Suggestion 1. A workspace used to set only the order and visibility of the right-hand groups, so Essentials and Essentials Classic looked almost the same. A workspace is now a whole layout: the tab homes (which tab sits in which group), the dock layout (`order` for the panel column, `side` for the properties column, `rail` for the icon column, `collapsed`), the tool columns (1 or 2) and optionally the rulers. Switching keeps the layout you leave under `formpath.workspace.custom.<id>` and restores the one you come back to; Reset Workspace drops it. New Workspace saves the current layout under a name (`formpath.workspaces`), and Delete Workspace removes a saved one. The first start after 0.66.0 applies the chosen workspace once (`formpath.layout.v` = 2), so the redesign shows without clearing anything by hand.
+
+The new third dock column, `rail`, is a grid column of its own (`--cv-prail-w`, area `prail`) between the properties column and the resizer. Its groups live in a hidden store inside the column and are drawn as one icon per visible tab, with a separator between groups (`TAB_ICONS`; the new glyphs are in icons-vector.ts). A click moves the group section into the shared flyout with that tab shown and puts it back on close, the same mechanism the collapsed dock already used; the collapsed dock now draws the same per-tab grouped icons instead of one generic icon per group. Customizing: drag a group head onto the icon column to collapse it there, drag an icon out onto a column to open its group there, or right-click an icon for Open in the Panel Column, Open in the Properties Column, or Hide. `showPanel` reveals a tab that lives in the icon column by opening its flyout.
+
+Essentials puts Properties, Layers and Libraries as tabs of `properties-group` in the panel column (the group fills the column, `.cv-layers > section.cv-properties-group`), and Transform, Align, Pathfinder and Pattern Options in a new `object-group`. Classic keeps the old two-column look with Layers and Libraries together in `layers-panel` and a two-column toolbar. The dead `.cv-rail.is-double` CSS is now driven by `tool-columns` (the chevron at the top of the toolbar). On screens under 720 px the icon column is pinned to the right edge so its panels stay reachable.
+
+### src/ui/panels/library-kits.ts · the Libraries panel
+- refers-to: src/ui/panels/library-kits.ts :: LibrariesPanel, Kit, Item, thumbOf
+- kind: feature
+- logged: v0.66.0 · 2026-12-09
+
+Suggestion 1, Additional. Library kits hold colours, graphics, text styles, brushes and symbols, kept in `formpath.libraryKits` on this computer so they work across documents. A graphic is the engine's own copy payload without the image blobs (`ClipboardData` minus `assets`), so placing one reuses `paste('center')` with the swatches, symbols, patterns and brushes it refers to; art with placed images is refused with a note rather than kept half-broken. Text styles keep the `CHAR_STYLE_KEYS` of the first span, brushes the `BrushDef` (placed with `addLibraryBrushes`, as the brush libraries do), symbols the definition (`addLibrarySymbols` then `placeSymbol` at the view center). Thumbnails are PNG data URLs drawn once when the item is added. Tiles go through `patchList`, so adding or removing one does not rebuild the list.
+
+### process note · one scripted append, reverted
+- refers-to: src/styles/panels.css
+- kind: note
+- logged: v0.66.0 · 2026-12-09
+
+The icon column and Libraries styles were first appended to panels.css with a short Python script. That is a scripted edit, so the file was restored from git and the same block was added by hand with one edit. The duplicate "Move Gradient Point" key that 0.65.0 added to `keys.json` (it already existed) is removed here.
