@@ -2,6 +2,16 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.67.0 · 2026-12-09
+
+The third of five releases for issue 31: a stroke menu, a colour menu with grid and list views, and a control bar. Tried in Chromium on Linux.
+
+### New
+- Click the Stroke name in Properties or Appearance to open every stroke option in a menu beside it: weight, cap, corner, alignment, dashes, arrowheads and profile. Before, Appearance only asked for a weight and Properties could not be clicked.
+- Click a Fill or Stroke chip in Properties or Appearance to open a colour menu with your swatches and a colour mixer, instead of the big picker.
+- Swatches can be shown as a grid or as a list with names, in the Swatches panel and in the colour menu.
+- Control bar: Fill, Stroke with its menu and weight, and Opacity at the start of the tool options row. Essentials Classic turns it on; Window > Control Bar switches it in any workspace.
+
 ## 0.66.0 · 2026-12-09
 
 The second of five releases for issue 31: workspaces that change the whole layout, an icon column for panels, a redesigned right column and a Libraries panel. Tried in Chromium on Linux.

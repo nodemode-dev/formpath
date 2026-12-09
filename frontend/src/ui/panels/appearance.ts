@@ -43,7 +43,12 @@ export class AppearancePanel {
       const r = this.rows().find((x) => x.key === rowEl.dataset.key), n = this.target();
       if (!r || !n) return;
       if (t.closest('.cv-appp-eye')) { this.toggle(r); return; }
-      if (t.closest('.cv-appp-chip') && r.paint) { void this.recolor(r); return; }
+      const first = (r.kind === 'fill' || r.kind === 'stroke') && n.ap.items.findIndex((x) => x.kind === r.kind) === r.index;
+      const chip = t.closest<HTMLElement>('.cv-appp-chip');
+      if (chip && r.paint && first) { chip.dispatchEvent(new CustomEvent('cv-paint-menu', { bubbles: true, detail: { slot: r.kind, anchor: chip } })); return; }
+      if (chip && r.paint) { void this.recolor(r); return; }
+      const lab = t.closest<HTMLElement>('.cv-appp-label');
+      if (lab && r.kind === 'stroke' && first) { this.pick(r.key, n); this.sync(); lab.dispatchEvent(new CustomEvent('cv-stroke-menu', { bubbles: true, detail: lab })); return; }
       if (t.closest('.cv-appp-label') && (r.kind === 'effect' || r.kind === 'item-effect')) {
         const list = r.kind === 'effect' ? n.ap.effects : n.ap.items[r.item]?.effects, id = list?.[r.index]?.id;
         this.pick(r.key, n);
@@ -167,12 +172,13 @@ export class AppearancePanel {
     setClass(row, 'is-effect', r.kind === 'effect' || r.kind === 'item-effect');
     setClass(row, 'is-nested', r.kind === 'item-effect');
     setClass(row, 'is-fixed', r.kind === 'contents' || r.kind === 'opacity');
+    setClass(row, 'is-stroke', r.kind === 'stroke');
     setClass(row, 'is-picked', r.key === this.picked);
     row.setAttribute('aria-selected', String(r.key === this.picked));
     const chip = q(row, '.cv-appp-chip');
     setHidden(chip, !r.paint);
     if (r.paint) setStyleVar(chip, '--paint', paintCss(r.paint, this.engine));
-    setTitle(row, r.kind === 'effect' || r.kind === 'item-effect' ? 'Click the name to edit the effect' : r.kind === 'stroke' ? 'Click to target this stroke for new effects; click its name again to change the weight, the chip to change the color' : r.kind === 'fill' ? 'Click to target this fill for new effects; the chip changes the color' : r.kind === 'contents' ? 'The objects inside; the fills and strokes above draw over them' : '');
+    setTitle(row, r.kind === 'effect' || r.kind === 'item-effect' ? 'Click the name to edit the effect' : r.kind === 'stroke' ? 'Click the name for the stroke options, the chip to change the color' : r.kind === 'fill' ? 'Click to target this fill for new effects; the chip changes the color' : r.kind === 'contents' ? 'The objects inside; the fills and strokes above draw over them' : '');
   }
 }
 

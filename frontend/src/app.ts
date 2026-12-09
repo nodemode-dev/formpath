@@ -128,6 +128,7 @@ import { CaptionButtons, wantsCustomTitleBar } from './ui/caption-buttons';
 import { TextEditor, typing as typingRef } from './ui/text-editor';
 import { ESSENTIAL_HOMES, TitleTools } from './ui/titlebar-tools';
 import { LibrariesPanel } from './ui/panels/library-kits';
+import { ControlBar, PaintMenu, StrokeMenu, type PaintMenuEvent } from './ui/paint-menu';
 import { toast } from './ui/toast';
 import { activateDocument, isProofing, onColorChange, profileList, refreshProfiles, type ProfileInfo } from './engine/color-management';
 import { invalidateLayers } from './engine/render';
@@ -340,9 +341,11 @@ export function startApp(): void {
       dock.setLayout(w.layout);
       syncPropsCol();
       setToolColumns(w.tools);
+      store('formpath.controlBar', w.control ? '1' : '0');
+      setClass(q(root, '.cv-options'), 'has-control', !!w.control);
       if (w.rulers !== undefined && engine.doc && !!engine.view.rulers !== w.rulers) engine.setView({ rulers: w.rulers });
     },
-    capture: (id, label) => ({ id, label, layout: dock.layout(), homes: PanelGroup.homesNow(), tools: toolColumns(), rulers: engine.doc ? !!engine.view.rulers : undefined }),
+    capture: (id, label) => ({ id, label, layout: dock.layout(), homes: PanelGroup.homesNow(), tools: toolColumns(), control: stored('formpath.controlBar') === '1', rulers: engine.doc ? !!engine.view.rulers : undefined }),
     ask: async (title, value) => { const v = await askForm(title, [{ kind: 'text', key: 'name', label: 'Name', value }]); return typeof v?.name === 'string' ? v.name : null; },
     locked: () => dock.locked,
     setLocked: (on) => { dock.locked = on; },
@@ -361,6 +364,13 @@ export function startApp(): void {
   fitDock();
   new Rail(q(root, '.cv-rail'), engine);
   new OptionsBar(q(root, '.cv-options'), engine);
+  const paintMenu = new PaintMenu(engine, pickColor, (a) => openLibMenu(a, swatchLibItems()));
+  const strokeMenu = new StrokeMenu(engine);
+  const controlBar = new ControlBar(engine, (e) => paintMenu.open(e), (a) => strokeMenu.open(a));
+  q(root, '.cv-options').prepend(controlBar.root);
+  setClass(q(root, '.cv-options'), 'has-control', stored('formpath.controlBar') === '1');
+  document.addEventListener('cv-paint-menu', (ev) => paintMenu.open((ev as CustomEvent<PaintMenuEvent>).detail));
+  document.addEventListener('cv-stroke-menu', (ev) => strokeMenu.open((ev as CustomEvent<HTMLElement>).detail));
   const status = new StatusBar(q(root, '.cv-status'), engine);
   new HelpBar(q(root, '.fp-helpbar'), engine);
   late.task = new TaskBar(q(document.body, '#overlay-root'), stageEl, engine, commands);
@@ -1936,6 +1946,7 @@ export function startApp(): void {
     { id: 'br-lib-other', label: 'Open Brush Library...', run: () => { libKind = 'brush'; libInput.accept = '.fpth'; libInput.click(); } },
     { id: 'br-lib-save', label: 'Save Brushes...', enabled: has, run: () => void saveBrushLibrary() },
     { id: 'reset-panels', label: 'Reset Workspace', run: () => { PanelGroup.resetStates(); titleTools.applyWorkspace(titleTools.workspaceId(), true); } },
+    { id: 'toggle-control-bar', label: 'Control Bar', checked: () => stored('formpath.controlBar') === '1', run: () => { const on = stored('formpath.controlBar') !== '1'; store('formpath.controlBar', on ? '1' : '0'); setClass(q(root, '.cv-options'), 'has-control', on); } },
     { id: 'tool-columns', label: 'Two-Column Toolbar', checked: () => toolColumns() === 2, run: () => setToolColumns(toolColumns() === 2 ? 1 : 2) },
     { id: 'rail-open-dock', label: 'Open in the Panel Column', run: () => { if (railTarget) dock.insertPanel(railTarget, 'dock', 99); syncPropsCol(); } },
     { id: 'rail-open-side', label: 'Open in the Properties Column', run: () => { if (railTarget) { store('formpath.propsCol', 'shown'); dock.insertPanel(railTarget, 'side', 99); syncPropsCol(); } } },
@@ -2028,7 +2039,7 @@ export function startApp(): void {
     { label: 'Effect', items: () => ['apply-last-effect', 'last-effect', '-', 'raster-settings', '-', ...effectItems()] },
     { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', 'custom-title-bar', 'menus-in-window', '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
     { label: 'Plugins', items: () => { const ids = pluginHost.commandIds(); return ['manage-plugins', ...(ids.length ? ['-', ...ids] : [])]; } },
-    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'tool-columns', 'reset-panels'] },
+    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'toggle-control-bar', 'tool-columns', 'reset-panels'] },
     { label: 'Help', items: ['help', { label: 'Demos', items: DEMO_CARDS.map((d) => `demo-${d.id}`) }, '-', 'shortcuts', 'copy-error-log', 'about'] },
   ];
   const menubar = new MenuBar(q(root, '.cv-menubar'), commands, menus);

@@ -5648,3 +5648,16 @@ Suggestion 1, Additional. Library kits hold colours, graphics, text styles, brus
 - logged: v0.66.0 · 2026-12-09
 
 The icon column and Libraries styles were first appended to panels.css with a short Python script. That is a scripted edit, so the file was restored from git and the same block was added by hand with one edit. The duplicate "Move Gradient Point" key that 0.65.0 added to `keys.json` (it already existed) is removed here.
+
+### src/ui/paint-menu.ts · the stroke menu, the colour menu and the control bar
+- refers-to: src/ui/paint-menu.ts :: Popover, PaintMenu, StrokeMenu, ControlBar, PaintMenuEvent; src/ui/properties.ts :: stroke link, fill and stroke chips; src/ui/panels/appearance.ts :: list click, is-stroke; src/ui/panels/color.ts :: SwatchesPanel.setView, cv-sw-name; src/app.ts :: cv-paint-menu, cv-stroke-menu, toggle-control-bar, Workspace.control
+- kind: feature
+- logged: v0.67.0 · 2026-12-09
+
+Issue #31, Suggestions 2 and 3. The Stroke name in Appearance opened a weight-only dialog, and in Properties it was not clickable. Both now open `StrokeMenu`, a popover holding a second `StrokePanel`, so every stroke option (weight, cap, corner, align, dashes, arrowheads, profile) is one click away and stays in step with the Stroke panel through the engine events. In Appearance this is for the first stroke, which is the one `setStroke` edits; other stroke rows keep the weight dialog on a second click.
+
+The fill and stroke chips in Properties, and the first fill and first stroke chips in Appearance, open `PaintMenu` instead of the modal picker: a popover with a Swatches tab (its own `SwatchesPanel`) and a Color tab (its own `ColorPanel`), which act on the active slot. The tab is remembered (`formpath.paintMenuTab`). The rail's Fill and Stroke squares still open the full picker on double-click. The menus are opened with the `cv-paint-menu` and `cv-stroke-menu` events, listened to on `document`, because a panel can sit in a flyout in the overlay root, outside `.cv-app`.
+
+The Swatches panel gets a Grid View and List View switch, shared by the panel and the colour menu (`formpath.swatchView`). List view keeps the same tiles: the name span is always in the tile and only shown in list view, so switching only changes a class.
+
+The control bar (`ControlBar`) is a strip at the start of the tool options row with Fill, the Stroke link and weight, and Opacity. It shows when `.cv-options` has `has-control`, which Essentials Classic turns on and Window > Control Bar toggles (`formpath.controlBar`); a workspace records it as `control`.

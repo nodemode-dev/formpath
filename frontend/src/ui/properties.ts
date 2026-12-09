@@ -116,11 +116,13 @@ export class PropertiesPanel {
   constructor(private readonly engine: Engine, private readonly run: (cmd: string) => void) {
     this.xform = new TransformFields(engine, false);
     this.shape = new ShapeFields(engine);
-    const app = el(`<div class="cv-propsp-app"><div class="cv-propsp-paint"><span class="cv-pf-label">Fill</span><button class="cv-fs-mini cv-propsp-fill" type="button" aria-label="Fill color"></button></div><div class="cv-propsp-paint"><span class="cv-pf-label">Stroke</span><button class="cv-fs-mini cv-fs-mini-stroke cv-propsp-stroke" type="button" aria-label="Stroke color"></button></div></div>`);
+    const app = el(`<div class="cv-propsp-app"><div class="cv-propsp-paint"><span class="cv-pf-label">Fill</span><button class="cv-fs-mini cv-propsp-fill" type="button" aria-label="Fill color"></button></div><div class="cv-propsp-paint"><button class="cv-stroke-link cv-pf-label" type="button" title="Stroke options">Stroke</button><button class="cv-fs-mini cv-fs-mini-stroke cv-propsp-stroke" type="button" aria-label="Stroke color"></button></div></div>`);
     this.fillChip = q<HTMLButtonElement>(app, '.cv-propsp-fill');
     this.strokeChip = q<HTMLButtonElement>(app, '.cv-propsp-stroke');
-    this.fillChip.addEventListener('click', () => { engine.setActiveSlot('fill'); this.fillChip.dispatchEvent(new CustomEvent('cv-pick-color', { bubbles: true, detail: 'fill' })); });
-    this.strokeChip.addEventListener('click', () => { engine.setActiveSlot('stroke'); this.strokeChip.dispatchEvent(new CustomEvent('cv-pick-color', { bubbles: true, detail: 'stroke' })); });
+    const strokeLink = q<HTMLButtonElement>(app, '.cv-stroke-link');
+    strokeLink.addEventListener('click', () => strokeLink.dispatchEvent(new CustomEvent('cv-stroke-menu', { bubbles: true, detail: strokeLink })));
+    this.fillChip.addEventListener('click', () => { engine.setActiveSlot('fill'); this.fillChip.dispatchEvent(new CustomEvent('cv-paint-menu', { bubbles: true, detail: { slot: 'fill', anchor: this.fillChip } })); });
+    this.strokeChip.addEventListener('click', () => { engine.setActiveSlot('stroke'); this.strokeChip.dispatchEvent(new CustomEvent('cv-paint-menu', { bubbles: true, detail: { slot: 'stroke', anchor: this.strokeChip } })); });
     this.weight = numField('', 'pt', (v) => engine.setStroke({ width: v }), { min: 0, max: 1000, step: 0.5 });
     q(app, '.cv-propsp-paint:last-child').appendChild(this.weight.el);
     this.opacity = slider(engine, 'Opacity', 0, 100, (v) => engine.setObjectProps({ opacity: v / 100 }), { unit: '%' });
