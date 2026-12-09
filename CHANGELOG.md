@@ -2,6 +2,26 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.65.0 · 2026-12-09
+
+The first of five releases for issue 31: the eleven bugs, and a box mode for the Shape Crafter. Tried in Chromium on Linux with the cases from the issue's videos and images.
+
+### Fixed
+- Direct Selection: an anchor you drag snaps to the other anchors of its own path and shows the alignment guides.
+- Star: holding Alt keeps opposite arms on straight lines.
+- Scaling a selection with no width or height no longer blows the stroke up to millions of points when Scale Strokes is on.
+- Artboard tool: a moved artboard snaps its edges and center to other artboards and objects; Shift keeps the move on one axis.
+- Pen: the alignment guide to earlier points of the same path shows while you hover, and the click lands on it.
+- The resize cursors over selection handles are double arrows on every system.
+- Shape Crafter: a merge across an isometric grid makes one clean shape. Before, a line could be left inside the shape that had to be removed by hand.
+- Gradient tool: the gradient bar has handles. Drag the ends to move them, drag the colour stops and midpoints under the bar, click under the bar to add a stop, drag a stop away to remove it.
+- Eyedropper: the icon and cursor are a pipette. A click on an empty spot, or a press on the canvas dragged anywhere in the window, takes the colour shown under the pointer, from the artwork, images or the interface; a chip shows the colour while you move.
+- Selection tool: drag the pivot point to set the center of rotation; Alt-scaling uses it too, and double-click centers it again. The Rotate, Reflect, Scale and Shear tools and the reference point in Properties share the same pivot.
+- Shape Crafter: Alt-dragging the area between two nested shapes removes it and leaves one shape with a hole, filled or not.
+
+### New
+- Shape Crafter: Shift-drag a box to merge every region it touches; Alt+Shift-drag a box to remove them.
+
 ## 0.64.3 · 2026-12-08
 
 A fix release for issue 29: merged shapes made with the Shape Crafter stay visible and editable, and the tool gets the Shape Builder options. Tried in Chromium on Linux with the hexagon grid from the issue, a square grid, overlapping filled shapes and lines over a filled background.

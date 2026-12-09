@@ -5559,3 +5559,67 @@ Issue #29 (the user's hexagon grid, 21 lines). `networkLeaves` sent every path l
 In the tool, `hover` tries the merged shapes before the faces, so the whole merged shape lights up; the drag highlight adds the merged shapes the trail passes through. `trail` returns the sampled straight segment from the press to the pointer when Selection is Straight Line, and the engine gets the same points. The stroke highlight draws the piece under the pointer in the Highlight Color when the stroke is editable (Alt held, or the split option on). The caches key on `JSON.stringify(crafterOpts())` as well as the document and the targets, so changing an option recomputes the faces.
 
 The twelve new strings sit after "Shape Crafter Tool" in `keys.json` and every locale, not in sorted order; `i18n extract` and `i18n import` sort them the next time they run.
+
+### src/engine/snap.ts · partial exclusion while editing a path, and artboards
+- refers-to: src/engine/snap.ts :: collectTargets; src/tools/select.ts :: movingAnchors; src/tools/pen.ts :: click, handle drag, hover; src/tools/view.ts :: artboard move
+- kind: fix
+- logged: v0.65.0 · 2026-12-09
+
+Issue #31, bugs 1, 4 and 5. Snapping excluded the whole path being edited, so a Direct Selection anchor never snapped to the other anchors of its own path, and the Pen never aligned a new point with the earlier points of the path it was drawing. `exclude` now takes three key forms besides a plain id: `id#k` leaves out anchor k of that path but keeps its other anchors as point targets and alignment rules; `id#` keeps every anchor of the path as a target but leaves out its outline and bounds (the path is still changing); `@ab:<id>` leaves out one artboard. `movingAnchors` in select.ts builds the keys for the anchors being dragged. The Pen hover now snaps too (from the last anchor when drafting), so the guide shows before the click, and the stage no longer lets the angle guide override when an axis hit lines up with more than one rule.
+
+The Artboard tool moved by raw delta and only snapped the pointer. Move mode now snaps the moved rectangle with `ctx.snapRect`, skipping the artboard itself and, when Move Art is on, its contents; Shift keeps the move on one axis.
+
+### src/engine/ops/paths.ts · the outline comes from the network, enclosed erase, box mode
+- refers-to: src/engine/ops/paths.ts :: interiorOf, signedArea, inPoly, netOutline, networkBuild; src/tools/paint.ts :: SB.box, boxRect, segHitsRect, facePoint, boxPoints, trail, overlay
+- kind: fix
+- logged: v0.65.0 · 2026-12-09
+
+Issue #31, bug 7 (the line left behind on the isometric grid). The merge united the picked faces one at a time with paper.js. At triple points where faces only share an edge paper.js sometimes returned two subpaths, and `shapeNode` made a compound with the shared edge drawn as a seam, which the user had to remove by hand. The outline is now built from the network itself: `netOutline` keeps the line pieces that border exactly one picked face, chains open pieces by endpoint (rounded to 0.01), and orients loops by nesting depth so outer loops wind positive and holes negative. Any odd-degree endpoint returns nothing and the boolean union runs as before, so the old path is the fallback, not removed. Regions traced over the lines add their faces to the picked set, so a merge through a merged shape still works.
+
+Bug 11 (Alt-erase of the area between two nested squares). With nothing outside picked, erasing a face fully enclosed by other faces used to delete only the shared pieces, leaving open lines. The enclosed-erase branch builds the ring of unpicked neighbours: if a region already covers that ring it removes only the pieces bordering the picked faces; otherwise it makes the ring a shape (current paint and stroke, under the first target) and removes the pieces inside it. Filled and unfilled nested squares both end as one compound with a hole.
+
+Box mode (the user's Alt+Shift marquee). Shift at press makes the trail a rectangle; `boxPoints` returns one interior point per face whose edges cross the rectangle or whose interior point lies in it. The operation still comes only from Alt (merge without, erase with); the box only chooses the faces, per the patent rule in CLAUDE.md.
+
+### src/tools/select.ts · zero-size boxes, and the pivot point
+- refers-to: src/tools/select.ts :: scale, beginTransform, pivotHit, overlay; src/tools/pivot.ts; src/tools/transform.ts :: origin; src/app.ts :: toolOrigin; src/ui/properties.ts :: reference grid
+- kind: fix
+- logged: v0.65.0 · 2026-12-09
+
+Bug 3. Scaling a selection with zero width or height divided by zero along that axis, and Scale Strokes turned the stroke into millions of points. An axis whose handle and origin coincide (1e-6) now scales by 1.
+
+Bug 10. There was no way to set the center of rotation on the Selection tool. `pivot.ts` holds one pivot per selection, stored as fractions (u, v) of the selection bounds plus a key of the selected ids, so it follows the selection when it moves and resets when the selection changes. The Rotate, Reflect, Scale and Shear tools now read and write the same pivot (`T.origin` and `forSel` removed from transform.ts), the reference point grid in Properties sets it, and Alt-scale on the Selection tool scales about it. Double-click on the marker centers it again. The marker has a white outline so it shows on any fill.
+
+### src/tools/paint.ts · gradient handles on the canvas
+- refers-to: src/tools/paint.ts :: GH, SLIDER, gradientTargets, barScreen, gradientHandleAt, withGradient, gradient down/move/up/cancel/overlay
+- kind: fix
+- logged: v0.65.0 · 2026-12-09
+
+Bug 8. The Gradient tool only redrew the whole gradient on each drag. The bar now has a round start handle, a square end handle, the colour stops as filled circles on a line 16 px under the bar, and midpoint diamonds between them. Dragging an end moves it (Shift constrains the angle), dragging a stop moves its offset by projection onto the bar, and a stop dragged more than 40 px away is removed while there are more than two. Clicking on the stop line adds a stop with the colour `gradientAt` gives there. Each change is one history step. `stop` from render.ts is imported as `gradientStop` because `stop` clashes with `window.stop`.
+
+### src/ui/color-sampler.ts · the Eyedropper samples anything on screen
+- refers-to: src/ui/color-sampler.ts :: sampleAt, sampleLayer, SampleChip; src/ui/stage.ts :: ctx.sample, chip; src/tools/paint.ts :: eyedropper; src/ui/cursors.ts; src/ui/icons-vector.ts :: vEyedropper; src/ui/icons.ts :: tEyedropper
+- kind: fix
+- logged: v0.65.0 · 2026-12-09
+
+Bug 9. The owner's rule is that the eyedropper shows whatever colour is under it, anywhere in the app. `sampleAt` walks `elementsFromPoint` front to back and composites canvas pixels, image pixels, and computed background (or SVG fill and stroke) until the colour is opaque. Canvases with `pointer-events: none`, such as the scene canvas, never appear in `elementsFromPoint`, so they register with `sampleLayer` and are tested by rectangle. A click on an object keeps the old behaviour (copy paint and appearance); a click on an empty spot, or a press on the canvas dragged anywhere in the window, takes the sampled colour into the active Fill or Stroke. `SampleChip` follows the pointer while the tool is active and updates once per animation frame. The icon and cursor are now a pipette, not the pencil-like glyph.
+
+### src/ui/cursors.ts · resize cursors
+- refers-to: src/ui/cursors.ts :: cursorFor, RESIZE
+- kind: fix
+- logged: v0.65.0 · 2026-12-09
+
+Bug 6. The system resize cursors are a plain arrow on some platforms. `cursorFor` now returns an SVG double arrow rotated to 0, 45, 90 or -45 degrees, with the CSS keyword as fallback.
+
+### src/tools/draw.ts · star with Alt
+- refers-to: src/tools/draw.ts :: star
+- kind: fix
+- logged: v0.65.0 · 2026-12-09
+
+Bug 2. With Alt and more than four points, the inner radius ratio is cos(2π/k)/cos(π/k), which puts each pair of opposite arms on a straight line.
+
+### process note · one sed slip
+- refers-to: src/tools/paint.ts :: imports
+- kind: note
+- logged: v0.65.0 · 2026-12-09
+
+While working on bug 9 one import line in paint.ts was changed with `sed -i` (adding `rgb`) against the SEDO rule. The line was checked afterwards and every later edit was made by hand. The `i18n extract` run was reverted for pulling in about 200 unrelated strings; the new strings were added to `keys.json` by hand and translated with `i18n import`, which re-sorted the rows that 0.64.3 left out of order.
