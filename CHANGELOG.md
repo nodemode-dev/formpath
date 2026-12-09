@@ -2,6 +2,15 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.69.0 · 2026-12-09
+
+The last of five releases for issue 31: the system Save dialog, Outline Stroke to separate paths, and an Expand window. Tried in Chromium on Linux; the desktop Save dialog was not tried on a desktop build.
+
+### New
+- Save As, the first Save of a new document, Export, Export for Screens, Asset Export and Download Project open the system Save dialog, so you choose the folder and the name. Later Saves write to the same file. Where no Save dialog is available, formpath saves as before.
+- Object > Path > Outline Stroke to Separate Pieces and Outline Stroke to Separate Edges: Outline Stroke can make separate paths instead of one compound path. Pieces keeps each shape with its holes; Edges makes every outline its own path.
+- Object > Expand opens a window: choose Object, Fill and Stroke, how outlined strokes come out, and whether gradients expand to a number of objects or to a gradient mesh. One Undo reverts it.
+
 ## 0.68.0 · 2026-12-09
 
 The fourth of five releases for issue 31: a new Extrude & Bevel window with Map Art, and a redesigned 3D and Materials panel. Tried in Chromium on Linux.
