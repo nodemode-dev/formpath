@@ -5674,3 +5674,21 @@ Map Art steps through the effect's surfaces (`SURFACE_CHOICES`). The front surfa
 Suggestion 6. The 3D and Materials panel was one long scroll. It now has Object, Materials and Lighting tabs (`formpath.3dTab`), the 3D type as four icon tiles, and folding sections whose closed state is kept per title (`formpath.3dFolds`). The light preview moved to the Lighting tab. The controls and their `sync` are unchanged; only where they sit moved.
 
 The dialogs remove their scrim from the overlay root when they close, because each opening builds a new one.
+
+### src/io/save-target.ts · the system Save dialog for Save, Save As and Export
+- refers-to: src/io/save-target.ts :: canChooseSave, chooseSave, writeTo, SaveTarget; src/app.ts :: pickSave, deliver, save, fileTargets, exportAs, exportAssetList, exportScreens, download-project; src-tauri/capabilities/default.json :: dialog:allow-save
+- kind: feature
+- logged: v0.69.0 · 2026-12-09
+
+Issue #31, Suggestion 5. Save and Save As asked for a name in the library, and exports went straight to Downloads (browser) or the Exports folder (desktop), so there was no way to choose where a file goes. `chooseSave` opens the system Save dialog: on the desktop through the dialog plugin (`plugin:dialog|save`, allowed by `dialog:allow-save`), then `api.writeFile` writes the chosen path (the engine's `WRITABLE` list now covers every export format); in a browser that has `showSaveFilePicker` it writes through the file handle. It returns `null` when the person cancels (the caller stops) and `undefined` when no dialog is available, in which case the old behaviour runs unchanged: library name for Save, download or Exports folder for exports.
+
+A browser only opens the picker during a click, so every export picks its target before the export work starts, right after the export dialog's OK. Save As always asks; Save asks only the first time for a document that is not in the library, then writes the same file silently (`fileTargets`, a WeakMap keyed by the project, so nothing in the engine changes). A document opened from the library keeps saving to the library. Exports from actions, variables, print fallbacks and other automatic paths still deliver without a dialog. When an agent runs `save` on a document that has never been saved, the desktop shows the Save dialog to the person after the usual consent.
+
+### src/engine/ops/paths.ts, src/engine/ops/gradient-expand.ts · Outline Stroke to separate paths, and the Expand window
+- refers-to: src/engine/ops/paths.ts :: PathOpArgs.separate, outline_stroke; src/engine/ops/gradient-expand.ts :: expandGradients, expandOne, tAt, band; src/engine/index.ts :: expandGradients; src/app.ts :: outlineMode, setOutlineMode, outline-separate, outline-edges, expandWindow, expand-object
+- kind: feature
+- logged: v0.69.0 · 2026-12-09
+
+Suggestion 7. Outline Stroke always made one compound path, and the person had to run Pathfinder Outline afterwards to get separate paths. `PathOpArgs.separate` adds two results, chosen in Object > Path (two checkable items, one at a time, `formpath.outlineSeparate`) or in the Expand window: `pieces` splits the outline into its separate shapes with `splitContours`, each keeping its own holes, so the look is unchanged (dashes, brush-free multi-part strokes); `edges` makes every outline contour its own path, stroked 1 pt in the stroke colour, the same result as Outline Stroke followed by Pathfinder Outline. A ring is one piece with a hole, so only `edges` splits a closed rectangle's stroke into two paths. Unset keeps the compound path.
+
+Suggestion 8. Object > Expand ran at once with no choices. It now opens the Expand window: Object, Fill and Stroke, how outlined strokes come out, and Expand Gradient To Objects (N bands clipped by the shape, sampled with `gradientAt` at each band's middle, tight to the shape's bounds) or Gradient Mesh (a mesh from `buildMesh` with each point coloured by its place along the gradient). The three steps run in one gesture, so one Undo reverts them. `expandGradients` walks into plain groups, so the fill left by Outline Stroke is reached. The command keeps its id `expand-object` and takes the same choices as parameters, so an agent can run it without the window.

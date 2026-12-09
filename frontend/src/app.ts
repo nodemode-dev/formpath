@@ -129,6 +129,7 @@ import { TextEditor, typing as typingRef } from './ui/text-editor';
 import { ESSENTIAL_HOMES, TitleTools } from './ui/titlebar-tools';
 import { LibrariesPanel } from './ui/panels/library-kits';
 import { ControlBar, PaintMenu, StrokeMenu, type PaintMenuEvent } from './ui/paint-menu';
+import { canChooseSave, chooseSave, writeTo, type SaveTarget } from './io/save-target';
 import { toast } from './ui/toast';
 import { activateDocument, isProofing, onColorChange, profileList, refreshProfiles, type ProfileInfo } from './engine/color-management';
 import { invalidateLayers } from './engine/render';
@@ -400,7 +401,9 @@ export function startApp(): void {
   const keepRecent = (next: string[]): void => { recent = next.slice(0, 10); store(RECENT_KEY, JSON.stringify(recent)); };
   const noteRecent = (name: string): void => keepRecent([name, ...recent.filter((n) => n !== name)]);
 
-  async function deliver(blob: Blob, name: string): Promise<void> {
+  const pickSave = (name: string): Promise<SaveTarget | null | undefined> => (canChooseSave() ? chooseSave(name.replace(/[\\/:*?"<>|]+/g, '-')) : Promise.resolve(undefined));
+  async function deliver(blob: Blob, name: string, target?: SaveTarget | null): Promise<void> {
+    if (target) { try { toast(`Saved ${await writeTo(target, blob)}`); } catch (err) { toast(message(err), 'error'); } return; }
     if (caps?.desktop) { try { toast(`Saved to ${await api.exportFile(blob, name)}`); return; } catch (err) { toast(message(err), 'error'); } }
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = name; a.rel = 'noopener';
@@ -807,6 +810,33 @@ export function startApp(): void {
     return { ok: false, text: 'action is list, relink, relink_folder, update, embed or unembed.' };
   }
 
+  const outlineMode = (): 'pieces' | 'edges' | undefined => { const v = stored('formpath.outlineSeparate'); return v === 'pieces' || v === 'edges' ? v : undefined; };
+  const setOutlineMode = (m: 'pieces' | 'edges'): void => store('formpath.outlineSeparate', outlineMode() === m ? '' : m);
+  async function expandWindow(params?: Record<string, unknown>): Promise<void> {
+    const sep = outlineMode() ?? '';
+    const given = params && Object.keys(params).length ? { object: params.object !== false, fill: params.fill !== false, stroke: params.stroke !== false, separate: params.separate === 'pieces' || params.separate === 'edges' ? params.separate : '', gradient: params.gradient === 'mesh' ? 'mesh' : 'objects', count: Number(params.count ?? 64) } : null;
+    const v = given ?? await askForm('Expand', [
+      { kind: 'note', text: 'Expand' },
+      { kind: 'check', key: 'object', label: 'Object', value: true },
+      { kind: 'check', key: 'fill', label: 'Fill', value: true },
+      { kind: 'check', key: 'stroke', label: 'Stroke', value: true },
+      { kind: 'select', key: 'separate', label: 'Outlined strokes', value: sep, choices: [['', 'One compound path'], ['pieces', 'Separate pieces'], ['edges', 'Separate edges']] },
+      { kind: 'note', text: 'Expand Gradient To' },
+      { kind: 'select', key: 'gradient', label: 'Gradient', value: stored('formpath.expandGradient') === 'mesh' ? 'mesh' : 'objects', choices: [['objects', 'Objects'], ['mesh', 'Gradient Mesh']] },
+      { kind: 'number', key: 'count', label: 'Objects', value: Number(stored('formpath.expandCount')) || 64, min: 1, max: 1000, step: 1 },
+    ], { ok: 'Expand' });
+    if (!v) return;
+    if (!given) store('formpath.outlineSeparate', String(v.separate));
+    store('formpath.expandGradient', String(v.gradient));
+    store('formpath.expandCount', String(v.count));
+    engine.beginGesture();
+    try {
+      if (v.object) engine.expand('object');
+      if (v.stroke) engine.pathOp('outline_stroke', { separate: v.separate === 'pieces' || v.separate === 'edges' ? v.separate : undefined });
+      if (v.fill) engine.expandGradients(v.gradient === 'mesh' ? 'mesh' : 'objects', Number(v.count));
+    } finally { engine.endGesture(); }
+  }
+  const fileTargets = new WeakMap<object, SaveTarget>();
   async function projectZip(): Promise<Blob | null> {
     const p = engine.current;
     if (!p) return null;
@@ -820,6 +850,27 @@ export function startApp(): void {
     const p = engine.current;
     if (!p) return false;
     typing.end();
+    let file = saveAs ? undefined : fileTargets.get(p);
+    if (!file && canChooseSave() && (saveAs || !p.libraryName)) {
+      const c = await chooseSave(`${p.name.replace(/\.fpth$/i, '')}.fpth`);
+      if (c === null) return false;
+      if (c) file = c;
+    }
+    if (file) {
+      const to = file;
+      return engine.task(async () => {
+        const revision = p.history.revision, b = await projectZip();
+        if (!b) return false;
+        try {
+          const where = await writeTo(to, b), nm = to.name.replace(/\.fpth$/i, '');
+          fileTargets.set(p, to);
+          if (p.history.revision === revision) engine.markSaved(p, nm, null);
+          else { p.name = nm; p.libraryName = null; engine.emit('projects', null); }
+          toast(`Saved ${where}.`);
+          return true;
+        } catch (err) { toast(message(err), 'error'); return false; }
+      });
+    }
     let name = saveAs ? null : p.libraryName;
     if (!name) {
       name = await promptName(saveAs ? 'Save As' : 'Save to Library', p.libraryName ?? p.name, 'Save');
@@ -915,9 +966,13 @@ export function startApp(): void {
     if (!p) return;
     const c = await exportDialog.ask(format, p.activeArtboard, engine.hasSelection, p.doc.colorMode === 'cmyk', p.doc.artboards.length, !!p.doc.cm);
     if (!c) return;
+    const multi = !!c.artboards && c.artboards.length > 1 && c.format !== 'pdf' && c.format !== 'ai';
+    const sfx = c.scope === 'artboard' && p.doc.artboards.length > 1 ? `-${p.doc.artboards[c.artboard]?.name ?? ''}` : '';
+    const target = await pickSave(multi ? `${p.name}.zip` : `${p.name}${sfx}.${c.format === 'eps' && c.scope === 'all' && p.doc.artboards.length > 1 ? 'zip' : rasterExt(c.format)}`);
+    if (target === null) return;
     await engine.task(async () => {
       try {
-        if (c.artboards && c.artboards.length > 1 && c.format !== 'pdf' && c.format !== 'ai') {
+        if (multi && c.artboards) {
           const files: Array<{ name: string; blob: Blob }> = [], said = new Set<string>();
           for (const i of c.artboards) {
             const one = await exportBlob({ ...c, artboard: i, artboards: undefined, notes: c.notes ?? ((s) => said.add(s)) });
@@ -925,25 +980,26 @@ export function startApp(): void {
           }
           for (const s of said) toast(s, 'info');
           if (!files.length) { toast('There is nothing to export there.', 'error'); return; }
-          await deliver(await zipFiles(files), `${p.name}.zip`.replace(/[\\/:*?"<>|]+/g, '-'));
+          await deliver(await zipFiles(files), `${p.name}.zip`.replace(/[\\/:*?"<>|]+/g, '-'), target);
           return;
         }
         const blob = await exportBlob(c);
         if (!blob) { toast('There is nothing to export there.', 'error'); return; }
-        const suffix = c.scope === 'artboard' && p.doc.artboards.length > 1 ? `-${p.doc.artboards[c.artboard]?.name ?? ''}` : '';
         const ext = c.format === 'eps' && c.scope === 'all' && p.doc.artboards.length > 1 ? 'zip' : rasterExt(c.format);
-        await deliver(blob, `${p.name}${suffix}.${ext}`.replace(/[\\/:*?"<>|]+/g, '-'));
+        await deliver(blob, `${p.name}${sfx}.${ext}`.replace(/[\\/:*?"<>|]+/g, '-'), target);
       } catch (err) { toast(message(err), 'error'); }
     });
   }
   async function exportAssetList(list: ExportAsset[], items: AssetItem[]): Promise<void> {
     const p = engine.current;
     if (!p || !list.length || !items.length) return;
+    const target = await pickSave(`${p.name}-assets.zip`);
+    if (target === null) return;
     await engine.task(async () => {
       try {
         const zip = await exportAssetsZip(p, list, items, (q) => exportPdf(q, { artboards: [0], preserve: false, ppi: p.doc.rasterPpi || 300, version: VERSION }));
         if (!zip) { toast('Those assets have no art left to export.', 'error'); return; }
-        await deliver(zip, `${p.name}-assets.zip`);
+        await deliver(zip, `${p.name}-assets.zip`, target);
       } catch (err) { toast(message(err), 'error'); }
     });
   }
@@ -952,11 +1008,13 @@ export function startApp(): void {
     if (!p) return;
     const v = await screensDialog.ask(p.doc.artboards.map((a) => a.name), p.activeArtboard);
     if (!v || !v.artboards.length || !v.items.length) return;
+    const target = await pickSave(`${p.name}-screens.zip`);
+    if (target === null) return;
     await engine.task(async () => {
       try {
         const items = v.artboards.flatMap((artboard) => v.items.map((it) => ({ artboard, scale: it.scale, format: it.format as 'png', suffix: it.suffix })));
         const zip = await exportForScreens(p, items, (ab) => exportPdf(p, { artboards: ab, preserve: false, ppi: p.doc.rasterPpi || 300, version: VERSION }));
-        await deliver(zip, `${p.name}-screens.zip`);
+        await deliver(zip, `${p.name}-screens.zip`, target);
       } catch (err) { toast(message(err), 'error'); }
     });
   }
@@ -1617,7 +1675,7 @@ export function startApp(): void {
     { id: 'close-tab', label: 'Close', keys: ['Mod+W'], enabled: has, run: () => { const p = engine.current; if (p) void requestClose(p.id); } },
     { id: 'save', label: 'Save', keys: ['Mod+S'], enabled: has, run: () => void save(false) },
     { id: 'save-as', label: 'Save As...', keys: ['Shift+Mod+S'], enabled: has, run: () => void save(true) },
-    { id: 'download-project', label: 'Download Project (.fpth)', keys: ['Alt+Mod+S'], enabled: has, run: () => void engine.task(async () => { const b = await projectZip(); const p = engine.current; if (b && p) await deliver(b, `${p.name}.fpth`); }) },
+    { id: 'download-project', label: 'Download Project (.fpth)', keys: ['Alt+Mod+S'], enabled: has, run: () => void (async () => { const p = engine.current; if (!p) return; const target = await pickSave(`${p.name}.fpth`); if (target === null) return; await engine.task(async () => { const b = await projectZip(); if (b) await deliver(b, `${p.name}.fpth`, target); }); })() },
     { id: 'place', label: 'Place...', keys: ['Shift+Mod+P'], enabled: has, run: () => void placePicked() },
     { id: 'export-screens', label: 'Export for Screens...', keys: ['Alt+Mod+E'], enabled: has, run: () => void exportScreens() },
     { id: 'collect-single', label: 'Collect for Export as Single Asset', enabled: sel, run: () => { if (engine.addExportAssets(true).length) showPanel('asset-export'); } },
@@ -1705,7 +1763,7 @@ export function startApp(): void {
     { id: 'unlock-all', label: 'Unlock All', keys: ['Alt+Mod+2'], enabled: has, run: () => engine.unlockAll() },
     { id: 'hide', label: 'Hide Selection', keys: ['Mod+3'], enabled: sel, run: () => engine.hideSelection() },
     { id: 'show-all', label: 'Show All', keys: ['Alt+Mod+3'], enabled: has, run: () => engine.showAll() },
-    { id: 'expand-object', label: 'Expand', enabled: sel, run: () => engine.expand('object') },
+    { id: 'expand-object', label: 'Expand...', enabled: sel, mutates: true, params: { object: { type: 'boolean', description: 'Expand live objects (default true)' }, fill: { type: 'boolean', description: 'Expand gradient fills (default true)' }, stroke: { type: 'boolean', description: 'Outline strokes (default true)' }, separate: { type: 'string', description: 'Outlined strokes: pieces (separate shapes, holes kept) or edges (every outline as its own path); omit for one compound path' }, gradient: { type: 'string', description: 'objects or mesh' }, count: { type: 'number', min: 1, max: 1000, description: 'Number of objects for a gradient' } }, run: (params) => void expandWindow(params) },
     { id: 'expand-appearance', label: 'Expand Appearance', enabled: sel, run: () => void engine.task(async () => { engine.expand('appearance', undefined, await bakeTraced(engine)); }) },
     { id: 'expand-shape', label: 'Expand Shape', enabled: sel, run: () => engine.applyToSelection('Expand Shape', (n) => (n.kind === 'path' ? { ...n, live: undefined } : n)) },
     ...CONVERT_KINDS.map(([kind, label]) => ({ id: `convert-to-${kind.replace('_', '-')}`, label: `Convert to ${label}`, group: 'Object', description: `Turns each selected live shape into a live ${label.toLowerCase()} with the same bounds and paint, as one undo step.`, when: 'Use when a rectangle, ellipse, polygon or star should become another kind of live shape without redrawing it.', enabled: () => engine.selected().some((n) => n.kind === 'path' && n.live && n.live.kind !== 'line'), mutates: true, run: () => engine.convertLiveShape(kind) })),
@@ -1713,7 +1771,9 @@ export function startApp(): void {
     { id: 'create-mesh', label: 'Create Gradient Mesh...', enabled: sel, run: () => void askForm('Create Gradient Mesh', [{ kind: 'number', key: 'rows', label: 'Rows', value: 4, min: 1, max: 50 }, { kind: 'number', key: 'cols', label: 'Columns', value: 4, min: 1, max: 50 }, { kind: 'select', key: 'hl', label: 'Appearance', value: 'flat', choices: [['flat', 'Flat'], ['center', 'To Center'], ['edge', 'To Edge']] }]).then((v) => { if (v) engine.createMesh(Math.round(Number(v.rows)), Math.round(Number(v.cols)), v.hl as 'flat'); }) },
     { id: 'join', label: 'Join', keys: ['Mod+J'], enabled: sel, run: () => engine.pathOp('join') },
     { id: 'average', label: 'Average...', keys: ['Alt+Mod+J'], enabled: sel, run: () => void askForm('Average', [{ kind: 'select', key: 'axis', label: 'Axis', value: 'both', choices: [['horizontal', 'Horizontal'], ['vertical', 'Vertical'], ['both', 'Both']] }]).then((v) => { if (v) engine.pathOp('average', { axis: v.axis as 'both' }); }) },
-    { id: 'outline-stroke', label: 'Outline Stroke', enabled: sel, run: () => engine.pathOp('outline_stroke') },
+    { id: 'outline-stroke', label: 'Outline Stroke', enabled: sel, run: () => engine.pathOp('outline_stroke', { separate: outlineMode() }) },
+    { id: 'outline-separate', label: 'Outline Stroke to Separate Pieces', checked: () => outlineMode() === 'pieces', run: () => setOutlineMode('pieces') },
+    { id: 'outline-edges', label: 'Outline Stroke to Separate Edges', checked: () => outlineMode() === 'edges', run: () => setOutlineMode('edges') },
     { id: 'offset-path', label: 'Offset Path...', enabled: sel, run: () => void offsetPathDialog() },
     { id: 'reverse-path', label: 'Reverse Path Direction', enabled: sel, run: () => engine.pathOp('reverse') },
     { id: 'simplify', label: 'Simplify...', group: 'Object', description: 'Reduces anchor points; straight lines replaces curves with straight segments and the angle threshold keeps sharp corners.', enabled: sel, mutates: true, params: { precision: { type: 'number', min: 0, max: 100, description: 'Curve precision in percent' }, straight: { type: 'boolean', description: 'Replace curves with straight segments' }, angle: { type: 'number', min: 0, max: 180, description: 'Corner points that turn more than this many degrees are kept' } }, run: (params) => void simplifyDialog(params) },
@@ -2014,7 +2074,7 @@ export function startApp(): void {
       { label: 'Object on Path', items: ['object-on-path-attach', 'object-on-path-arrange', 'object-on-path-release'] },
       { label: 'Align', items: ALIGN.map(([a]) => `align-${a}`) }, '-',
       'group', 'ungroup', 'ungroup-all', 'isolate', '-', 'lock', 'unlock-all', 'hide', 'show-all', '-', 'expand-object', 'expand-appearance', 'rasterize', 'create-mesh', '-',
-      { label: 'Path', items: ['join', 'average', '-', 'outline-stroke', 'offset-path', 'reverse-path', '-', 'simplify', 'smooth-path', 'corners-dialog', 'expand-corners', 'add-anchors', 'remove-anchors', 'close-path', '-', 'divide-below', 'split-grid', 'clean-up'] },
+      { label: 'Path', items: ['join', 'average', '-', 'outline-stroke', 'outline-separate', 'outline-edges', 'offset-path', 'reverse-path', '-', 'simplify', 'smooth-path', 'corners-dialog', 'expand-corners', 'add-anchors', 'remove-anchors', 'close-path', '-', 'divide-below', 'split-grid', 'clean-up'] },
       { label: 'Shape', items: ['convert-to-rectangle', 'convert-to-rounded-rectangle', 'convert-to-ellipse', 'convert-to-polygon', 'convert-to-star', '-', 'expand-shape', 'shaper-expand'] },
       { label: 'Pattern', items: prefs.showGenerative ? ['make-pattern', 'edit-pattern', '-', 'generate-patterns'] : ['make-pattern', 'edit-pattern'] },
       ...(prefs.showGenerative ? [{ label: 'Generative', items: ['text-to-vector', 'generative-shape-fill'] }] : []),

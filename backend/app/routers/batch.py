@@ -13,7 +13,7 @@ router = APIRouter(tags=["batch"])
 SAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]+')
 SET_NAME = re.compile(r"^[^\\/:*?\"<>|\x00-\x1f]{1,80}$")
 READABLE = {".fpth", ".svg", ".svgz", ".pdf", ".ai", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".psd", ".psb", ".tif", ".tiff", ".csv", ".tsv", ".txt", ".json", ".xml", ".fpaction"}
-WRITABLE = {".fpth", ".svg", ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".csv", ".json", ".fpaction", ".zip"}
+WRITABLE = {".fpth", ".svg", ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".txt", ".csv", ".json", ".fpaction", ".zip", ".ai", ".eps", ".dxf", ".dwg", ".gif", ".bmp", ".psd", ".tif", ".tiff", ".ase"}
 MAX = 512 * 1024 * 1024
 
 

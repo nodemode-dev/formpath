@@ -1104,6 +1104,13 @@ The owner's decision: a standing yes (Always allow, or Outside agents set to All
 
 save_project and export_file take `replace` (boolean, default false). Without it a path that already exists (a dangling link counts) is refused before the person is asked and before the window renders anything. With it the file is replaced through `write_atomic` as before. Without it the bytes are written with `write_exclusive` (`open(path, "xb")`), so a file that appears while the person decides is kept and the call says to pass replace true; a write that fails part way removes the new file. `replace` is not passed on to the window's `__export`.
 
+### app/routers/batch.py · files_write takes every export format
+- refers-to: app/routers/batch.py :: WRITABLE, files_write
+- kind: decision
+- logged: v0.69.0 · 2026-12-09
+
+Issue #31, Suggestion 5. The window now writes exports to the path the person picks in the system Save dialog through `/api/files/write`, so `WRITABLE` adds `.ai`, `.eps`, `.dxf`, `.dwg`, `.gif`, `.bmp`, `.psd`, `.tif`, `.tiff` and `.ase` beside the earlier list. The origin check, the 512 MiB cap and the atomic write are unchanged.
+
 ### app/routers/mcp.py, app/routers/commands.py · menu commands and unembed that write files ask each time
 - refers-to: app/routers/mcp.py :: _WRITING_COMMANDS, _command_id, _writing_commands, _writes_files, _what, _call; app/routers/commands.py :: run; tests/test_file_write_consent.py
 - kind: decision
