@@ -237,6 +237,59 @@ export function shapeCrafterCut(doc: Doc, ids: string[], points: Pt[], erase: bo
   return { faces: [...picked].map((i) => faces[i].d), removed: pieces.filter((p) => p.faces.length > 0 && p.faces.every((i) => picked.has(i)) && (erase || p.inside || p.faces.length > 1)).map((p) => p.d) };
 }
 
+function interiorOf(d: PathData): Pt | null {
+  try { const q = (toPaper(d, 'evenodd') as unknown as { interiorPoint?: { x: number; y: number } }).interiorPoint; return q ? { x: q.x, y: q.y } : null; } catch { return null; }
+}
+
+function signedArea(sp: SubPath): number {
+  const f = flattenSub(sp, 0.25);
+  let s = 0;
+  for (let i = 0; i < f.length; i++) { const a = f[i], b = f[(i + 1) % f.length]; s += a.x * b.y - b.x * a.y; }
+  return s / 2;
+}
+
+function inPoly(p: Pt, poly: Pt[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+function netOutline(pieces: NetPiece[], area: Set<number>): PathData {
+  const bounds = pieces.filter((p) => !p.inside && p.faces.filter((i) => area.has(i)).length === 1).map((p) => p.d).filter((d) => d.pts.length > 1);
+  const rings = bounds.filter((d) => d.closed), edges = bounds.filter((d) => !d.closed);
+  if (!edges.length && !rings.length) return [];
+  const key = (q: Pt): string => `${Math.round(q.x * 100)},${Math.round(q.y * 100)}`;
+  const ends = new Map<string, number[]>();
+  edges.forEach((d, i) => { for (const q of [d.pts[0], d.pts[d.pts.length - 1]]) { const k = key(q); ends.set(k, [...(ends.get(k) ?? []), i]); } });
+  if ([...ends.values()].some((l) => l.length % 2)) return [];
+  const used = new Set<number>(), loops: SubPath[] = rings.map((d) => ({ ...d, pts: [...d.pts] }));
+  for (let s = 0; s < edges.length; s++) {
+    if (used.has(s)) continue;
+    used.add(s);
+    let cur = edges[s];
+    const start = key(cur.pts[0]);
+    while (key(cur.pts[cur.pts.length - 1]) !== start) {
+      const at = key(cur.pts[cur.pts.length - 1]), next = (ends.get(at) ?? []).find((i) => !used.has(i));
+      if (next === undefined) return [];
+      used.add(next);
+      const d = edges[next];
+      cur = joinPieces(cur, key(d.pts[0]) === at ? d : reversePath([d])[0]);
+    }
+    const last = cur.pts[cur.pts.length - 1], pts = cur.pts.slice(0, -1);
+    if (pts.length < 2) continue;
+    pts[0] = { ...pts[0], ix: last.ix, iy: last.iy };
+    loops.push({ pts, closed: true });
+  }
+  const polys = loops.map((sp) => flattenSub(sp, 0.25)), sizes = loops.map((sp) => Math.abs(signedArea(sp)));
+  return loops.map((sp, i) => {
+    const probe = polys[i][0], depth = loops.filter((_, j) => j !== i && sizes[j] > sizes[i] && inPoly(probe, polys[j])).length;
+    return (signedArea(sp) > 0) === (depth % 2 === 0) ? sp : reversePath([sp])[0];
+  });
+}
+
 function heldRegions(all: NetRegion[], faces: LiveFace[], picked: Set<number>, points: Pt[]): NetRegion[] {
   const box = pathBounds([...picked].flatMap((i) => faces[i].d));
   const within = (r: NetRegion): boolean => { const b = pathBounds(r.d); return b.x >= box.x - 0.5 && b.y >= box.y - 0.5 && b.x + b.w <= box.x + box.w + 0.5 && b.y + b.h <= box.y + box.h + 0.5; };
@@ -250,15 +303,30 @@ function networkBuild(doc: Doc, tops: string[], points: Pt[], erase: boolean, pa
   faces.forEach((f, i) => { if (points.some((p) => faceContains(f, p))) picked.add(i); });
   if (!picked.size) return { doc, ids: [] };
   const regions = heldRegions(split.regions, faces, picked, points);
+  if (!erase) for (const r of regions) if (r.traced) faces.forEach((f, i) => { const q = interiorOf(f.d); if (q && contains(r.d, r.rule, q)) picked.add(i); });
   const pieces = networkPieces(leaves, faces);
   const gone = new Set(pieces.filter((p) => p.faces.length > 0 && p.faces.every((i) => picked.has(i)) && (erase || p.inside || p.faces.length > 1)));
   let out = doc, made: VNode | null = null;
+  const src = leaves[0], st = src.ap.items.find((i): i is StrokeItem => i.kind === 'stroke' && i.visible);
+  if (erase && !regions.length && !pieces.some((p) => !p.inside && p.faces.length === 1 && picked.has(p.faces[0]))) {
+    const ring = new Set(pieces.flatMap((p) => (p.faces.some((i) => picked.has(i)) ? p.faces.filter((i) => !picked.has(i)) : [])));
+    const covered = ring.size > 0 && [...ring].every((i) => { const q = interiorOf(faces[i].d); return !!q && split.regions.some((r) => contains(r.d, r.rule, q)); });
+    const outline = ring.size && !covered ? netOutline(pieces, ring) : [];
+    if (covered) for (const p of pieces) { if (p.faces.some((i) => picked.has(i))) gone.add(p); }
+    else if (outline.length) {
+      const all = new Set([...ring, ...picked]);
+      for (const p of pieces) if (p.faces.length && p.faces.every((i) => all.has(i))) gone.add(p);
+      made = shapeNode(outline, src, { items: [fill(paint), ...(st ? [{ ...st }] : [])], effects: [] });
+      const node = made;
+      out = updateAt(out, pathOf(out, tops[0]) as IndexPath, (x) => [node, x]);
+    }
+  }
   if (!erase) {
-    let merged: PathData = [];
-    for (const i of picked) merged = merged.length ? boolean(merged, faces[i].d, 'unite', 'evenodd', 'evenodd') : faces[i].d;
-    for (const r of regions) merged = boolean(merged, r.d, 'unite', 'nonzero', r.rule);
+    let merged = netOutline(pieces, picked);
+    const whole = merged.length > 0;
+    if (!whole) for (const i of picked) merged = merged.length ? boolean(merged, faces[i].d, 'unite', 'evenodd', 'evenodd') : faces[i].d;
+    for (const r of regions) if (!whole || !r.traced) merged = boolean(merged, r.d, 'unite', 'nonzero', r.rule);
     if (!merged.length) return { doc, ids: [] };
-    const src = leaves[0], st = src.ap.items.find((i): i is StrokeItem => i.kind === 'stroke' && i.visible);
     const art = (r: NetRegion): boolean => visibleFill(r.node);
     const was = !o.artwork ? undefined : split.regions.find((r) => art(r) && contains(r.d, r.rule, points[0])) ?? (paint.type === 'none' ? regions.find(art) : undefined);
     made = shapeNode(merged, src, was ? structuredClone(was.node.ap) : { items: [fill(paint), ...(st ? [{ ...st }] : [])], effects: [] });
