@@ -19,6 +19,8 @@ backend/
     ├── main.py                 FastAPI app, routers, CORS, the built frontend mount
     ├── core/
     │   ├── config.py           ports, limits, data and library folders, .env loading
+    │   ├── window_key.py       window key guard, launcher claim, signed element addresses
+    │   ├── agent_key.py        per-launch agent key file for /mcp
     │   └── local_guard.py      middleware: loopback Host and window Origin only
     ├── routers/
     │   ├── system.py           health, version, capabilities
@@ -32,6 +34,7 @@ backend/
     │   ├── plugins.py          installed plugin scripts
     │   └── nodemode.py         send artwork to a NodeMode canvas
     └── services/
+        ├── agent_paths.py      agent folders, exact path checks, no-follow reads and writes
         ├── project_format.py   .fpth package validation and writing
         ├── sessions.py         temporary opened-project sessions, pruned at start
         ├── fonts.py            system font folders scan and lookup
@@ -1117,3 +1120,23 @@ Issue #31, Suggestion 5. The window now writes exports to the path the person pi
 - logged: v0.63.0 · 2026-11-29
 
 Follows the file writes decision above. Three menu commands write a file without a dialog the person confirms: `save` (into the library under the current name), `download-project` (into the Exports folder on the desktop) and `link-unembed`; the `links` tool's `unembed` writes the same file. `_writes_files` now covers them through `run_command`, every step of `run_commands` (a step id that is not a string counts as writing, since the window turns it into text) and `links` with action unembed. `_call` checks `_writes_files(name, args)` too, so `POST /api/commands/{cid}`, which reaches `_call` without going through `mcp()`, asks each time as well; that route now sets the caller context so the question names the command. `_command_id` picks the command the way the window does (`id` when it is a non-empty string, else `command`), so the question names the command that will run. Commands that open a dialog (Save As, the Export dialogs, Package, Print) are left alone: the person answers the dialog.
+
+### app/core/window_key.py, app/core/agent_key.py · window key, claim, signed addresses and the agent key
+- refers-to: app/core/window_key.py :: OPEN, AGENT_PATHS, AGENT_READS, WindowKeyGuard, claim, code_matches, announce, restore, _save, _record_mac, _private_file, sign, canonical_query, _signed_read, HideSignatures, _clean; app/core/agent_key.py :: issue, valid, withdraw; app/routers/system.py :: claim_window_key, window_signing_key, agent_folders, set_agent_folders; app/main.py :: lifespan; tests/test_mcp_standard.py
+- kind: decision
+- logged: v0.70.0 · 2026-12-09
+
+The family MCP security standard. Every `/api/` route needs the window key except `/api/health`, `/api/version` and the claim; reads included. A path that `_clean` changes (empty segments, `.`, `..`, a trailing slash) is served only to the window key, so the guard gates on what routing uses. `/mcp` takes the per-launch agent key (`mcp-agent.key`, 0600, digest kept in memory, removed at shutdown only when the file still holds this run's key) or an in-app tab token; the agent key also opens `GET /api/commands` and `GET /api/capabilities` and nothing else. Refusals are 403.
+
+Removed: the first-come claim. The window gets the key over stdout in the desktop shell, or with the launcher's one-time `#claim=` code from the environment (popped at import, compared as a SHA-256 digest, printed only to a terminal or when `FORMPATH_WINDOW_CLAIM_PRINT=1`; 404 when it was never printable, 403 for a wrong code, 409 for a second claim). `window-session.json` keeps only the key digest with an HMAC keyed by the claim code, never a digest of the code; it is read only when the launcher gave a code, and only from a regular 0600 file with one name owned by this user, so a planted record restores nothing.
+
+Element loads (the Chat dock's images) use signed addresses: `fpx` expiry and `fps` HMAC-SHA256 over expiry, path and the sorted query without the two, with a random per-boot key the window fetches with its key, at most 1860 s ahead, compared as bytes; `HideSignatures` keeps them out of the access log. In-app tab token files are deleted on first use.
+
+### app/routers/mcp.py, app/services/agent_paths.py, app/core/files.py · consent per call and per tool, agent paths, tool contract
+- refers-to: app/routers/mcp.py :: _tool, HINTS, TOOL_BY_NAME, _bad_args, _type_ok, _plan, _refuse_stored_paths, _holds_path, _consent, _question, _agent_call, _call, ALWAYS_TOOLS, NO_ALWAYS, _declined, MAX_WAITING, CONSENT_SECONDS, ASK_ARGS_MAX, _ask_name, _describe_args, secret_name, masked, fingerprint, carries_secret, _run, _write, _model_parts, _stop; app/services/agent_paths.py :: argument, scheme_like, for_read, for_write, read, sibling, write, granted, set_chosen, shown, shown_path; app/core/files.py :: write_in, _open_folder; app/routers/commands.py :: run
+- kind: decision
+- logged: v0.70.0 · 2026-12-09
+
+Removed: the global `_allowed` skip, the window's auto-answer, and `_open_window` (a browser tab opened by the engine has no claim code, so it could never hold the key). `_allowed` stays only as the window's reported setting in `/api/mcp/status`. The engine decides before each call: `_bad_args` (unknown keys name what the tool takes, missing required, JSON types with bool kept apart from numbers, top-level enums), `_plan`, then `_consent`. Answers: deny (that tool refused for 120 s, `_declined`), once, always (that tool for any outside agent until restart, `ALWAYS_TOOLS`; never keyed on the client name). Asked every time with deny and once only: file writes (`_writes_files`), replace on an existing file, paths outside `granted()` (the Agent folder, Exports, folders the person grants through `/api/agents/folders`), `NO_ALWAYS` (commands, actions, links, variables, save and export) and calls carrying a secret. The question shows `Outside agent: <name>` (NFKC, escaped, 60 characters) or `Agent tab in formpath`, the tool and every argument escaped (Cc, Cf, Zl, Zp, Co, Cs, Cn; marks too in paths), secrets as a fingerprint; a question too long to show is refused. 90 s, at most four waiting, no window means refused. Turning outside agents off clears `ALWAYS_TOOLS`. The in-app tab is still not asked inside the agent folders, but is asked for outside paths and replaces.
+
+Agent paths are taken exactly as given: no `~`, `..`, scheme or prefix (`pipe:`, `data:`, `file:`; a Windows drive is fine) and no surrounding spaces. `for_read` and `for_write` resolve once and record the identity; `read` opens with O_NOFOLLOW_ANY (O_NOFOLLOW elsewhere), checks identity, one name and the fd's path; `write_in` writes through the parent opened with O_DIRECTORY|O_NOFOLLOW, links a new file in (never overwrites) or replaces only when `replace` is true, and refuses a hard-linked target. Model parts are read from the model's own folder through `sibling` and `read`. Commands and `links` take no paths, `place_image` refuses `link: true`, `variables import` refuses cells that are paths or web addresses (`_cells`, `_cell_is_path`; images come as `asset:<id>`), and `actions batch` and `variables export` are refused for agents (`NO_BATCH`) because the window writes those through `/api/files/write`, which is not confined; so no raw agent path is stored. `Plan.replace` is decided when the question is built, so a file that appears during the wait is never replaced. `_blocked` comes from the window's `bridge/next` body and refuses outside agents before any question. `_asking` reserves a waiting slot before the question is queued, so concurrent calls cannot pass the limit of four. A JSON-RPC body that is not an object, or whose params is not an object, gets -32600. `_tool` takes a real title and all four hints, raises on read-only and destructive together, and sets `additionalProperties: false`. Windows falls back to path writes in `write_in`.
