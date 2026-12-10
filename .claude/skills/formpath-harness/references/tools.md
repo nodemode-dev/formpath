@@ -89,6 +89,8 @@ Saves the document as a formpath project (.fpth) at an absolute path; everything
 - `path`: string; required
 - `replace`: boolean; default false; true replaces a file already at path. Without it a path that already exists is refused and nothing is written: choose a new path, or pass true only when the person wants that file replaced.
 
+Note: replaces or removes.
+
 ## export_file
 
 Exports the art to an absolute path; the extension chooses the format: .svg, .pdf (every artboard a page), .ai (PDF-compatible Illustrator file, every artboard a page, reopens fully editable in formpath), .eps (Level 3 PostScript; all_artboards gives a zip of one EPS per artboard), .dxf (AutoCAD 2000 or R12, layers kept), .dwg (AutoCAD 2000 binary drawing, layers kept, written natively), .png (with colors it writes an indexed PNG-8), .jpg, .webp, .gif (2 to 256 colors, transparency with a matte, optional interlace), .bmp (24-bit or 32-bit with alpha), .psd (flattened composite plus layers, RGB or CMYK: with psd_edit, layers and groups become Photoshop groups, point and area type become editable type layers and filled paths become shape layers; otherwise one pixel layer per top-level layer) or .tiff. Every raster format takes ppi (any resolution) and anti_aliasing. A path that already exists is refused unless replace is true.
@@ -129,6 +131,8 @@ Exports the art to an absolute path; the extension chooses the format: .svg, .pd
 - `psd_edit`: boolean; default true; PSD only, with psd_layers: maximum editability. Sublayers and groups become Photoshop layer groups, point and area type become editable type layers, filled paths become shape layers (solid or gradient fill, vector mask, vector stroke); anything Photoshop cannot hold that way (effects, type on a path, patterns, images) stays a pixel layer. false writes one pixel layer per top-level layer.
 - `replace`: boolean; default false; true replaces a file already at path. Without it a path that already exists is refused and nothing is written: choose a new path, or pass true only when the person wants that file replaced.
 
+Note: replaces or removes.
+
 ## switch_document
 
 Makes another open document the active one, by its index or name from get_document.
@@ -144,7 +148,7 @@ Places an image file (absolute path: PNG, JPEG, WebP, GIF, or SVG, EPS and DXF a
 - `x`: number
 - `y`: number
 - `width`: number
-- `link`: boolean; default false
+- `link`: boolean; default false; Not through these tools: an agent's image is always embedded, since formpath keeps no file path an agent gave. The person links images in the window.
 - `page`: integer; PDF, AI or TIFF page, 1-based.
 - `crop`: string (bounding | art | crop | trim | bleed | media); PDF or AI Crop To box; default bounding.
 - `psd_import`: string (objects | flatten); PSD: layers as objects (default) or one flattened image.
@@ -155,9 +159,11 @@ Placed images and their files, as in the Links panel. list gives every placed im
 
 - `action`: string (list | relink | relink_folder | update | embed | unembed); default "list"
 - `id`: string; A placed image.
-- `path`: string; Absolute path of an image file (relink).
-- `folder`: string; Absolute folder path (relink_folder).
+- `path`: string; Absolute path of an image file (relink). Not through these tools: formpath keeps no file path an agent gave; the person relinks in the Links panel.
+- `folder`: string; Absolute folder path (relink_folder). Not through these tools.
 - `all`: boolean; default false
+
+Note: replaces or removes.
 
 ## document_setup
 
@@ -1215,7 +1221,7 @@ Creates or updates a live graph from data: column, stacked column, bar, stacked 
 
 ## variables
 
-Variables and data merge: list the variables and data sets; make a variable (text to type, image to a placed image, visibility to any object, graph to a graph's data) bound to an object; bind, unbind, rename or delete one; capture the artboard as a data set or update the shown one; import data sets from CSV (a header row names the variables, an image column holds file paths or URLs the engine can read) or JSON; show a data set (the art changes to it); export writes one PNG, SVG or PDF per data set (and .fpth with fpth) into a folder.
+Variables and data merge: list the variables and data sets; make a variable (text to type, image to a placed image, visibility to any object, graph to a graph's data) bound to an object; bind, unbind, rename or delete one; capture the artboard as a data set or update the shown one; import data sets from CSV (a header row names the variables, an image column holds asset:<id> values of images placed with place_image; file paths and web addresses are refused) or JSON; show a data set (the art changes to it). Export, which writes one file per data set, is for the person in the window; an agent exports each data set with show and export_file.
 
 - `action`: string (list | make | bind | unbind | rename | delete | capture | update | import | show | export); default "list"
 - `kind`: string (text | image | visibility | graph); default "text"
@@ -1231,6 +1237,8 @@ Variables and data merge: list the variables and data sets; make a variable (tex
 - `artboard`: integer
 - `scale`: number; default 1
 - `data_sets`: array; export: only these data sets.
+
+Note: replaces or removes, reaches outside this computer.
 
 ## perspective
 
@@ -1279,7 +1287,7 @@ Perspective grid and art in perspective, with the Perspective Grid and Perspecti
 
 ## actions
 
-Actions: list the action sets and their recorded steps (menu commands with their dialog values, transforms, drawing and paint), play one on the open document, or batch it over every .fpth, SVG and PDF file in a folder (or over the document's data sets), saving each result into out with a log file formpath-batch-log.txt.
+Actions: list the action sets and their recorded steps (menu commands with their dialog values, transforms, drawing and paint), or play one on the open document. Batch, which runs an action over a folder of files, is for the person in the window; an agent opens each file with open_file, plays the action and saves with export_file or save_project.
 
 - `action`: string (list | play | batch); default "list"
 - `set`: string; The action set's name, when two sets have an action with the same name.
@@ -1291,6 +1299,8 @@ Actions: list the action sets and their recorded steps (menu commands with their
 - `format`: string (same | fpth | svg | pdf | png); default "same"
 - `name_variable`: string; batch over data sets: a text variable that names each file.
 - `stop_on_error`: boolean; default false
+
+Note: replaces or removes.
 
 ## list_commands
 
@@ -1318,11 +1328,15 @@ Runs any menu command or tool by its id (see list_commands), on the selection, a
 - `id`: string; same as command
 - `params`: object; the command's parameters, when describe_command lists any
 
+Note: replaces or removes.
+
 ## run_commands
 
 Runs several catalogue commands in order as one undo step, stopping at the first that cannot run.
 
 - `steps`: array; required
+
+Note: replaces or removes.
 
 ## undo
 

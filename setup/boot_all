@@ -2,11 +2,19 @@
 set -e
 source "$(dirname "$0")/lib.sh"
 cd "$FORMPATH_ROOT"
+FORMPATH_WINDOW_URL="${FORMPATH_WINDOW_URL:-http://localhost:5230}"
+export FORMPATH_WINDOW_URL
+window="${FORMPATH_WINDOW_URL} (no terminal: open the formpath app instead)"
+if [ -t 1 ] && [ -t 2 ]; then
+  FORMPATH_WINDOW_CLAIM_CODE="${FORMPATH_WINDOW_CLAIM_CODE:-$(python3 -c 'import secrets; print(secrets.token_urlsafe(18))')}"
+  export FORMPATH_WINDOW_CLAIM_CODE
+  window="${FORMPATH_WINDOW_URL}/#claim=${FORMPATH_WINDOW_CLAIM_CODE}"
+fi
 pids=()
 ( cd backend && ./boot_backend ) &
 pids+=($!)
 ( cd frontend && ./boot_frontend ) &
 pids+=($!)
 trap 'kill "${pids[@]}" 2>/dev/null' EXIT INT TERM
-fp_say "frontend http://localhost:5230 · engine http://127.0.0.1:${FORMPATH_PORT:-8230}"
+fp_say "window ${window} · engine http://127.0.0.1:${FORMPATH_PORT:-8230}"
 wait

@@ -15,7 +15,7 @@ from app.core import config, seal
 from app.services import agent_lookup, terminal
 
 INAPP_HEADER = "x-formpath-inapp"
-TOKENS: dict[str, Path] = {}
+TOKENS: dict[str, Path | None] = {}
 KEEP_ENV = agent_lookup.KEEP_ENV
 OVERRIDES = {"claude": ("FORMPATH_CLAUDE_BIN",), "codex": ("FORMPATH_CODEX_BIN",), "cursor": ("FORMPATH_CURSOR_BIN",), "antigravity": ("FORMPATH_ANTIGRAVITY_BIN",)}
 SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin"}
@@ -144,7 +144,22 @@ def revoke(token: str | None) -> None:
 def is_inapp(value: str | None) -> bool:
     if not isinstance(value, str) or not value:
         return False
-    return any(secrets.compare_digest(value.encode("utf-8"), t.encode("utf-8")) for t in list(TOKENS))
+    for token in list(TOKENS):
+        if secrets.compare_digest(value.encode("utf-8"), token.encode("utf-8")):
+            _forget_file(token)
+            return True
+    return False
+
+
+def _forget_file(token: str) -> None:
+    path = TOKENS.get(token)
+    if path is None:
+        return
+    TOKENS[token] = None
+    try:
+        path.unlink()
+    except OSError:
+        pass
 
 
 def token_dir() -> Path:

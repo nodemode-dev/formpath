@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 
 URL = os.environ.get("FORMPATH_MCP_URL", "http://127.0.0.1:8230/mcp")
+AGENT_KEY_FILE = "mcp-agent.key"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _started = False
 ATTACH = os.environ.get("FORMPATH_MCP_ATTACH", "0") == "1"
@@ -18,6 +19,35 @@ _client = ""
 OFFLINE = "formpath is not running. Start it with ./formpath boot (or open the formpath app), then ask again."
 PING_ONLY = [{"name": "ping", "description": "Reports whether formpath is running. It is not running now; start it with ./formpath boot, and the other tools appear.",
               "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False}, "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}}]
+
+
+def data_dir() -> str:
+    raw = os.environ.get("FORMPATH_DATA_DIR", "").strip()
+    return os.path.expanduser(raw) if raw else os.path.join(os.path.expanduser("~"), "Formpath")
+
+
+def agent_key() -> str:
+    try:
+        with open(os.path.join(data_dir(), AGENT_KEY_FILE), encoding="utf-8") as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
+def agent_headers() -> dict:
+    token = agent_key()
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
+def refused(msg: dict, body: str) -> str | None:
+    if msg.get("id") is None:
+        return None
+    try:
+        detail = json.loads(body).get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    text = detail if isinstance(detail, str) and detail else "formpath refused the request: restart ./formpath mcp after formpath restarts."
+    return json.dumps({"jsonrpc": "2.0", "id": msg.get("id"), "error": {"code": -32001, "message": text}})
 
 
 def forward(line: str) -> str | None:
@@ -31,12 +61,14 @@ def forward(line: str) -> str | None:
     if msg.get("method") == "initialize":
         _client = "".join(ch for ch in str((params.get("clientInfo") or {}).get("name") or "") if " " <= ch <= "~")[:80]
     req = urllib.request.Request(URL, data=line.encode(), method="POST", headers={"Content-Type": "application/json", "Accept": "application/json", "MCP-Protocol-Version": version,
-                                                                                **({"X-Formpath-Client": _client} if _client else {})})
+                                                                                **({"X-Formpath-Client": _client} if _client else {}), **agent_headers()})
     try:
         with urllib.request.urlopen(req, timeout=900) as r:
             body = r.read().decode()
     except urllib.error.HTTPError as exc:
         body = exc.read().decode() or ""
+        if exc.code == 403:
+            return refused(msg, body)
     except (urllib.error.URLError, OSError) as exc:
         if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
             print(f"[formpath mcp] the engine at {URL} took too long to answer: {exc}", file=sys.stderr, flush=True)
@@ -109,6 +141,9 @@ def start_engine() -> bool:
 
 def main() -> None:
     global ATTACH, _changed
+    if "--headers" in sys.argv[1:]:
+        print(json.dumps(agent_headers()))
+        return
     for flag in sys.argv[1:]:
         if flag != "--attach":
             print(f"{flag}: not an option. ./formpath mcp takes --attach.", file=sys.stderr)

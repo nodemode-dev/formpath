@@ -6,6 +6,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from mcp_stdio import agent_headers
+
 BASE = os.environ.get("FORMPATH_URL", "http://127.0.0.1:8230").rstrip("/")
 USAGE = """./formpath cli <command>
 
@@ -17,12 +19,13 @@ USAGE = """./formpath cli <command>
 
 Values are read as JSON when they parse (12, true, [1,2], "text") and as text otherwise.
 The formpath window must be open. Like any outside agent, run follows the person's choice about
-outside agents: the first run asks them in the formpath window, and it cannot change that choice."""
+outside agents: each run asks them in the formpath window, and it cannot change that choice.
+It sends the agent key formpath writes to mcp-agent.key in its data folder each time it starts."""
 
 
 def call(method: str, path: str, body: dict | None = None) -> dict:
     data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(BASE + path, data=data, method=method, headers={"Content-Type": "application/json", **agent_headers()})
     try:
         with urllib.request.urlopen(req, timeout=900) as res:
             return json.loads(res.read() or b"{}")

@@ -105,6 +105,23 @@ if os.name != "nt":
 sys.path.insert(0, str(BACKEND))
 
 
+def agent_headers():
+    from app.core import agent_key, config
+
+    agent_key.ensure(config.data_dir())
+    return {"authorization": f"Bearer {agent_key.read(config.data_dir())}"}
+
+
+@pytest.fixture(autouse=True)
+def fresh_consent_memory():
+    mcp = importlib.import_module("app.routers.mcp")
+    mcp.ALWAYS_TOOLS.clear()
+    mcp._declined.clear()
+    yield
+    mcp.ALWAYS_TOOLS.clear()
+    mcp._declined.clear()
+
+
 @pytest.fixture(autouse=True)
 def only_stand_in_agent_programs(monkeypatch):
     agent_lookup = importlib.import_module("app.services.agent_lookup")

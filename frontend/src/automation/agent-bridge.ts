@@ -35,7 +35,7 @@ import { boundLabel, parseDataFile, VARIABLE_KINDS } from '../engine/variables';
 import { exportDataSets, showDataSet } from '../io/data-merge';
 import { VERSION } from '../version';
 import type { GraphColumnDesign, GraphData, GraphSeriesType, GraphSpec, GraphType, Variable, VariableKind } from '../engine/types';
-import { api, asksEachTime, type BridgeItem } from '../io/api';
+import { api, type BridgeItem } from '../io/api';
 import { bakeTraced } from '../io/raster';
 import { attachPlace, gridOf, leafPlaneBounds, planeLocalRect, presetGrid, vanishing } from '../engine/perspective';
 import type { BrushDef, Doc, PerspPlane } from '../engine/types';
@@ -117,8 +117,7 @@ export class AgentBridge {
         if (status === 200 && item) {
           if (item.name === '__withdrawn__') { this.deps.consent.gone(String(item.arguments?.request ?? '')); continue; }
           if (item.name === '__consent__') {
-            if (this.on && !asksEachTime(item)) await api.mcpResult(secret, item.id, { allowed: true });
-            else this.deps.consent.arrive(item, (result) => api.mcpResult(secret, item.id, result));
+            this.deps.consent.arrive(item, (result) => api.mcpResult(secret, item.id, result));
             continue;
           }
           const blocked = this.deps.consent.blocked();

@@ -14,7 +14,10 @@ def test_engine_reports_the_repository_version(engine, repo_version):
 
 
 def test_engine_uses_the_data_folder_it_was_given(engine):
-    status, body = get_json(engine["base"] + "/api/capabilities")
+    import urllib.request
+
+    key = (engine["data"] / "mcp-agent.key").read_text(encoding="utf-8").strip()
+    status, body = get_json(urllib.request.Request(engine["base"] + "/api/capabilities", headers={"Authorization": f"Bearer {key}"}))
     assert status == 200
     assert body["dataDir"] == str(engine["data"])
     assert body["libraryDir"].startswith(str(engine["data"]))
