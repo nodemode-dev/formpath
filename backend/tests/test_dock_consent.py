@@ -118,12 +118,13 @@ def test_the_question_says_who_asked_for_what_which_answers_exist_and_when_it_en
             item, pending = await asked(c, w, ("run_command", {"command": "object.group"}), agent)
             q = item["arguments"]
             assert isinstance(item["id"], str) and item["id"]
-            assert q["client"] == "probe-agent" and q["tool"] == "run_command" and q["what"] == "run the command object.group"
-            assert q["answers"] == ["deny", "once", "always"] and q["alwaysCovers"] == "all"
+            assert q["client"] == "Outside agent: probe-agent" and q["tool"] == "run_command"
+            assert q["what"] == "run the command object.group (tool run_command: command=object.group)"
+            assert q["answers"] == ["deny", "once"] and q["alwaysCovers"] == "tool"
             assert q["seconds"] == state().CONSENT_SECONDS
             assert 0 < q["expiresAt"] / 1000 - time.time() <= state().CONSENT_SECONDS
             await w.answer(item, {"allowed": False})
-            assert "did not allow outside agents" in text_of(await asyncio.wait_for(pending, 10))
+            assert "did not allow run_command" in text_of(await asyncio.wait_for(pending, 10))
     run(go())
 
 
@@ -133,7 +134,9 @@ def test_an_agent_that_gave_no_name_is_asked_about_with_an_empty_name(app):
             w = Window(c)
             await w.open()
             item, pending = await asked(c, w)
-            assert item["arguments"]["client"] == "" and item["arguments"]["what"] == "use select"
+            assert item["arguments"]["client"] == "Outside agent: unnamed agent"
+            assert item["arguments"]["what"] == "use select (tool select: all=true)"
+            assert item["arguments"]["answers"] == ["deny", "once", "always"]
             await w.answer(item, {"allowed": False})
             await asyncio.wait_for(pending, 10)
     run(go())
@@ -145,7 +148,7 @@ def test_the_relay_header_names_the_agent(app):
             w = Window(c)
             await w.open()
             item, pending = await asked(c, w, headers={"x-formpath-client": "relay-probe"})
-            assert item["arguments"]["client"] == "relay-probe"
+            assert item["arguments"]["client"] == "Outside agent: relay-probe"
             await w.answer(item, {"allowed": False})
             await asyncio.wait_for(pending, 10)
     run(go())
@@ -167,7 +170,7 @@ def test_allow_once_runs_this_call_and_the_next_call_asks_again(app):
     run(go())
 
 
-def test_the_plain_allow_still_means_every_later_call_runs(app):
+def test_always_covers_later_calls_of_that_tool_only(app):
     async def go():
         async with make_client(app) as c:
             w = Window(c, withdrawals=False)
@@ -176,12 +179,12 @@ def test_the_plain_allow_still_means_every_later_call_runs(app):
             await w.answer(item, {"allowed": True})
             tool = await w.next(False)
             assert tool["name"] == CHANGING_TOOL[0]
-            assert state()._allowed is True
+            assert CHANGING_TOOL[0] in state().ALWAYS_TOOLS and state()._allowed is False
             await w.answer(tool, OK)
             assert text_of(await asyncio.wait_for(pending, 10)) == "done"
             second = asyncio.create_task(call(c, rid=4))
-            tool2 = await w.next(True)
-            assert tool2["name"] == CHANGING_TOOL[0] and "once" not in tool2
+            tool2 = await w.next(False)
+            assert tool2["name"] == CHANGING_TOOL[0] and tool2["once"] is True
             await w.answer(tool2, OK)
             assert text_of(await asyncio.wait_for(second, 10)) == "done"
     run(go())
@@ -222,7 +225,7 @@ def test_a_question_nobody_answers_expires_and_is_withdrawn(app, monkeypatch):
             await w.open()
             item, pending = await asked(c, w)
             reply = await asyncio.wait_for(pending, 10)
-            assert reply["result"]["isError"] and "did not allow outside agents" in text_of(reply)
+            assert reply["result"]["isError"] and "Nobody answered" in text_of(reply)
             gone = await w.next(False)
             assert gone["name"] == "__withdrawn__" and gone["arguments"] == {"request": item["id"], "reason": "expired"}
             r = await c.post("/api/mcp/bridge/result", headers=w.headers(), json={"id": item["id"], "result": {"allowed": True}})
@@ -240,7 +243,7 @@ def test_a_window_that_reloads_is_shown_the_waiting_question_again_and_can_answe
             again = Window(c)
             await again.open()
             shown = await again.next()
-            assert shown["name"] == "__consent__" and shown["id"] == item["id"] and shown["arguments"]["client"] == "probe-agent"
+            assert shown["name"] == "__consent__" and shown["id"] == item["id"] and shown["arguments"]["client"] == "Outside agent: probe-agent"
             r = await c.post("/api/mcp/bridge/result", headers=w.headers(), json={"id": item["id"], "result": {"allowed": True}})
             assert r.status_code == 403
             await again.answer(shown, {"allowed": True, "once": True})
@@ -268,8 +271,7 @@ def test_a_question_whose_caller_hung_up_is_withdrawn_and_pauses_nobody(app):
                 return left["now"]
 
             async def caller():
-                m._caller.set({"tool": "select", "client": "probe-agent", "what": "use select", "gone": gone})
-                return await m._ask_caller()
+                return await m._question({"tool": "select", "client": "Outside agent: probe-agent", "what": "use select"}, gone)
             waiting = asyncio.create_task(caller())
             item = await asyncio.wait_for(first, 10)
             assert item["name"] == "__consent__"
@@ -283,7 +285,7 @@ def test_a_question_whose_caller_hung_up_is_withdrawn_and_pauses_nobody(app):
 
 def test_the_status_says_which_answers_the_engine_takes(client):
     consent = client.get("/api/mcp/status").json()["consent"]
-    assert consent == {"answers": ["deny", "once", "always"], "alwaysCovers": "all", "seconds": 180.0, "withdrawals": True}
+    assert consent == {"answers": ["deny", "once", "always"], "alwaysCovers": "tool", "seconds": 90.0, "withdrawals": True}
 
 
 def test_the_stdio_relay_passes_on_the_name_the_agent_announced(monkeypatch):

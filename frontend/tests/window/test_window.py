@@ -1,4 +1,5 @@
 import os
+import secrets
 import shutil
 import socket
 import subprocess
@@ -16,7 +17,9 @@ REPO = WINDOW_DIR.parents[2]
 APP_ID = "formpath"
 ENGINE_DIR = REPO / "backend"
 ENGINE_CMD = [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "{port}"]
-ENGINE_ENV = {"FORMPATH_DATA_DIR": "{data}", "FORMPATH_PORT": "{port}", "FORMPATH_DIST": "{dist}", "FORMPATH_OPEN_WINDOW": "0"}
+ENGINE_ENV = {"FORMPATH_DATA_DIR": "{data}", "FORMPATH_PORT": "{port}", "FORMPATH_DIST": "{dist}", "FORMPATH_OPEN_WINDOW": "0",
+              "FORMPATH_WINDOW_CLAIM_CODE": "{claim}", "FORMPATH_WINDOW_CLAIM_PRINT": "1"}
+CLAIMING_PAGES = ["/"]
 CLEAR_ENV_PREFIX = "FORMPATH_"
 DIST = REPO / "frontend" / "dist"
 HEALTH_PATH = "/api/health"
@@ -57,7 +60,8 @@ def engine():
     sandbox = Path(tempfile.mkdtemp(prefix=f"{APP_ID}-window-"))
     (sandbox / "data").mkdir()
     (sandbox / "home").mkdir()
-    values = {"port": str(port), "data": str(sandbox / "data"), "dist": str(DIST)}
+    claim = secrets.token_urlsafe(18)
+    values = {"port": str(port), "data": str(sandbox / "data"), "dist": str(DIST), "claim": claim}
     env = {k: v for k, v in os.environ.items() if not k.startswith(CLEAR_ENV_PREFIX)}
     env.update({k: v.format(**values) for k, v in ENGINE_ENV.items()})
     env["HOME"] = str(sandbox / "home")
@@ -75,7 +79,7 @@ def engine():
         proc.kill()
         out = proc.communicate(timeout=5)[0].decode("utf-8", "replace")
         raise RuntimeError(f"engine did not answer {HEALTH_PATH}:\n{out[-4000:]}")
-    yield base
+    yield {"base": base, "claim": claim}
     proc.terminate()
     try:
         proc.wait(timeout=10)
@@ -106,7 +110,7 @@ def test_window_loads_throttled_without_shift_errors_or_refusals(engine, path):
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("requestfailed", lambda r: failed.append(f"{r.url} {r.failure}") if watching[0] and not ignored(r.url) and not (r.failure == "net::ERR_ABORTED" and any(part in r.url for part in ABORTABLE_POLLS)) else None)
         page.on("response", lambda r: failed.append(f"{r.url} {r.status}") if r.status >= 400 and not ignored(r.url) else None)
-        page.goto(engine + path, wait_until="load", timeout=120_000)
+        page.goto(engine["base"] + path + (f"#claim={engine['claim']}" if path in CLAIMING_PAGES else ""), wait_until="load", timeout=120_000)
         try:
             page.wait_for_load_state("networkidle", timeout=IDLE_WAIT_MS)
         except PlaywrightTimeout:

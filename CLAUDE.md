@@ -37,7 +37,7 @@ Always route code work through `.claude/skills/formpath-skillset/SKILL.md` first
 
 ## Drawing through formpath
 
-When the person wants artwork made or changed (a poster, an icon, a logo, a diagram, an illustration, a layout, an export), use the `formpath` MCP server's tools with the `formpath-harness` skill (`.claude/skills/formpath-harness`), not formpath's source code. `.mcp.json` starts it (`./formpath mcp`, which starts the engine if it is not running); the first call asks the person once, in the formpath window, to allow outside agents. After changing the MCP tools in `backend/app/routers/mcp.py`, run `./formpath agents sync` so the skill's tool reference and its `.agents/skills` mirror follow (CI fails until you do).
+When the person wants artwork made or changed (a poster, an icon, a logo, a diagram, an illustration, a layout, an export), use the `formpath` MCP server's tools with the `formpath-harness` skill (`.claude/skills/formpath-harness`), not formpath's source code. `.mcp.json` starts it (`./formpath mcp`, which starts the engine if it is not running); it sends the per-launch agent key formpath writes to `mcp-agent.key` in its data folder, and the formpath window asks the person about each tool call (deny, once, or always for that tool until formpath restarts). After changing the MCP tools in `backend/app/routers/mcp.py`, run `./formpath agents sync` so the skill's tool reference and its `.agents/skills` mirror follow (CI fails until you do).
 
 ## Commits
 

@@ -7,10 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.core import config
+from app.core import agent_key, config, window_key
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 import asyncio
+import os
 
 from app.routers import batch, claude_code, color, commands, fonts, io, llm, mcp, nodemode, outlines, plugins, projects, spell, system, terminal
 from app.services import claude_code as claude_service, sessions
@@ -23,11 +24,15 @@ mimetypes.add_type("text/css", ".css")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    agent_key.issue(config.data_dir())
+    window_key.restore(config.data_dir())
+    window_key.announce(os.environ.get("FORMPATH_WINDOW_URL", "").strip().rstrip("/") or f"http://127.0.0.1:{config.port()}")
     sessions.prune()
     claude_service.sweep()
     terminals.bind(asyncio.get_running_loop())
     yield
     terminals.close_all()
+    agent_key.withdraw()
 
 
 class AsciiJSON(JSONResponse):
@@ -37,7 +42,7 @@ class AsciiJSON(JSONResponse):
 
 app = FastAPI(title=config.APP_NAME, version=config.VERSION, lifespan=lifespan, default_response_class=AsciiJSON)
 app.add_middleware(CORSMiddleware, allow_origins=config.cors_origins(), allow_methods=["*"], allow_headers=["*"])
-app.add_middleware(WindowKeyGuard)
+app.add_middleware(WindowKeyGuard, tab_token=lambda headers: claude_service.is_inapp(headers.get(claude_service.INAPP_HEADER)))
 app.add_middleware(LocalGuard, origins=config.window_origins())
 app.include_router(system.router, prefix="/api")
 app.include_router(projects.router, prefix="/api/projects")

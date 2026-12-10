@@ -135,6 +135,17 @@ def test_every_tool_asks_the_person_before_it_acts(tmp_path, monkeypatch):
         "save_project": {"path": str(tmp_path / "out.fpth")},
         "export_file": {"path": str(tmp_path / "out.svg")},
     }
+    samples = {"string": "x", "number": 1, "integer": 1, "boolean": True, "array": [], "object": {}}
+
+    def minimal(name):
+        schema = mcp.TOOL_BY_NAME[name]["inputSchema"]
+        out = {}
+        for key in schema.get("required", []):
+            spec = schema["properties"][key]
+            kind = spec.get("type")
+            out[key] = spec["enum"][0] if "enum" in spec else samples[kind[0] if isinstance(kind, list) else kind]
+        return out
+
     asked = []
 
     async def ask(name, args, timeout):
@@ -142,15 +153,17 @@ def test_every_tool_asks_the_person_before_it_acts(tmp_path, monkeypatch):
         return {"allowed": False}
 
     monkeypatch.setattr(mcp, "_ask", ask)
-    monkeypatch.setattr(mcp, "_allowed", False)
+    monkeypatch.setattr(mcp, "_allowed", True)
+    monkeypatch.setattr(mcp, "ALWAYS_TOOLS", set())
 
     async def go():
         for name in sorted(mcp.NAMES):
             del asked[:]
             monkeypatch.setattr(mcp, "_seen", time.monotonic())
             monkeypatch.setattr(mcp, "_declined_until", 0.0)
-            out = await mcp._run(name, arguments.get(name, {}))
+            monkeypatch.setattr(mcp, "_declined", {})
+            out = await mcp._agent_call(name, arguments.get(name) or minimal(name), "manifest-test")
             assert out["isError"], name
-            assert asked == ["__consent__"], name
+            assert asked == ["__consent__"], (name, out)
 
     asyncio.run(go())

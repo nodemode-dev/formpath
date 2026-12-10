@@ -25,6 +25,7 @@ def fresh_bridge(app):
     m._pending.clear()
     m._waiting.clear()
     m._delivered.clear()
+    m._questions.clear()
     yield
     m._ready = None
     m._allowed = False
@@ -117,7 +118,7 @@ def test_outside_agent_is_asked_before_a_changing_tool_runs(app):
             await w.answer(item, {"allowed": False})
             reply = await asyncio.wait_for(pending, 10)
             assert reply["result"]["isError"]
-            assert "did not allow outside agents" in text_of(reply)
+            assert "did not allow select" in text_of(reply)
     run(go())
 
 
@@ -134,12 +135,12 @@ def test_a_decline_blocks_the_next_call_without_asking_again(app):
             await asyncio.wait_for(pending, 10)
             again = await call(c, CHANGING_TOOL, rid=3)
             assert again["result"]["isError"]
-            assert "chose not to allow" in text_of(again)
+            assert "did not allow select in formpath just now" in text_of(again)
             assert not state()._pending
     run(go())
 
 
-def test_allowing_lets_the_tool_run_and_later_calls_skip_the_ask(app):
+def test_always_lets_that_tool_run_and_later_calls_of_it_skip_the_ask_but_not_other_tools(app):
     async def go():
         async with make_client(app) as c:
             w = Window(c)
@@ -156,11 +157,16 @@ def test_allowing_lets_the_tool_run_and_later_calls_skip_the_ask(app):
             reply = await asyncio.wait_for(pending, 10)
             assert not reply["result"].get("isError")
             assert text_of(reply) == "done"
-            second = asyncio.create_task(call(c, READ_TOOL, rid=4))
+            same = asyncio.create_task(call(c, CHANGING_TOOL, rid=4))
             tool2 = await asyncio.wait_for(w.poll(True), 10)
-            assert tool2["name"] == READ_TOOL[0]
+            assert tool2["name"] == CHANGING_TOOL[0]
             await w.answer(tool2, OK)
-            assert text_of(await asyncio.wait_for(second, 10)) == "done"
+            assert text_of(await asyncio.wait_for(same, 10)) == "done"
+            other = asyncio.create_task(call(c, READ_TOOL, rid=5))
+            asked = await asyncio.wait_for(w.poll(True), 10)
+            assert asked["name"] == "__consent__" and asked["arguments"]["tool"] == READ_TOOL[0]
+            await w.answer(asked, {"allowed": False})
+            assert (await asyncio.wait_for(other, 10))["result"]["isError"]
     run(go())
 
 
@@ -215,7 +221,7 @@ def test_turning_outside_agents_off_fails_waiting_calls_and_blocks_new_ones(app)
             assert reply["result"]["isError"]
             assert "turned off" in text_of(reply)
             blocked = await call(c, CHANGING_TOOL, rid=5)
-            assert "chose not to allow" in text_of(blocked)
+            assert "turned off in the formpath window just now" in text_of(blocked)
     run(go())
 
 

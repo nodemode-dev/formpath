@@ -36,23 +36,29 @@ class Window:
 def window(monkeypatch):
     m = mcp()
 
-    def use(answer, allowed):
+    def use(answer, always=()):
         w = Window(answer)
         monkeypatch.setattr(m, "_ask", w)
-        monkeypatch.setattr(m, "_allowed", allowed)
         monkeypatch.setattr(m, "_seen", time.monotonic())
         monkeypatch.setattr(m, "_declined_until", 0.0)
+        m.ALWAYS_TOOLS.update(always)
         return w
     return use
 
 
-def run_as_agent(name, args):
+@pytest.fixture
+def agent_dir():
+    from app.services import agent_paths
+
+    return agent_paths.agent_dir()
+
+
+def run_as_agent(name, args, inapp=False):
     m = mcp()
 
     async def go():
-        m._inapp.set(False)
-        m._caller.set({"tool": name, "client": "probe-agent", "what": m._what(name, args), "writes": m._writes_files(name, args)})
-        return await m._run(name, args)
+        m._inapp.set(inapp)
+        return await m._agent_call(name, args, "probe-agent")
     return asyncio.run(go())
 
 
@@ -71,7 +77,7 @@ def test_the_file_tools_take_a_replace_argument_that_is_off_by_default(name):
 def test_a_file_already_there_is_kept_without_replace(window, tmp_path, name, file):
     target = tmp_path / file
     target.write_bytes(b"kept")
-    w = window({"allowed": True, "once": True}, True)
+    w = window({"allowed": True, "once": True}, {name})
     out = run_as_agent(name, {"path": str(target)})
     assert out["isError"] and "replace true" in out["content"][0]["text"]
     assert target.read_bytes() == b"kept"
@@ -79,35 +85,46 @@ def test_a_file_already_there_is_kept_without_replace(window, tmp_path, name, fi
 
 
 @pytest.mark.parametrize("name,file", [("save_project", "brand.fpth"), ("export_file", "contract.pdf")])
-def test_replace_true_replaces_the_file_after_the_person_says_yes(window, tmp_path, name, file):
-    target = tmp_path / file
+def test_replace_true_replaces_the_file_after_the_person_says_yes(window, agent_dir, name, file):
+    target = agent_dir / f"replace-{file}"
     target.write_bytes(b"old")
-    w = window({"allowed": True, "once": True}, True)
-    out = run_as_agent(name, {"path": str(target), "replace": True})
-    assert not out.get("isError"), out
-    assert target.read_bytes() == b"new"
-    assert questions(w)[0]["what"].endswith("replacing the file already there")
+    try:
+        w = window({"allowed": True, "once": True}, {name})
+        out = run_as_agent(name, {"path": str(target), "replace": True})
+        assert not out.get("isError"), out
+        assert target.read_bytes() == b"new"
+        asked = questions(w)
+        assert len(asked) == 1 and "replacing the file already there" in asked[0]["what"] and asked[0]["answers"] == ["deny", "once"]
+    finally:
+        target.unlink()
 
 
 def test_a_link_left_where_the_file_would_go_is_kept_without_replace(window, tmp_path):
     link = tmp_path / "art.svg"
     link.symlink_to(tmp_path / "missing.svg")
-    window({"allowed": True, "once": True}, True)
+    window({"allowed": True, "once": True})
     out = run_as_agent("export_file", {"path": str(link)})
     assert out["isError"] and link.is_symlink() and not (tmp_path / "missing.svg").exists()
 
 
-def test_the_window_is_not_sent_the_replace_argument(window, tmp_path):
-    w = window({"allowed": True, "once": True}, True)
-    run_as_agent("export_file", {"path": str(tmp_path / "a.svg"), "replace": True})
-    sent = next(args for name, args, _ in w.asked if name == "__export")
-    assert "replace" not in sent and "path" not in sent and sent["format"] == "svg"
+def test_the_window_is_not_sent_the_replace_argument(window, agent_dir):
+    w = window({"allowed": True, "once": True})
+    target = agent_dir / "not-sent.svg"
+    try:
+        run_as_agent("export_file", {"path": str(target), "replace": True})
+        sent = next(args for name, args, _ in w.asked if name == "__export")
+        assert "replace" not in sent and "path" not in sent and sent["format"] == "svg"
+    finally:
+        target.unlink(missing_ok=True)
 
 
 def test_a_file_that_appears_while_the_person_decides_is_kept(tmp_path):
+    from app.services import agent_paths
+
     target = tmp_path / "late.svg"
+    planned = agent_paths.for_write(str(target))
     target.write_bytes(b"theirs")
-    out = asyncio.run(mcp()._write(target, {"structuredContent": {"data": base64.b64encode(b"new").decode()}}, replace=False))
+    out = asyncio.run(mcp()._write(planned, {"structuredContent": {"data": base64.b64encode(b"new").decode()}}, replace=False))
     assert out["isError"] and "replace true" in out["content"][0]["text"]
     assert target.read_bytes() == b"theirs"
 
@@ -131,8 +148,8 @@ def test_a_new_file_that_fails_part_way_is_removed(tmp_path, monkeypatch):
 WRITES = [
     ("save_project", {"path": "{d}/new.fpth", "replace": True}),
     ("export_file", {"path": "{d}/new.png", "replace": True}),
-    ("actions", {"action": "batch", "folder": "{d}", "out": "{d}/out"}),
-    ("variables", {"action": "export", "folder": "{d}"}),
+    ("run_command", {"id": "save"}),
+    ("links", {"action": "unembed", "id": "img1"}),
 ]
 
 
@@ -141,52 +158,74 @@ def filled(args, folder):
 
 
 @pytest.mark.parametrize("name,args", WRITES)
-def test_a_file_write_asks_each_time_even_when_agents_are_allowed(window, tmp_path, name, args):
-    w = window({"allowed": True, "once": True}, True)
-    for _ in range(2):
-        run_as_agent(name, filled(args, tmp_path))
+def test_a_file_write_asks_each_time_even_for_a_tool_allowed_always(window, agent_dir, name, args):
+    w = window({"allowed": True, "once": True}, {name})
+    try:
+        for _ in range(2):
+            run_as_agent(name, filled(args, agent_dir))
+    finally:
+        for made in ("new.fpth", "new.png"):
+            (agent_dir / made).unlink(missing_ok=True)
     asked = questions(w)
     assert len(asked) == 2
-    assert all(q["answers"] == ["deny", "once"] and q["each"] is True and q["alwaysCovers"] == "none" for q in asked)
+    assert all(q["answers"] == ["deny", "once"] and q["each"] is True and q["alwaysCovers"] == "tool" for q in asked)
     assert all(once is True for n, _, once in w.asked if n != "__consent__")
-    assert mcp()._allowed is True
 
 
 @pytest.mark.parametrize("name,args", WRITES)
-def test_a_plain_yes_to_a_file_write_is_not_a_standing_yes(window, tmp_path, name, args):
-    window({"allowed": True}, False)
-    run_as_agent(name, filled(args, tmp_path))
-    assert mcp()._allowed is False
+def test_a_plain_yes_to_a_file_write_is_not_a_standing_yes(window, agent_dir, name, args):
+    window({"allowed": True})
+    try:
+        run_as_agent(name, filled(args, agent_dir))
+    finally:
+        for made in ("new.fpth", "new.png"):
+            (agent_dir / made).unlink(missing_ok=True)
+    assert name not in mcp().ALWAYS_TOOLS
 
 
 def test_a_no_to_a_file_write_refuses_only_that_write(window, tmp_path):
-    w = window({"allowed": False}, True)
+    w = window({"allowed": False}, {"select"})
     out = run_as_agent("export_file", {"path": str(tmp_path / "a.svg")})
-    assert out["isError"] and "did not allow this file" in out["content"][0]["text"]
+    assert out["isError"] and "did not allow this" in out["content"][0]["text"]
     assert not (tmp_path / "a.svg").exists()
-    assert mcp()._declined_until == 0.0 and mcp()._allowed is True
+    assert mcp()._declined_until == 0.0
     del w.asked[:]
     assert not run_as_agent("select", {"all": True}).get("isError")
     assert questions(w) == []
 
 
-@pytest.mark.parametrize("name,args", [("select", {"all": True}), ("actions", {"action": "list"}), ("variables", {"action": "list"})])
-def test_other_tools_still_run_on_the_standing_yes(window, name, args):
-    w = window({"allowed": False}, True)
+def test_a_tool_allowed_always_runs_without_a_question(window):
+    w = window({"allowed": False}, {"select"})
+    assert not run_as_agent("select", {"all": True}).get("isError")
+    assert questions(w) == []
+
+
+@pytest.mark.parametrize("name,args", [("actions", {"action": "list"}), ("variables", {"action": "list"}), ("links", {"action": "list"}),
+                                       ("run_command", {"id": "zoom-in"}), ("run_commands", {"steps": [{"id": "select-all"}]})])
+def test_tools_that_reach_files_or_any_command_never_offer_always(window, name, args):
+    w = window({"allowed": True})
     run_as_agent(name, args)
-    assert questions(w) == []
+    asked = questions(w)
+    assert len(asked) == 1 and asked[0]["answers"] == ["deny", "once"]
+    assert name not in mcp().ALWAYS_TOOLS
 
 
-def test_the_app_own_claude_code_tab_is_not_asked(window, tmp_path):
-    m = mcp()
-    w = window({"allowed": False}, False)
+def test_the_app_own_claude_code_tab_is_not_asked_inside_the_agent_folders(window, agent_dir):
+    w = window({"allowed": False})
+    target = agent_dir / "tab.fpth"
+    try:
+        assert not run_as_agent("save_project", {"path": str(target)}, inapp=True).get("isError")
+        assert questions(w) == []
+    finally:
+        target.unlink(missing_ok=True)
 
-    async def go():
-        m._inapp.set(True)
-        m._caller.set({"tool": "save_project", "writes": True})
-        return await m._run("save_project", {"path": str(tmp_path / "a.fpth")})
-    assert not asyncio.run(go()).get("isError")
-    assert questions(w) == []
+
+def test_the_app_own_claude_code_tab_is_asked_outside_the_agent_folders(window, tmp_path):
+    w = window({"allowed": False})
+    out = run_as_agent("save_project", {"path": str(tmp_path / "tab.fpth")}, inapp=True)
+    assert out.get("isError") and not (tmp_path / "tab.fpth").exists()
+    asked = questions(w)
+    assert len(asked) == 1 and asked[0]["client"] == "Agent tab in formpath" and asked[0]["answers"] == ["deny", "once"]
 
 
 COMMAND_WRITES = [
@@ -200,19 +239,12 @@ COMMAND_WRITES = [
 
 
 @pytest.mark.parametrize("name,args", COMMAND_WRITES)
-def test_commands_that_write_a_file_ask_each_time_even_when_agents_are_allowed(window, name, args):
-    w = window({"allowed": True}, True)
+def test_commands_that_write_a_file_ask_each_time_even_for_a_tool_allowed_always(window, name, args):
+    w = window({"allowed": True}, {name})
     run_as_agent(name, args)
     asked = questions(w)
     assert len(asked) == 1 and asked[0]["each"] is True and asked[0]["answers"] == ["deny", "once"]
     assert "file" in asked[0]["what"]
-
-
-@pytest.mark.parametrize("name,args", [("run_command", {"id": "zoom-in"}), ("run_commands", {"steps": [{"id": "select-all"}]}), ("links", {"action": "list"})])
-def test_commands_that_write_nothing_run_on_the_standing_yes(window, name, args):
-    w = window({"allowed": False}, True)
-    run_as_agent(name, args)
-    assert questions(w) == []
 
 
 def test_the_question_names_the_command_the_window_runs():
@@ -224,13 +256,16 @@ def test_the_question_names_the_command_the_window_runs():
 def test_the_local_command_route_asks_each_time_for_a_writing_command(window, monkeypatch):
     commands = importlib.import_module("app.routers.commands")
     monkeypatch.setattr(commands, "require_local", lambda request: None)
-    w = window({"allowed": True}, True)
+    w = window({"allowed": True}, {"run_command"})
 
     class Request:
         headers = {}
 
         async def json(self):
             return {}
+
+        async def is_disconnected(self):
+            return False
     asyncio.run(commands.run("save", Request()))
     asked = questions(w)
     assert len(asked) == 1 and asked[0]["each"] is True and "save" in asked[0]["what"]

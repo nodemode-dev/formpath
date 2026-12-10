@@ -1152,8 +1152,8 @@ export function startApp(): void {
   });
   agents.commands = commands;
   agents.actions = actionsP;
-  agents.setEnabled(outsideAgents.choice() === 'allowed');
-  window.addEventListener('formpath:agents', (ev) => agents.setEnabled((ev as CustomEvent<boolean>).detail === true));
+  agents.setEnabled(outsideAgents.choice() !== 'blocked');
+  window.addEventListener('formpath:agents', () => agents.setEnabled(outsideAgents.choice() !== 'blocked'));
   const assistant = new AssistantPanel(engine, agents);
   document.body.appendChild(assistant.el);
   const pluginHost = new PluginHost(engine, agents, commands, (t, kind) => toast(t, kind ?? 'info'));

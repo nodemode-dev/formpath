@@ -5,6 +5,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mcp_stdio import agent_headers  # noqa: E402
+
 MINIMUM = 120
 FALLBACK = (", from a panel menu or shortcut.",)
 
@@ -12,7 +15,7 @@ FALLBACK = (", from a panel menu or shortcut.",)
 def load() -> list | None:
     port = os.environ.get("FORMPATH_PORT", "8230")
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/commands", timeout=2) as r:
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/api/commands", headers=agent_headers()), timeout=2) as r:
             data = json.load(r)
     except Exception:
         data = None

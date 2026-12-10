@@ -1,3 +1,4 @@
+import { signedUrl } from './signed-url';
 import { keyHeaders, streamTicket } from './window-key';
 
 export interface Capabilities { name: string; version: string; desktop: boolean; dataDir: string; libraryDir: string; fonts: boolean }
@@ -169,7 +170,7 @@ export const api = {
     try { const res = await fetch('/api/mcp/bridge/session', { method: 'POST', cache: 'no-store', headers: keyHeaders() }); return res.ok ? ((await res.json()) as { secret?: string }).secret ?? null : null; } catch { return null; }
   },
   async mcpNext(secret: string, allowed: boolean): Promise<{ status: number; item: BridgeItem | null }> {
-    const res = await fetch('/api/mcp/bridge/next', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...keyHeaders(), [BRIDGE_HEADER]: secret }, body: JSON.stringify({ allowed, withdrawals: true }) });
+    const res = await fetch('/api/mcp/bridge/next', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', ...keyHeaders(), [BRIDGE_HEADER]: secret }, body: JSON.stringify({ allowed, blocked: !allowed, withdrawals: true }) });
     return { status: res.status, item: res.status === 200 ? ((await res.json()) as BridgeItem) : null };
   },
   async mcpResult(secret: string, id: string, result: unknown): Promise<void> { await fetch('/api/mcp/bridge/result', { method: 'POST', headers: { 'Content-Type': 'application/json', ...keyHeaders(), [BRIDGE_HEADER]: secret }, body: JSON.stringify({ id, result }) }); },
@@ -193,7 +194,7 @@ export const api = {
   async chatReset(): Promise<void> { await request('/claude/chat/reset', { method: 'POST' }); },
   async chatSessions(): Promise<{ sessions: Array<{ id: string; title: string; modified: number; current: boolean }>; folder: string }> { return json(await request('/claude/chat/sessions')); },
   async chatAdopt(session: string): Promise<void> { await request('/claude/chat/adopt', post({ session })); },
-  chatImage(name: string): string { return `/api/claude/chat/image/${encodeURIComponent(name)}`; },
+  chatImage(name: string): string { return signedUrl(`/api/claude/chat/image/${encodeURIComponent(name)}`); },
 };
 
 export interface TerminalInfo { id: string; title: string; cwd: string; alive: boolean; kind: 'shell' | 'claude' | 'codex' | 'cursor' | 'antigravity' }

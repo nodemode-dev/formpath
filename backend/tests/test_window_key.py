@@ -29,18 +29,23 @@ def test_secret_reads_need_the_key(client, bare):
         assert client.get(path).status_code in (200, 409), path
 
 
-def test_the_command_catalogue_and_status_reads_stay_open(bare):
-    assert bare.get("/api/mcp/status").status_code == 200
+def test_only_health_and_version_stay_open(bare, client):
+    assert bare.get("/api/mcp/status").status_code == 403
+    assert client.get("/api/mcp/status").status_code == 200
     assert bare.get("/api/health").status_code == 200
+    assert bare.get("/api/version").status_code == 200
 
 
-def test_development_bootstrap_answers_once_then_refuses_and_records_the_second_try(bare, key_state, monkeypatch):
+def test_development_claim_answers_once_with_the_launcher_code_then_refuses_and_records_the_second_try(bare, client, key_state, monkeypatch):
     monkeypatch.delenv(key_state.STDOUT_ENV, raising=False)
+    monkeypatch.setenv(key_state.CLAIM_PRINT_ENV, "1")
+    monkeypatch.setitem(key_state._SESSION, "path", None)
     key_state.STATE.update(claimed=False, secondClaim=False)
-    first = bare.post("/api/window/key")
+    assert bare.post("/api/window/key").status_code == 403
+    first = bare.post("/api/window/key", json={"code": key_state.CLAIM_CODE})
     assert first.status_code == 200 and first.json()["key"] == key_state.KEY
-    assert bare.post("/api/window/key").status_code == 409
-    assert bare.get("/api/capabilities").json()["secondWindowClaim"] is True
+    assert bare.post("/api/window/key", json={"code": key_state.CLAIM_CODE}).status_code == 409
+    assert client.get("/api/capabilities").json()["secondWindowClaim"] is True
 
 
 def test_packaged_mode_has_no_bootstrap(bare, key_state, monkeypatch):
@@ -133,14 +138,16 @@ def test_an_agent_token_lives_in_a_private_file_and_dies_with_its_tab():
     assert stat.S_IMODE(os.stat(file_one).st_mode) == 0o600
     command = " ".join(claude_code.argv("claude", file_one, None))
     assert first not in command and file_one in command
+    assert os.path.exists(file_one) and os.path.exists(file_two)
     assert claude_code.is_inapp(first) and claude_code.is_inapp(second)
+    assert not os.path.exists(file_one) and not os.path.exists(file_two)
     assert not claude_code.is_inapp("") and not claude_code.is_inapp(None) and not claude_code.is_inapp("x" * 43)
     session = terminal.open_session(None, 80, 24, "token tab", ["/bin/sleep", "30"], dict(os.environ), "claude", first)
     terminal.close(session.id)
-    assert not claude_code.is_inapp(first) and not os.path.exists(file_one)
-    assert claude_code.is_inapp(second) and os.path.exists(file_two)
+    assert not claude_code.is_inapp(first)
+    assert claude_code.is_inapp(second)
     claude_code.revoke(second)
-    assert not os.path.exists(file_two)
+    assert not claude_code.is_inapp(second)
 
 
 def test_sweep_removes_token_files_left_by_an_earlier_run():

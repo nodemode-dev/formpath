@@ -274,7 +274,7 @@ export class SettingsDialog extends Dialog {
     add('Plugins',
       grp('Connected Apps', row('NodeMode address', nm)),
       grp('Prompts', row('Address', this.llmUrl), row('Model', this.llmModel, this.llmModels), row('API key', this.llmKey), row('The model reads images', this.llmVision), llmButtons, this.llmNote),
-      grp('Outside Agents', row('Outside agents (MCP)', agents), nt('Ask each time: a question in the window names the agent and what it asked. Allowed: outside agents work without a question. Blocked: no agent can change anything, the Claude Code tab and Chat included.'), this.mcpNote),
+      grp('Outside Agents', row('Outside agents (MCP)', agents), nt('Ask each time and Allowed: a question in the window names the agent, the tool and everything it asked; Always covers that one tool until formpath restarts, and file writes, replaces and folders outside the Agent folder and Exports ask every time. Blocked: no agent can change anything, the Claude Code tab and Chat included.'), this.mcpNote),
       grp('Agent Programs', ...placeRows, this.placeNote));
     const wrap = el('<div class="cv-prefs"></div>');
     wrap.append(pages);

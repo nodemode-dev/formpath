@@ -12,27 +12,32 @@ def mcp():
     return importlib.import_module("app.routers.mcp")
 
 
+def planned_what(tool, args):
+    return mcp()._what(tool, args, mcp()._plan(tool, args))
+
+
 def test_the_question_for_saving_names_the_file(tmp_path):
     target = tmp_path / "poster.fpth"
-    assert mcp()._what("save_project", {"path": str(target)}) == f"save the project to {target}"
+    assert planned_what("save_project", {"path": str(target)}) == f"save the project to {target}"
 
 
 def test_the_question_for_exporting_says_it_replaces_a_file_already_there(tmp_path):
     target = tmp_path / "contract.pdf"
     target.write_bytes(b"kept")
-    what = mcp()._what("export_file", {"path": str(target)})
+    what = planned_what("export_file", {"path": str(target), "replace": True})
     assert str(target) in what and what.endswith("replacing the file already there")
 
 
 @pytest.mark.parametrize("tool", ["open_file", "place_image"])
 def test_the_question_for_reading_names_the_file(tmp_path, tool):
     target = tmp_path / "art.svg"
-    assert str(target) in mcp()._what(tool, {"path": str(target)})
+    target.write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    assert str(target) in planned_what(tool, {"path": str(target)})
 
 
-def test_the_question_drops_unprintable_characters_and_keeps_long_paths_short(tmp_path):
-    what = mcp()._what("export_file", {"path": f"{tmp_path}/a\nb{'x' * 600}.svg"})
-    assert "\n" not in what and len(what) < 400 and what.endswith(".svg")
+def test_the_question_escapes_unprintable_characters_and_shows_long_paths_in_full(tmp_path):
+    what = planned_what("export_file", {"path": f"{tmp_path}/a‮b{'x' * 600}.svg"})
+    assert "‮" not in what and "\\u{202e}" in what and "x" * 600 in what and what.endswith(".svg")
 
 
 def test_the_question_without_a_path_names_the_tool():
@@ -82,11 +87,14 @@ def test_a_new_file_takes_the_next_free_name(tmp_path):
 def test_an_agent_export_that_fails_part_way_leaves_the_old_file(tmp_path, monkeypatch):
     target = tmp_path / "contract.pdf"
     target.write_bytes(b"old")
-    monkeypatch.setattr(files.os, "replace", lambda *_: (_ for _ in ()).throw(OSError(28, "No space left on device")))
+    monkeypatch.setattr(files.os, "replace", lambda *_, **__: (_ for _ in ()).throw(OSError(28, "No space left on device")))
     out = {"structuredContent": {"data": base64.b64encode(b"new").decode()}}
+    from app.services import agent_paths
+
     with pytest.raises(OSError):
-        asyncio.run(mcp()._write(target, out))
+        asyncio.run(mcp()._write(agent_paths.for_write(str(target)), out, True))
     assert target.read_bytes() == b"old"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["contract.pdf"]
 
 
 WINDOW = {"origin": "http://localhost:5230"}
@@ -114,20 +122,26 @@ def test_a_window_write_without_a_new_name_replaces_the_file_whole(client, tmp_p
     assert sorted(p.name for p in tmp_path.iterdir()) == ["logo.svg"]
 
 
-def test_the_question_names_the_file_a_link_points_at(tmp_path):
+def test_an_agent_write_to_a_link_is_refused(tmp_path):
     real = tmp_path / "contract.pdf"
     real.write_bytes(b"kept")
     link = tmp_path / "notes.pdf"
     link.symlink_to(real)
-    what = mcp()._what("export_file", {"path": str(link)})
-    assert what == f"export to {real}, replacing the file already there"
+    with pytest.raises(ValueError, match="is a link"):
+        mcp()._plan("export_file", {"path": str(link), "replace": True})
 
 
-def test_the_question_names_the_folder_a_parent_step_reaches(tmp_path):
+def test_the_question_names_the_real_folder_a_linked_folder_reaches(tmp_path):
     (tmp_path / "work").mkdir()
-    (tmp_path / "brand.fpth").write_bytes(b"kept")
-    what = mcp()._what("save_project", {"path": f"{tmp_path}/work/../brand.fpth"})
-    assert what == f"save the project to {tmp_path / 'brand.fpth'}, replacing the file already there"
+    (tmp_path / "alias").symlink_to(tmp_path / "work")
+    (tmp_path / "work" / "brand.fpth").write_bytes(b"kept")
+    what = planned_what("save_project", {"path": f"{tmp_path}/alias/brand.fpth", "replace": True})
+    assert what == f"save the project to {tmp_path / 'work' / 'brand.fpth'}, replacing the file already there"
+
+
+def test_a_parent_step_in_an_agent_path_is_refused(tmp_path):
+    with pytest.raises(ValueError):
+        mcp()._plan("save_project", {"path": f"{tmp_path}/work/../brand.fpth"})
 
 
 def test_the_question_for_a_batch_names_the_output_folder(tmp_path):

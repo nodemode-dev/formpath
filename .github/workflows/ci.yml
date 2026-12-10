@@ -114,11 +114,17 @@ jobs:
       - run: python -m compileall -q app formpath_engine.py
       - run: python formpath_engine.py --selfcheck
       - name: Boot the engine and probe it
+        env:
+          FORMPATH_DATA_DIR: ${{ runner.temp }}/formpath-data
         run: |
           python -m uvicorn app.main:app --host 127.0.0.1 --port 8230 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8230/api/health && break; sleep 1; done
-          curl -sf http://127.0.0.1:8230/api/capabilities
-          curl -sf -X POST http://127.0.0.1:8230/mcp -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | python -c "import json,sys; n=len(json.load(sys.stdin)['result']['tools']); print(n, 'tools'); sys.exit(0 if n >= 50 else 1)"
+          key="$(cat "$FORMPATH_DATA_DIR/mcp-agent.key")"
+          list='{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8230/api/capabilities)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8230/mcp -H 'Content-Type: application/json' -d "$list")" = 403
+          curl -sf http://127.0.0.1:8230/api/capabilities -H "Authorization: Bearer $key"
+          curl -sf -X POST http://127.0.0.1:8230/mcp -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -H 'Accept: application/json' -d "$list" | python -c "import json,sys; n=len(json.load(sys.stdin)['result']['tools']); print(n, 'tools'); sys.exit(0 if n >= 50 else 1)"
 
   harness:
     runs-on: ubuntu-latest

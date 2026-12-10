@@ -20,6 +20,9 @@ let add: ((request: ConsentRequest) => void) | null = null;
 let withdraw: (id: string) => void = () => undefined;
 const storedBlocked = (): boolean => { try { return localStorage.getItem(BLOCKED_KEY) === '1'; } catch { return false; } };
 let isBlocked = storedBlocked();
+const SETTLE_MS = 1000;
+let changedAt = 0;
+const changed = (): void => { changedAt = Date.now(); };
 
 export const outsideAgents = {
   blocked: (): boolean => isBlocked,
@@ -30,16 +33,17 @@ export const outsideAgents = {
     const a = item.arguments;
     const request: ConsentRequest = {
       id: item.id, agent: typeof a.client === 'string' ? a.client : '', what: typeof a.what === 'string' && a.what ? a.what : 'draw in and edit your documents',
-      offers: consentOffers(item), always: 'all', escape: 'deny', notes: [asksEachTime(item) ? 'Writing files asks each time, even when outside agents are allowed.' : 'Each change is one undoable step.'],
+      offers: consentOffers(item), always: 'all', escape: 'deny', notes: [asksEachTime(item) ? 'Writing or replacing files, and files outside the folders agents may use, ask each time.' : 'Each change is one undoable step.'],
       ...(typeof a.expiresAt === 'number' ? { expires: a.expiresAt } : {}),
     };
     open.set(item.id, { request, reply });
+    changed();
     if (add) add(request); else early.push(request);
   },
   gone(id: string): void {
     const at = early.findIndex((r) => r.id === id);
     if (at >= 0) early.splice(at, 1);
-    if (open.delete(id)) withdraw(id);
+    if (open.delete(id)) { changed(); withdraw(id); }
   },
   subscribe(onAdd: (request: ConsentRequest) => void, onWithdraw: (id: string) => void): void {
     add = onAdd;
@@ -49,8 +53,12 @@ export const outsideAgents = {
   async answer(id: string, choice: ConsentChoice): Promise<void> {
     const entry = open.get(id);
     if (!entry) return;
+    if (choice !== 'deny' && Date.now() - changedAt < SETTLE_MS) {
+      window.setTimeout(() => { if (open.get(id) === entry) add?.(entry.request); }, 0);
+      return;
+    }
     open.delete(id);
-    if (choice === 'always') await outsideAgents.set('allowed');
+    changed();
     await entry.reply(choice === 'deny' ? { allowed: false } : choice === 'once' ? { allowed: true, once: true } : { allowed: true });
   },
   get: (): Promise<StoredChoiceState> => Promise.resolve({ value: outsideAgents.choice(), changedOutside: false }),
@@ -113,6 +121,8 @@ export function formpathDock(deps: DockDeps): DockAdapter<'antigravity'> {
     },
     strings: {
       chatAbout: `Chat with Claude about the document (${chord}H)`,
+      consentTitle: 'Allow {agent} to make changes in {app}?',
+      consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
     },
     placement: {
       mode: 'own',
