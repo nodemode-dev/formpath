@@ -61,7 +61,7 @@ Phases 1 and 4 are never skipped: drawing blind is the failure this pack exists 
 - Positive `rotate` turns counter-clockwise. Gradient `angle` 0 runs left to right, 90 runs bottom to top.
 - Ids come only from `get_document` or a tool's reply; never invent one, and re-read after Pathfinder, expand, outlines or undo, which replace objects.
 - Every call is one undo step; `undo` reverses mistakes, never `delete_objects` of art the person made.
-- File tools take absolute paths in folders that exist.
+- File tools take full paths exactly as given (no `~`, `..` or spaces around them) in folders that exist. Paths in the Agent folder or Exports in formpath's data folder, or in a folder the person granted, are asked about like any call; any other path, every write and every replace is asked each time.
 - The first call may wait while the window asks the person to allow agents; tell them to answer in formpath.
 
 ## Verification bar
