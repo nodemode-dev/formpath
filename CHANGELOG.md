@@ -2,6 +2,19 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.70.0 · 2026-12-09
+
+Brings formpath's MCP server and window up to the form family's agent security standard. Tried in Chromium on macOS.
+
+### Changed
+- Outside agents need the agent key formpath writes to `mcp-agent.key` in its data folder each time it starts; `./formpath mcp` and `./formpath cli` send it. Without it `/mcp` answers 403.
+- Every `/api/` route needs the window key except health, version and the window claim. Running from source, `./formpath boot` prints the window address with a one-time claim code; open that address. Images in the Chat dock load through short-lived signed addresses.
+- The window asks about each agent call: Deny, Allow once, or Always allow this tool until formpath restarts, for any outside agent. The question names the agent, the tool and every argument. The Allowed setting no longer lets calls through without a question.
+- Writing or replacing a file, a path outside the Agent folder, Exports and the folders you grant, menu commands, actions, links, variables and calls with a password are asked every time.
+- Agent file paths are taken exactly as given; `~`, `..`, a scheme and spaces around a path are refused. formpath reads and writes agent files without following links, refuses files with a second name, and keeps no file path an agent gave: `place_image` embeds, agents cannot relink, imported data sets take `asset:` images instead of paths or web addresses, and an actions batch or a data set export over a folder is left to the person in the window.
+- Blocked in Preferences is now kept by the engine too: agent calls are refused at once, without a question.
+- Every MCP tool has a title and all four behaviour hints, and a call with an unknown argument or a wrong type gets an error that says what the tool takes.
+
 ## 0.69.0 · 2026-12-09
 
 The last of five releases for issue 31: the system Save dialog, Outline Stroke to separate paths, and an Expand window. Tried in Chromium on Linux; the desktop Save dialog was not tried on a desktop build.
