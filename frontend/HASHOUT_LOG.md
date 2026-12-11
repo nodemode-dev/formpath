@@ -5740,3 +5740,10 @@ FormPath already used `--accent-ink` for accent-tinted text, so the readable col
 - logged: v0.71.0 · 2026-12-11
 
 In the desktop app the interface size is the window's page zoom: `ui_scale.rs` keeps it in `ui-scale.json` in the config folder and `apply` sets it when the main window's page starts loading (chained before the existing Finished handler), so the window never paints at the wrong size and text stays sharp with each monitor's own scaling on top. The two commands are registered, listed in `build.rs` and allowed, with `core:webview:allow-set-webview-zoom`. In a browser tab `bootScale` sets CSS zoom on the root from `formai.uiScale` before `startApp` runs; `#app` stays hidden until it is ready, so nothing paints at 100% first. FormPath had no interface scale before, so nothing is carried over.
+
+### src/ui/app-dialogs.ts, src/app.ts · Interface Size in Preferences and the View menu
+- refers-to: src/ui/app-dialogs.ts :: scalePick, scaleCustom, paintScale, show; src/app.ts :: ui-zoom-in, ui-zoom-out, ui-zoom-reset, View menu
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+Preferences > Interface > Interface Size: a list with 75, 90, 100, 110, 125 and 150% and Custom, beside a number field for any size from 50 to 200% (steps of 5); both are always there, so choosing Custom shows nothing new, and both follow a change made from the menu while the dialog is open (`formai:ui-scale`). View > Interface Size has Zoom In, Zoom Out and Actual Size (10% steps). Ctrl/Cmd `=`, `+`, `-` and `0` (and `1`) already zoom the canvas (View > Zoom In, Zoom Out, Fit Artboard in Window, Actual Size), so `scaleChord` is not bound and the interface size items carry no keys. "Interface Size" is translated; the other words were already in the tables.

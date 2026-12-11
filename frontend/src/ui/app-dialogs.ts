@@ -12,6 +12,7 @@ import { ANCHOR_SIZES, CHECKER_COLORS, CHECKER_SIZES, SNAP_ANGLE_SETS, loadPrefs
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES } from './themes';
 import { toast } from './toast';
 import { desktopEntry, setDesktopEntry } from './desktop-entry';
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { outsideAgents } from '../dock-adapter';
 import { ARTBOARD_PRESETS } from '../tools/view';
 import { DXF_UNITS, type DxfUnit } from '../io/dxf';
@@ -186,6 +187,8 @@ export class SettingsDialog extends Dialog {
   private readonly placeNote = el('<p class="cv-note" role="status"></p>');
   private readonly menuEntry = el<HTMLInputElement>('<input type="checkbox" aria-label="Add to the applications menu (AppImage)">');
   private readonly menuEntryRow = row('Add to the applications menu (AppImage)', this.menuEntry);
+  private readonly scalePick = selectOf([...UI_SCALE_PRESETS.map((s) => [String(s), `${Math.round(s * 100)}%`] as const), ['custom', 'Custom']]);
+  private readonly scaleCustom = numberInput(UI_SCALE_MIN * 100, UI_SCALE_MAX * 100, 5);
   workspaceLock: { get(): boolean; set(on: boolean): void } | null = null;
 
   constructor(private readonly onPrefs: (p: Prefs) => void) {
@@ -222,6 +225,12 @@ export class SettingsDialog extends Dialog {
     const sel = (key: keyof Prefs, label: string, choices: ReadonlyArray<readonly [string, string]>): HTMLElement => { const s = selectOf(choices); s.setAttribute('aria-label', label); s.addEventListener('change', () => this.change({ [key]: key === 'recoverySeconds' ? Number(s.value) : s.value } as Partial<Prefs>)); this.ctl[key] = s; return row(label, s); };
     const color = (key: 'guideColor' | 'gridColor', label: string): HTMLElement => { const c = el<HTMLInputElement>('<input class="cv-input" type="color">'); c.setAttribute('aria-label', label); c.addEventListener('input', () => this.change({ [key]: c.value } as Partial<Prefs>)); const b = el<HTMLButtonElement>('<button class="cv-btn" type="button">Theme colour</button>'); b.addEventListener('click', () => this.change({ [key]: '' } as Partial<Prefs>)); this.ctl[key] = c; return row(label, c, b); };
     setHidden(this.menuEntryRow, true);
+    this.scalePick.setAttribute('aria-label', 'Interface Size');
+    this.scaleCustom.setAttribute('aria-label', 'Custom');
+    this.scalePick.addEventListener('change', () => { if (this.scalePick.value === 'custom') this.scaleCustom.focus(); else void setScale(Number(this.scalePick.value)); });
+    this.scaleCustom.addEventListener('change', () => { const v = Number(this.scaleCustom.value); if (Number.isFinite(v) && this.scaleCustom.value.trim() !== '') void setScale(v / 100); else this.paintScale(readScale()); });
+    this.scaleCustom.addEventListener('keydown', (e) => e.stopPropagation());
+    document.addEventListener(UI_SCALE_EVENT, (e) => this.paintScale((e as CustomEvent<{ scale: number }>).detail.scale));
     this.menuEntry.addEventListener('change', () => void setDesktopEntry(this.menuEntry.checked).then((s) => { if (s) setChecked(this.menuEntry, s.enabled); }));
     const reset = el<HTMLButtonElement>('<button class="cv-btn cv-btn-danger" type="button">Reset All Preferences...</button>');
     reset.addEventListener('click', () => { void confirmAction('Reset all preferences?', 'Every preference, the panel arrangement and the tools shown go back to how formpath comes; your documents and library are kept. formpath reloads.', 'Reset').then((ok) => { if (!ok) return; for (const k of Object.keys(localStorage)) if (k.startsWith('formpath.') || k === 'nodemode_ui_settings') localStorage.removeItem(k); location.reload(); }); });
@@ -236,6 +245,7 @@ export class SettingsDialog extends Dialog {
     lang.addEventListener('change', () => setLanguage(lang.value));
     add('Interface',
       grp('Theme', this.grid, row('Accent', this.accent), row('Accent intensity', this.intensity), nt('Theme and accent are shared with NodeMode and formvis on this device.')),
+      grp('Interface Size', row('Size', this.scalePick, this.scaleCustom)),
       grp('Language', row('Language', lang), nt('formpath reloads in the chosen language.')));
     const lock = el<HTMLInputElement>('<input type="checkbox" aria-label="Lock workspace">');
     lock.addEventListener('change', () => this.workspaceLock?.set(lock.checked));
@@ -334,6 +344,7 @@ export class SettingsDialog extends Dialog {
     const entry = desktopEntry();
     setHidden(this.menuEntryRow, !entry?.appimage);
     setChecked(this.menuEntry, !!entry?.enabled);
+    this.paintScale(readScale());
     void this.refreshLibrary();
     void this.loadLlm();
     void this.loadPlaces();
@@ -343,6 +354,11 @@ export class SettingsDialog extends Dialog {
     this.open();
     if (section && this.sections.has(section)) this.scrollToSection(section, 'auto');
     this.queueWire();
+  }
+
+  private paintScale(scale: number): void {
+    setValue(this.scalePick, (UI_SCALE_PRESETS as readonly number[]).includes(scale) ? String(scale) : 'custom');
+    if (document.activeElement !== this.scaleCustom) setValue(this.scaleCustom, String(Math.round(scale * 100)));
   }
 
   private paintRange(): void {
