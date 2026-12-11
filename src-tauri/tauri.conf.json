@@ -42,6 +42,9 @@
       "hardenedRuntime": true,
       "entitlements": "entitlements.plist"
     },
+    "windows": {
+      "nsis": { "installerHooks": "./windows/hooks.nsh" }
+    },
     "linux": {
       "deb": { "desktopTemplate": "linux/formpath.desktop", "files": { "/usr/share/mime/packages/formpath.xml": "linux/formpath-mime.xml" } },
       "rpm": { "desktopTemplate": "linux/formpath.desktop", "files": { "/usr/share/mime/packages/formpath.xml": "linux/formpath-mime.xml" } }

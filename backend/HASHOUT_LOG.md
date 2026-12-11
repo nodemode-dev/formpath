@@ -1184,3 +1184,10 @@ Chat put the message after `--` on `claude -p`'s command line unless the program
 - logged: v0.71.0 · 2026-12-11
 
 `POST /api/terminal/install {kind, cols, rows}` (window key, loopback origin) opens a shell tab "Install <Program>" in the home folder that runs `agent_lookup.install_argv(kind)`: PowerShell on Windows, the login shell elsewhere. The line is printed first (`> line`, with `Write-Host` or `printf`), so the person sees what runs. An unknown kind is 404, a kind with no line for this system is 409, and a second click while the same install tab runs returns that tab. When the tab ends the finder's memory and both status caches are cleared, so the dock's next `agentStatus()` finds the program and opens it. Claude Code, Codex, Cursor, Antigravity and Grok each have a line. `PROGRAMS` now takes Codex's and Cursor's lines from the finder too, so the status shows Cursor's PowerShell line on Windows instead of a bash line.
+
+### src-tauri/windows/hooks.nsh, src-tauri/tauri.conf.json · the Windows installer stops the engine first
+- refers-to: src-tauri/windows/hooks.nsh :: NSIS_HOOK_PREINSTALL, NSIS_HOOK_PREUNINSTALL; src-tauri/tauri.conf.json :: bundle.windows.nsis.installerHooks
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+An update or uninstall while FormPath runs failed to replace `formpath-engine.exe`, the sidecar `externalBin` installs (Tauri drops the target triple from its name). Both hooks run `"$SYSDIR\taskkill.exe" /F /T /IM formpath-engine.exe` through `nsExec`, discard the exit code (`Pop $0`, nothing to stop is fine) and wait 800 ms for Windows to release the file, as formpdf does. Not run on Windows.
