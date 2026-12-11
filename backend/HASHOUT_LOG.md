@@ -1198,3 +1198,10 @@ An update or uninstall while FormPath runs failed to replace `formpath-engine.ex
 - logged: v0.71.0 · 2026-12-11
 
 The family's module from FormVis 2.10.1, with `FORMPATH_BUNDLED_WAYLAND` and `formpath:` in its message. Inside an AppImage the bundled libwayland copies are older than what the system's Mesa EGL driver needs, and WebKitGTK stopped at start with `EGL_BAD_PARAMETER` on Wayland desktops. `use_system_wayland` runs first in `main()` on Linux: when the system has its own copies it starts the program once more with them in `LD_PRELOAD`; `FORMPATH_BUNDLED_WAYLAND=1` keeps the AppImage's own. deb, rpm and Flatpak do not carry the libraries and are not affected. `cargo check` passes; not run on a real Wayland desktop.
+
+### src-tauri/src/desktop_entry.rs, src-tauri/src/main.rs · the AppImage adds itself to the applications menu
+- refers-to: src-tauri/src/desktop_entry.rs :: Spec, sync, status, set_enabled; src-tauri/src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set, main; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json; src-tauri/Cargo.toml :: serde
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The family's module, copied whole. `DESKTOP` names `ai.nodemode.formpath`, FormPath, the catalogue summary and `Graphics;VectorGraphics;`. `sync` runs first in `setup` on Linux, after the Wayland restart in `main()`: inside an AppImage it writes `~/.local/share/applications/ai.nodemode.formpath.desktop` and the icons, keeps the entry pointing at the AppImage when the file moves, and does nothing when the person turned it off (a file in the config folder) or outside an AppImage. `desktop_entry_status` and `desktop_entry_set(on)` are registered on every system (off Linux they answer `none`, not an AppImage), listed in `build.rs` and allowed in the capability, since the window loads from the engine's loopback origin. The module derives `Serialize`, so `serde` (already in the lock through Tauri) is a direct dependency and has its NOTICE row. `cargo check --locked` passes; not run in a desktop session.

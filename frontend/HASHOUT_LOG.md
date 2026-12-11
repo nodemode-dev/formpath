@@ -5715,3 +5715,10 @@ The folder is the family's 2.3.1 byte for byte (from 2.2.1). 2.3.0 adds Grok as 
 - logged: v0.71.0 · 2026-12-11
 
 The adapter's own kinds are `OwnKind` (`antigravity`, `grok`); `tabs().builtin` lists `grok`, and `agentStatus()` passes the engine's Grok entry through. `install(kind, {cols, rows})` posts `/api/terminal/install` and returns the tab's record, so the dock shows its Install buttons. The command catalogue has Install Claude Code, Codex, Cursor, Antigravity and Grok (found through the title bar search); they are window-only, so no agent can start an installer. Preferences > Plugins > Agent Programs has a Grok field, and the MCP note names Grok. The five commands' names are translated in every table.
+
+### src/ui/desktop-entry.ts, src/ui/toast.ts, src/ui/app-dialogs.ts, src/app.ts · the AppImage menu entry notice and its switch
+- refers-to: src/ui/desktop-entry.ts :: DesktopEntryStatus, desktopEntry, setDesktopEntry, announceDesktopEntry, told; src/ui/toast.ts :: ToastAction, toast; src/styles/panels.css :: .cv-toast.has-action, .cv-toast-action; src/ui/app-dialogs.ts :: menuEntry, menuEntryRow, show; src/app.ts :: announceDesktopEntry after revealApp
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+After the window is revealed it asks the shell `desktop_entry_status` once (only inside the desktop shell). When the outcome is `added` it shows one toast, "FormPath was added to your applications menu...", with a Remove button that calls `desktop_entry_set(false)`; `sessionStorage` keeps a reload in the same window from showing it twice, since the shell keeps its first outcome. `toast` takes an optional action: a button after the text, the toast stays 15 s, and a click removes the toast before running the action; no new overlay. Preferences > General > Startup has "Add to the applications menu (AppImage)", hidden unless the status says the app runs as an AppImage, set from the status before the dialog opens, so nothing appears or moves while it is shown. Both sentences are translated.

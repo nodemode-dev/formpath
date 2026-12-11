@@ -131,6 +131,7 @@ import { LibrariesPanel } from './ui/panels/library-kits';
 import { ControlBar, PaintMenu, StrokeMenu, type PaintMenuEvent } from './ui/paint-menu';
 import { canChooseSave, chooseSave, writeTo, type SaveTarget } from './io/save-target';
 import { toast } from './ui/toast';
+import { announceDesktopEntry } from './ui/desktop-entry';
 import { activateDocument, isProofing, onColorChange, profileList, refreshProfiles, type ProfileInfo } from './engine/color-management';
 import { invalidateLayers } from './engine/render';
 import { installColorBackend } from './io/color-ops';
@@ -2355,6 +2356,6 @@ export function startApp(): void {
 
   const faces = Promise.all(['400', '500', '600'].map((w) => document.fonts.load(`${w} 12px Inter`))).catch(() => undefined);
   const openedByShell = (): void => { void import('@tauri-apps/api/core').then(async ({ invoke }) => { for (const [id, name] of await invoke<[number, string][]>('opened_take')) { try { await openFiles([new File([await invoke<ArrayBuffer>('opened_read', { id })], name)]); } catch (err) { toast(`${name}: ${message(err)}`, 'error'); } } }).catch(() => undefined); };
-  void Promise.race([faces, new Promise((r) => window.setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => { revealApp(); void offerRecovery().finally(() => { if (!('__TAURI_INTERNALS__' in window)) return; (window as unknown as { formpathOpened?: () => void }).formpathOpened = openedByShell; openedByShell(); }); }));
+  void Promise.race([faces, new Promise((r) => window.setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => { revealApp(); void announceDesktopEntry(); void offerRecovery().finally(() => { if (!('__TAURI_INTERNALS__' in window)) return; (window as unknown as { formpathOpened?: () => void }).formpathOpened = openedByShell; openedByShell(); }); }));
   void plainText; void hex;
 }

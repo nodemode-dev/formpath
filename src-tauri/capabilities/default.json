@@ -11,6 +11,8 @@
     "allow-text-edit",
     "allow-opened-take",
     "allow-opened-read",
+    "allow-desktop-entry-status",
+    "allow-desktop-entry-set",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-maximize",

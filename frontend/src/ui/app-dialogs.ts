@@ -11,6 +11,7 @@ import { thirdPartyNotices } from './notices';
 import { ANCHOR_SIZES, CHECKER_COLORS, CHECKER_SIZES, SNAP_ANGLE_SETS, loadPrefs, RECOVERY_CHOICES, savePrefs, UNIT_CHOICES, type CheckerColors, type CheckerSize, type Prefs } from './prefs';
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES } from './themes';
 import { toast } from './toast';
+import { desktopEntry, setDesktopEntry } from './desktop-entry';
 import { outsideAgents } from '../dock-adapter';
 import { ARTBOARD_PRESETS } from '../tools/view';
 import { DXF_UNITS, type DxfUnit } from '../io/dxf';
@@ -183,6 +184,8 @@ export class SettingsDialog extends Dialog {
   private readonly mcpNote = el('<p class="cv-note" role="status"></p>');
   private readonly places = new Map<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', HTMLInputElement>();
   private readonly placeNote = el('<p class="cv-note" role="status"></p>');
+  private readonly menuEntry = el<HTMLInputElement>('<input type="checkbox" aria-label="Add to the applications menu (AppImage)">');
+  private readonly menuEntryRow = row('Add to the applications menu (AppImage)', this.menuEntry);
   workspaceLock: { get(): boolean; set(on: boolean): void } | null = null;
 
   constructor(private readonly onPrefs: (p: Prefs) => void) {
@@ -218,10 +221,12 @@ export class SettingsDialog extends Dialog {
     const num = (key: keyof Prefs, label: string, min: number, max: number, step = 1): HTMLElement => { const c = numberInput(min, max, step); c.setAttribute('aria-label', label); c.addEventListener('change', () => { const v = c.value.trim() === '' ? NaN : Number(c.value); if (!Number.isFinite(v)) { setValue(c, String(this.prefs[key])); return; } this.change({ [key]: Math.min(max, Math.max(min, v)) } as Partial<Prefs>); }); c.addEventListener('keydown', (e) => e.stopPropagation()); this.ctl[key] = c; return row(label, c); };
     const sel = (key: keyof Prefs, label: string, choices: ReadonlyArray<readonly [string, string]>): HTMLElement => { const s = selectOf(choices); s.setAttribute('aria-label', label); s.addEventListener('change', () => this.change({ [key]: key === 'recoverySeconds' ? Number(s.value) : s.value } as Partial<Prefs>)); this.ctl[key] = s; return row(label, s); };
     const color = (key: 'guideColor' | 'gridColor', label: string): HTMLElement => { const c = el<HTMLInputElement>('<input class="cv-input" type="color">'); c.setAttribute('aria-label', label); c.addEventListener('input', () => this.change({ [key]: c.value } as Partial<Prefs>)); const b = el<HTMLButtonElement>('<button class="cv-btn" type="button">Theme colour</button>'); b.addEventListener('click', () => this.change({ [key]: '' } as Partial<Prefs>)); this.ctl[key] = c; return row(label, c, b); };
+    setHidden(this.menuEntryRow, true);
+    this.menuEntry.addEventListener('change', () => void setDesktopEntry(this.menuEntry.checked).then((s) => { if (s) setChecked(this.menuEntry, s.enabled); }));
     const reset = el<HTMLButtonElement>('<button class="cv-btn cv-btn-danger" type="button">Reset All Preferences...</button>');
     reset.addEventListener('click', () => { void confirmAction('Reset all preferences?', 'Every preference, the panel arrangement and the tools shown go back to how formpath comes; your documents and library are kept. formpath reloads.', 'Reset').then((ok) => { if (!ok) return; for (const k of Object.keys(localStorage)) if (k.startsWith('formpath.') || k === 'nodemode_ui_settings') localStorage.removeItem(k); location.reload(); }); });
     add('General',
-      grp('Startup', check('autoShowHome', 'Show the Home screen at launch'), check('homeOnLastClose', 'Show the Home screen when the last document closes')),
+      grp('Startup', check('autoShowHome', 'Show the Home screen at launch'), check('homeOnLastClose', 'Show the Home screen when the last document closes'), this.menuEntryRow),
       grp('Transform', num('keyIncrement', 'Keyboard increment (pt)', 0.01, 1000, 0.1), check('scaleStrokes', 'Scale strokes and effects'), check('scaleCorners', 'Scale corners'), check('previewBounds', 'Use preview bounds')),
       grp('Features', check('showGenerative', 'Show generative features')),
       grp('Reset', reset));
@@ -326,6 +331,9 @@ export class SettingsDialog extends Dialog {
     }
     setValue(this.intensity, String(Math.round((readChoice().intensity ?? 1) * 100)));
     this.paintRange();
+    const entry = desktopEntry();
+    setHidden(this.menuEntryRow, !entry?.appimage);
+    setChecked(this.menuEntry, !!entry?.enabled);
     void this.refreshLibrary();
     void this.loadLlm();
     void this.loadPlaces();
