@@ -376,7 +376,7 @@ export function startApp(): void {
   document.addEventListener('cv-stroke-menu', (ev) => strokeMenu.open((ev as CustomEvent<HTMLElement>).detail));
   const status = new StatusBar(q(root, '.cv-status'), engine);
   new HelpBar(q(root, '.fp-helpbar'), engine);
-  late.task = new TaskBar(q(document.body, '#overlay-root'), stageEl, engine, commands);
+  late.task = new TaskBar(document.body, stageEl, engine, commands);
   applyUiPrefs(prefs);
   const termDock: AgentDock<OwnKind> = new AgentDock(formpathDock({
     context: () => {
