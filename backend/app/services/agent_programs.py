@@ -1,6 +1,8 @@
 import json
 import os
+import shlex
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -9,8 +11,8 @@ from app.services import agent_lookup, claude_code, terminal
 
 TOKEN_VAR = "FORMPATH_INAPP_TOKEN"
 PROGRAMS = {
-    "codex": {"bin": "codex", "title": "Codex", "install": "npm install -g @openai/codex"},
-    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": "curl https://cursor.com/install -fsS | bash"},
+    "codex": {"bin": "codex", "title": "Codex", "install": agent_lookup.install("codex")},
+    "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": agent_lookup.install("cursor")},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity")},
     "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok")},
 }
@@ -156,4 +158,42 @@ def open_terminal(kind: str, cols: int = 100, rows: int = 30) -> dict:
             remove_tab_entry(own, token, kind)
         raise
     _cache["value"] = None
+    return session.describe()
+
+
+TITLES = {"claude": "Claude Code"} | {kind: program["title"] for kind, program in PROGRAMS.items()}
+
+
+def install_words(kind: str) -> list[str]:
+    words = agent_lookup.install_argv(kind, terminal.base_env())
+    if words:
+        line = words[-1]
+        shown = "> " + line
+        words[-1] = (f"Write-Host '{shown.replace(chr(39), chr(39) * 2)}'; {line}" if agent_lookup.windows()
+                     else f"printf '%s\\n' {shlex.quote(shown)}; {line}")
+    return words
+
+
+def _forget_when_done(session: terminal.Session) -> None:
+    def wait() -> None:
+        while session.alive:
+            time.sleep(1.0)
+        agent_lookup.forget()
+        _cache["value"] = None
+        claude_code._cache["value"] = None
+    threading.Thread(target=wait, name=f"install-{session.id}", daemon=True).start()
+
+
+def install_tab(kind: str, cols: int = 100, rows: int = 30) -> dict:
+    if kind not in TITLES:
+        raise KeyError(f"formpath has no agent program called {kind}.")
+    title = f"Install {TITLES[kind]}"
+    running = next((s for s in terminal.SESSIONS.values() if s.kind == "shell" and s.alive and s.title == title), None)
+    if running is not None:
+        return running.describe()
+    words = install_words(kind)
+    if not words:
+        raise LookupError(f"formpath has no install command for {TITLES[kind]} on this computer.")
+    session = terminal.open_session(str(Path.home()), cols, rows, title, words, terminal.base_env(), "shell")
+    _forget_when_done(session)
     return session.describe()

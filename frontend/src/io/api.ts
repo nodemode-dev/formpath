@@ -183,6 +183,7 @@ export const api = {
   async restartTerminal(id: string): Promise<TerminalInfo> { return json(await request(`/terminal/${encodeURIComponent(id)}/restart`, { method: 'POST' })); },
   async closeTerminal(id: string): Promise<void> { await request(`/terminal/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
   async openAgent(kind: 'codex' | 'cursor' | 'antigravity' | 'grok', cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/agent', post({ kind, cols, rows }))); },
+  async installAgent(kind: string, cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/install', post({ kind, cols, rows }))); },
   async agentPrograms(): Promise<Partial<Record<'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', { installed: boolean; version: string | null; install: string; signedIn: boolean | null; finding?: string; said?: string }>> | null> { try { return await json(await request('/terminal/agents')); } catch { return null; } },
   async claudeStatus(): Promise<ClaudeStatus> { return json(await request('/claude/status')); },
   async claudePrefs(values: Partial<Record<'claudeBin' | 'claudeFolder' | 'claudeFirstMessage' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', string>>): Promise<Record<string, string>> { return json(await request('/claude/prefs', post(values))); },

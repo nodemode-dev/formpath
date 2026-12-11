@@ -1177,3 +1177,10 @@ The shell tab starts the person's shell with no words of formpath's: `COMSPEC` w
 - logged: v0.71.0 · 2026-12-11
 
 Chat put the message after `--` on `claude -p`'s command line unless the program started through cmd.exe. It now always writes it to standard input (UTF-8, from a small thread, then closes the pipe), which `claude -p` reads when no prompt word is given, so no message is ever a word on any system. Removed: `via_cmd`, which only chose between the two. Tests changed: the two Chat tests check that the words hold no message.
+
+### app/services/agent_programs.py, app/routers/terminal.py · Install buttons run the maker's installer in a tab
+- refers-to: app/services/agent_programs.py :: PROGRAMS, TITLES, install_words, _forget_when_done, install_tab; app/routers/terminal.py :: InstallBody, install_agent
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+`POST /api/terminal/install {kind, cols, rows}` (window key, loopback origin) opens a shell tab "Install <Program>" in the home folder that runs `agent_lookup.install_argv(kind)`: PowerShell on Windows, the login shell elsewhere. The line is printed first (`> line`, with `Write-Host` or `printf`), so the person sees what runs. An unknown kind is 404, a kind with no line for this system is 409, and a second click while the same install tab runs returns that tab. When the tab ends the finder's memory and both status caches are cleared, so the dock's next `agentStatus()` finds the program and opens it. Claude Code, Codex, Cursor, Antigravity and Grok each have a line. `PROGRAMS` now takes Codex's and Cursor's lines from the finder too, so the status shows Cursor's PowerShell line on Windows instead of a bash line.

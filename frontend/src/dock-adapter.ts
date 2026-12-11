@@ -161,6 +161,7 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
       channel: async (id) => socketChannel(await socketTo(`/terminal/${encodeURIComponent(id)}/stream`)),
       scrollback: 5000,
     },
+    install: async (kind, o) => record(await api.installAgent(kind, o.cols, o.rows)),
     agentStatus: async () => {
       const now = await api.agentPrograms();
       const agy = now?.antigravity;
