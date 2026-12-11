@@ -6,6 +6,7 @@ import { icon } from './icons';
 export interface HomeFilesDeps {
   recent: () => string[];
   openRecent: (name: string) => void;
+  menu?: (name: string, x: number, y: number) => void;
 }
 
 type Tab = 'recent' | 'projects';
@@ -72,6 +73,12 @@ export class HomeFiles {
       if (view === 'grid' || view === 'list') { this.prefs.view = view; this.save(); this.render(); return; }
       const name = t.closest<HTMLElement>('.cv-hf-item')?.dataset.key;
       if (name) this.d.openRecent(name);
+    });
+    this.root.addEventListener('contextmenu', (e) => {
+      const item = (e.target as HTMLElement).closest<HTMLElement>('.cv-hf-item');
+      if (!item?.dataset.key || !this.d.menu) return;
+      e.preventDefault();
+      this.d.menu(item.dataset.key, e.clientX, e.clientY);
     });
     this.render();
   }

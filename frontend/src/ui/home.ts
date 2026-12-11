@@ -12,6 +12,7 @@ export interface HomeDeps {
   afterClose: () => boolean;
   recent: () => string[];
   openRecent: (name: string) => void;
+  fileMenu?: (name: string, x: number, y: number) => void;
   run: (command: string) => void;
   preset: (id: string) => void;
   openDemo: (id: string) => void;
@@ -84,7 +85,7 @@ export class HomeScreen {
       <div class="cv-home-page" data-page="projects" hidden><div class="cv-home-head"><div><h1 class="cv-home-title">Projects</h1><p class="cv-home-sub">Everything in the project library folder.</p></div><div class="cv-home-head-actions"><button class="cv-btn" type="button" data-cmd="settings">${icon('folder', 14)}Library folder...</button></div></div><div class="cv-home-slot" data-slot="projects"></div></div>
     </div>`;
     this.back = this.root.querySelector('[data-back]') as HTMLElement;
-    const deps = { recent: d.recent, openRecent: d.openRecent };
+    const deps = { recent: d.recent, openRecent: d.openRecent, menu: d.fileMenu };
     const count = (v: Page) => (n: number): void => { for (const c of Array.from(this.root.querySelectorAll(`[data-v="${v}"] .cv-home-count`))) setText(c, String(n)); };
     const mount = (slot: Page, files: HomeFiles): void => { (this.root.querySelector(`[data-slot="${slot}"]`) as HTMLElement).appendChild(files.root); this.pages.set(slot, files); };
     mount('start', new HomeFiles(deps, { tab: 'recent', limit: 8, compact: true, onCount: count('recent') }));
@@ -161,6 +162,8 @@ export class HomeScreen {
   }
 
   get isShown(): boolean { return !this.root.hidden; }
+
+  reload(): void { for (const f of this.pages.values()) void f.refresh(); }
 
   holdForDemo(id: string | null): void {
     this.building = id;
