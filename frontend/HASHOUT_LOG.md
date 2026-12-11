@@ -5747,3 +5747,10 @@ In the desktop app the interface size is the window's page zoom: `ui_scale.rs` k
 - logged: v0.71.0 · 2026-12-11
 
 Preferences > Interface > Interface Size: a list with 75, 90, 100, 110, 125 and 150% and Custom, beside a number field for any size from 50 to 200% (steps of 5); both are always there, so choosing Custom shows nothing new, and both follow a change made from the menu while the dialog is open (`formai:ui-scale`). View > Interface Size has Zoom In, Zoom Out and Actual Size (10% steps). Ctrl/Cmd `=`, `+`, `-` and `0` (and `1`) already zoom the canvas (View > Zoom In, Zoom Out, Fit Artboard in Window, Actual Size), so `scaleChord` is not bound and the interface size items carry no keys. "Interface Size" is translated; the other words were already in the tables.
+
+### src/i18n/keys.json · AMOLED Black was never translated
+- refers-to: src/i18n/keys.json :: AMOLED Black; src/i18n/locales/*.json
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The theme swatch's title "AMOLED Black" was not a key, so it stayed English in every language while the other theme names were translated. It is a key now, translated in all 25 tables.
