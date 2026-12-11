@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "formpath"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "claude", "codex", "cursor", "antigravity", "shell"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "claude", "codex", "cursor", "antigravity", "grok", "shell"]}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 ENGINE_FACTS = """
 import json
