@@ -157,7 +157,7 @@ def restart_terminal(sid: str, request: Request) -> dict:
     _session(sid)
     try:
         return terminal.restart(sid).describe()
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         raise HTTPException(status_code=500, detail=f"The program could not start again: {exc}")
 
 
