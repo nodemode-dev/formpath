@@ -28,9 +28,22 @@ SINGLE = re.compile(r"'((?:[^'\\\n]|\\.)*)'")
 TEMPLATE = re.compile(r"`((?:[^`\\]|\\.)*)`", re.S)
 DOUBLE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 IDENT = re.compile(r"^[a-z0-9_.:/#@%+=\-\[\]()*,|<>!?$&^~ ]*$")
-CODEISH = re.compile(r"(^[A-Z_][A-Z0-9_]+$)|(^\w+\(.*\)$)|(^[.#][\w-]+)|(=>)|(\bfunction\b)|(^\s*\[)|(^\s*\{(?!\d+\}( [a-z][a-z']*){4}))|(\b(px|em|rem|deg|vh|vw)\b\s*[;)]?$)|(^https?://)|(^[\w-]+\.(ts|js|json|css|svg|png|fpth|pdf)$)|(\\n)|(\\x)|(\\u)")
+CODEISH = re.compile(r"(^[A-Z_][A-Z0-9_]+$)|(^\w+\(.*\)$)|(^[.#][\w-]+)|(=>)|(\bfunction\b)|(^\s*\[)|(^\s*\{(?!\d+\}( [a-z][a-z']*){2}))|(\b(px|em|rem|deg|vh|vw)\b\s*[;)]?$)|(^https?://)|(^[\w-]+\.(ts|js|json|css|svg|png|fpth|pdf)$)|(\\n)|(\\x)|(\\u)")
 ATTR = re.compile(r'\b(title|placeholder|aria-label|alt)="([^"]*)"')
 TAGTEXT = re.compile(r">([^<>]+)<")
+NAMED = re.compile(r"\{([A-Za-z_]\w*)\}")
+IGNORE = I18N / "ignore.json"
+NOT_TEXT = re.compile(r"(^[Mm]\s*-?[\d.][\d\s.,MmLlHhVvCcSsQqTtAaZz-]*$)|(^X-[\w-]+$)|(^(Key[A-Z]|Digit\d)$)|(^([a-z][\w]*-[\w{}-]*\s*)+$)")
+
+
+def named(s: str) -> str:
+    names: list[str] = []
+
+    def sub(m: re.Match) -> str:
+        if m.group(1) not in names:
+            names.append(m.group(1))
+        return f"\x00{names.index(m.group(1))}\x00"
+    return NAMED.sub(sub, s)
 
 
 def unescape(s: str) -> str:
@@ -58,6 +71,19 @@ def numbered(s: str) -> tuple[str, int]:
     return "".join(out), n
 
 
+def inner(s: str) -> list[str]:
+    out, i = [], 0
+    while (i := s.find("${", i)) >= 0:
+        depth, j = 1, i + 2
+        while j < len(s) and depth:
+            depth += {"{": 1, "}": -1}.get(s[j], 0)
+            j += 1
+        if depth == 0:
+            out.append(s[i + 2:j - 1])
+        i = j
+    return out
+
+
 def renumber(text: str) -> str:
     seen: dict[str, int] = {}
 
@@ -73,7 +99,7 @@ def wanted(s: str) -> bool:
     s = s.strip()
     if len(s) < 2 or len(s) > 400 or not re.search(r"[A-Za-z]{2}", s):
         return False
-    if re.fullmatch(r"(\{\d+\}\s*)+", s) or s.startswith("/"):
+    if re.fullmatch(r"(\{\d+\}\s*)+", s) or s.startswith("/") or NOT_TEXT.search(s):
         return False
     if re.fullmatch(r"((Alt|Shift|Mod|Ctrl|Cmd)\+)+\S{1,9}", s):
         return False
@@ -117,18 +143,19 @@ def harvest_file(text: str, keys: set[str]) -> None:
         v = renumber(body).strip()
         if "\n" not in v and wanted(v):
             keys.add(v)
-    stripped = TEMPLATE.sub("``", text)
+    stripped = TEMPLATE.sub(lambda m: "`` " + " ".join(inner(m.group(1))), text)
     for rx in (SINGLE, DOUBLE):
         for m in rx.finditer(stripped):
             raw = unescape(m.group(1))
             if "<" in raw and ">" in raw:
                 harvest_html(raw, keys)
                 continue
-            if wanted(raw):
-                keys.add(raw.strip())
+            v = renumber(named(raw))
+            if wanted(v):
+                keys.add(v.strip())
 
 
-def extract() -> int:
+def harvest() -> list[str]:
     keys: set[str] = set()
     for path in sorted(SRC.rglob("*.ts")):
         if SKIP_DIRS & set(path.relative_to(SRC).parts):
@@ -136,8 +163,19 @@ def extract() -> int:
         harvest_file(path.read_text(encoding="utf-8"), keys)
     for path in [ROOT / "frontend" / "index.html"]:
         harvest_html(path.read_text(encoding="utf-8"), keys)
+    keys -= set(json.loads(IGNORE.read_text(encoding="utf-8"))) if IGNORE.is_file() else set()
+    return sorted(keys, key=lambda s: (s.lower(), s))
+
+
+def drift() -> tuple[list[str], list[str]]:
+    have = set(json.loads(KEYS.read_text(encoding="utf-8"))) if KEYS.is_file() else set()
+    found = set(harvest())
+    return sorted(found - have), sorted(have - found)
+
+
+def extract() -> int:
     I18N.mkdir(parents=True, exist_ok=True)
-    out = sorted(keys, key=lambda s: (s.lower(), s))
+    out = harvest()
     old = json.loads(KEYS.read_text(encoding="utf-8")) if KEYS.is_file() else []
     KEYS.write_text(json.dumps(out, ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
     print(f"i18n: {len(out)} keys ({len(set(out) - set(old))} new, {len(set(old) - set(out))} gone) in {KEYS.relative_to(ROOT)}")
@@ -163,6 +201,14 @@ def check(only: str | None = None) -> int:
         state = "ok" if not missing and not broken else "FAIL"
         print(f"{lang:8} {len(keys) - len(missing):5} of {len(keys)} translated, {len(broken)} with changed placeholders  {state}")
         bad += len(missing) + len(broken)
+    new, gone = drift()
+    if new or gone:
+        print(f"keys.json is behind the source: {len(new)} to add, {len(gone)} to drop. Run ./formpath i18n extract, translate the new rows, then prune  FAIL")
+        for k in new[:20]:
+            print(f"  + {k}")
+        for k in gone[:20]:
+            print(f"  - {k}")
+        bad += len(new) + len(gone)
     return 1 if bad else 0
 
 

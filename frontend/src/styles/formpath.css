@@ -268,7 +268,7 @@
 .cv-paint-menu-tab.is-active { color: var(--accent-ink); background: var(--accent-soft); }
 .cv-paint-menu-page[hidden] { display: none; }
 .cv-paint-menu .cv-swatchp-grid { max-height: 300px; overflow-y: auto; }
-.cv-stroke-menu { width: 300px; }
+.cv-stroke-menu { width: 324px; padding: var(--space-3); }
 .cv-stroke-link { padding: 0 2px; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .cv-stroke-link:hover, .cv-stroke-link.is-menu-open { color: var(--accent-ink); }
 .cv-appp-row.is-stroke .cv-appp-label { text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

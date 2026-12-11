@@ -376,7 +376,7 @@ export function startApp(): void {
   document.addEventListener('cv-stroke-menu', (ev) => strokeMenu.open((ev as CustomEvent<HTMLElement>).detail));
   const status = new StatusBar(q(root, '.cv-status'), engine);
   new HelpBar(q(root, '.fp-helpbar'), engine);
-  late.task = new TaskBar(q(document.body, '#overlay-root'), stageEl, engine, commands);
+  late.task = new TaskBar(document.body, stageEl, engine, commands);
   applyUiPrefs(prefs);
   const termDock: AgentDock<OwnKind> = new AgentDock(formpathDock({
     context: () => {
@@ -1087,7 +1087,21 @@ export function startApp(): void {
     if (!found) toast('The trace found no shapes: try another preset.', 'error');
   }
 
-  const home = new HomeScreen(root, { engine, autoShow: () => loadPrefs().autoShowHome, afterClose: () => loadPrefs().homeOnLastClose, recent: () => recent, openRecent: (name) => { void openLibrary(name); }, run: (c) => { commands.run(c); }, preset: (id) => newDoc.createPreset(id), openDemo: (id) => { void openDemo(id); } });
+  const home = new HomeScreen(root, { engine, autoShow: () => loadPrefs().autoShowHome, afterClose: () => loadPrefs().homeOnLastClose, recent: () => recent, openRecent: (name) => { void openLibrary(name); }, fileMenu: (name, x, y) => { homeFile = name; homeFileMenu.openAt(x, y); }, run: (c) => { commands.run(c); }, preset: (id) => newDoc.createPreset(id), openDemo: (id) => { void openDemo(id); } });
+  const homeFileCmds = new Commands();
+  const homeFileMenu = new PopupMenu(homeFileCmds, null, true);
+  let homeFile = '';
+  homeFileCmds.add(
+    { id: 'open', label: 'Open', run: () => { void openLibrary(homeFile); } },
+    { id: 'forget', label: 'Remove from Recent', enabled: () => recent.includes(homeFile), run: () => { keepRecent(recent.filter((n) => n !== homeFile)); home.reload(); } },
+    { id: 'delete', label: 'Delete from Library...', run: () => { void deleteHomeFile(homeFile); } },
+  );
+  homeFileMenu.setItems(['open', '-', 'forget', 'delete']);
+  async function deleteHomeFile(name: string): Promise<void> {
+    if (!name || !(await confirmAction('Delete project?', `${name} will be removed from the library. This cannot be undone.`, 'Delete', true))) return;
+    try { await api.deleteLibrary(name); keepRecent(recent.filter((n) => n !== name)); toast(`Deleted ${name}.`); } catch (err) { toast(message(err), 'error'); }
+    home.reload();
+  }
   let demoOpening: string | null = null;
   const openDemo = async (id: string): Promise<boolean> => {
     if (!isDemo(id)) return false;
@@ -2128,6 +2142,10 @@ export function startApp(): void {
     const pt = stage.docPoint(e.clientX, e.clientY), h = pt ? engine.hit(pt) : null;
     if (h) { const id = engine.selectableFor(h.id); if (!p.selection.has(id)) engine.select([id]); }
     contextMenu.openAt(e.clientX, e.clientY);
+  });
+  document.addEventListener('contextmenu', (e) => {
+    if (e.defaultPrevented || e.shiftKey || (e.target as HTMLElement).closest?.('input,textarea,[contenteditable="true"],.xterm,.ft-md,.fp-chat-msg')) return;
+    e.preventDefault();
   });
   new Tabs(q(root, '.cv-tab-strip'), engine, (id) => void requestClose(id), q(root, '.cv-tb-doc'));
 

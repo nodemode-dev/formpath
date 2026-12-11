@@ -2,6 +2,20 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.71.1 · 2026-12-11
+
+Fixes the three reports in issue #37, a Claude Code tab that lost formpath's tools after Restart this tab, and the language tool's list of strings, and the home screen's demo cards show the real demos. Tried in Chrome on Linux, also with the CPU slowed 4x; the desktop app on Windows, macOS and Linux was not tried.
+
+### Changed
+- The demo cards on the home screen show pictures of the real demo documents instead of sketches: on white artboards in a light theme and on black artboards in a dark one, switching with the theme. `./formpath thumbs` makes the pictures again after a demo changes.
+
+### Fixed
+- The contextual task bar no longer covers open menus: it now sits under the Effect menu, context menus and every other menu, as it was meant to.
+- The Stroke popover from the control bar has space around its controls.
+- Right-clicking a file on the home screen opens a menu with Open, Remove from Recent and Delete from Library..., instead of the web view's Back, Forward, Stop and Reload. A right-click that no formpath menu handles no longer shows that menu anywhere, so Reload can no longer throw away your work; text fields, the terminal and Chat keep their copy and paste menu.
+- Restart this tab on a Claude Code tab starts it with formpath's tools again. Before, a restarted tab could start without them, or not start, once Claude Code had used a tool.
+- `./formpath i18n extract` finds the shared dock's sentences and the other strings it missed, and `./formpath i18n check` fails when the list of strings is behind the code. 162 strings that were never offered for translation now are; until they are translated they show in English, as they did before.
+
 ## 0.71.0 · 2026-12-11
 
 FormPath joins the Form family's suite release: Grok as a fifth agent, Install buttons, safer program starts on Windows, the family themes and an interface size. Tried in Chromium on Linux; Windows, macOS, a Wayland desktop and real installs of the five agent programs were not tried.

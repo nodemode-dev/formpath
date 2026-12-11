@@ -44,6 +44,7 @@ class Session:
         self.rows = 30
         self.paste = False
         self.tail = ""
+        self.renew = None
 
     def describe(self) -> dict:
         return {"id": self.id, "title": self.title, "cwd": self.cwd, "alive": self.alive, "kind": self.kind}
@@ -169,6 +170,7 @@ def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title:
 
 def restart(sid: str) -> Session:
     session = get(sid)
+    after = session.renew() if session.renew is not None else None
     old = session.proc
     session.gen += 1
     try:
@@ -180,6 +182,8 @@ def restart(sid: str) -> Session:
         session.size = 0
     _send(session, "\x1bc")
     _spawn(session)
+    if after is not None:
+        after()
     return session
 
 

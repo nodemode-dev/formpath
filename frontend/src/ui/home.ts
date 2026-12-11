@@ -2,7 +2,7 @@ import type { Engine } from '../engine';
 import { t } from '../i18n';
 import { brandMark } from './brand';
 import { el, setClass, setDisabled, setHidden, setText } from './dom';
-import { DEMO_CARDS } from './home-demos';
+import { DEMO_CARDS, demoShot } from './home-demos';
 import { HomeFiles } from './home-files';
 import { icon } from './icons';
 
@@ -12,6 +12,7 @@ export interface HomeDeps {
   afterClose: () => boolean;
   recent: () => string[];
   openRecent: (name: string) => void;
+  fileMenu?: (name: string, x: number, y: number) => void;
   run: (command: string) => void;
   preset: (id: string) => void;
   openDemo: (id: string) => void;
@@ -46,7 +47,7 @@ export class HomeScreen {
     const cmdItem = (cmd: string, ic: string, label: string): string => `<button class="cv-home-nav-item" type="button" data-cmd="${cmd}">${icon(ic, 16)}<span>${label}</span></button>`;
     const key = (k: string): string => `<kbd class="cv-key">${mod}</kbd><kbd class="cv-key">${k}</kbd>`;
     const formats = FORMATS.map((f) => `<span class="cv-home-format">${f}</span>`).join('');
-    const demos = DEMO_CARDS.map((c) => `<button class="cv-home-demo" type="button" data-demo-open="${c.id}" aria-busy="false"><span class="cv-home-demo-pic">${c.art}</span><span class="cv-home-demo-title">${c.title}</span><span>${c.blurb}</span></button>`).join('');
+    const demos = DEMO_CARDS.map((c) => `<button class="cv-home-demo" type="button" data-demo-open="${c.id}" aria-busy="false"><span class="cv-home-demo-pic"><img class="cv-home-demo-shot is-light" src="${demoShot(c.id, 'light')}" alt="" width="960" height="540" draggable="false"><img class="cv-home-demo-shot is-dark" src="${demoShot(c.id, 'dark')}" alt="" width="960" height="540" draggable="false"></span><span class="cv-home-demo-title">${c.title}</span><span>${c.blurb}</span></button>`).join('');
     const sizes = PRESETS.map((p) => `<button class="cv-home-size" type="button" data-preset="${p.id}"><span class="cv-home-size-box"><span style="aspect-ratio: ${p.w} / ${p.h}"></span></span><span class="cv-home-size-name">${p.name}</span><span class="cv-home-size-meta">${p.w} × ${p.h} ${p.unit}</span></button>`).join('');
     this.root.innerHTML = `<nav class="cv-home-nav" aria-label="Home">
       <div class="cv-home-brand">${brandMark(26)}formpath <span translate="no">by nodemode.ai</span></div>
@@ -84,7 +85,7 @@ export class HomeScreen {
       <div class="cv-home-page" data-page="projects" hidden><div class="cv-home-head"><div><h1 class="cv-home-title">Projects</h1><p class="cv-home-sub">Everything in the project library folder.</p></div><div class="cv-home-head-actions"><button class="cv-btn" type="button" data-cmd="settings">${icon('folder', 14)}Library folder...</button></div></div><div class="cv-home-slot" data-slot="projects"></div></div>
     </div>`;
     this.back = this.root.querySelector('[data-back]') as HTMLElement;
-    const deps = { recent: d.recent, openRecent: d.openRecent };
+    const deps = { recent: d.recent, openRecent: d.openRecent, menu: d.fileMenu };
     const count = (v: Page) => (n: number): void => { for (const c of Array.from(this.root.querySelectorAll(`[data-v="${v}"] .cv-home-count`))) setText(c, String(n)); };
     const mount = (slot: Page, files: HomeFiles): void => { (this.root.querySelector(`[data-slot="${slot}"]`) as HTMLElement).appendChild(files.root); this.pages.set(slot, files); };
     mount('start', new HomeFiles(deps, { tab: 'recent', limit: 8, compact: true, onCount: count('recent') }));
@@ -161,6 +162,8 @@ export class HomeScreen {
   }
 
   get isShown(): boolean { return !this.root.hidden; }
+
+  reload(): void { for (const f of this.pages.values()) void f.refresh(); }
 
   holdForDemo(id: string | null): void {
     this.building = id;

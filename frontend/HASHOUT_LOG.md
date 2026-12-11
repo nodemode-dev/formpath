@@ -5754,3 +5754,38 @@ Preferences > Interface > Interface Size: a list with 75, 90, 100, 110, 125 and 
 - logged: v0.71.0 · 2026-12-11
 
 The theme swatch's title "AMOLED Black" was not a key, so it stayed English in every language while the other theme names were translated. It is a key now, translated in all 25 tables.
+
+### src/app.ts :: TaskBar host · the contextual task bar sat in front of every menu (issue 37)
+- refers-to: src/app.ts :: late.task; src/ui/taskbar.ts :: TaskBar; src/styles/helpbar.css :: .fp-taskbar; src/styles/shell.css :: #overlay-root
+- kind: decision
+- logged: v0.71.1 · 2026-12-11
+
+The v0.44 fix set `--z-taskbar` to 120 so the bar would sit under the menus (200), but the bar was mounted inside `#overlay-root`, which is itself a stacking context at `--z-menu`. Inside it 120 was compared with the menus' `z-index: auto`, so the bar drew over the Effect menu, the context menus, the rail flyouts and every other menu in the overlay root. The bar is now a direct child of `body`, where 120 means what the scale says: over the stage and the docked chrome (100), under the opening screen (150), the overlay root and its menus (200), dialogs and toasts. No z-index value changed. Checked in Chrome, also with the CPU slowed 4x and a slow network: with a rectangle selected and the Effect menu open, the point at the bar's left edge hits the menu.
+
+### src/styles/formpath.css :: .cv-stroke-menu · padding in the Stroke popover (issue 37)
+- refers-to: src/styles/formpath.css :: .cv-stroke-menu; src/ui/paint-menu.ts :: StrokeMenu
+- kind: decision
+- logged: v0.71.1 · 2026-12-11
+
+The Stroke popover from the control bar puts the Stroke panel's body straight into a `.cv-popover`, which has no padding (a docked panel gets it from its panel body), so Weight, the section titles and the profile buttons touched the border. The popover now has `--space-3` on every side and is 324px wide instead of 300, so the controls keep the width they had.
+
+### src/ui/home-files.ts, src/ui/home.ts, src/app.ts · right-click on the home screen, and no browser menu
+- refers-to: src/ui/home-files.ts :: HomeFilesDeps.menu, contextmenu; src/ui/home.ts :: HomeDeps.fileMenu, reload; src/app.ts :: homeFileCmds, homeFileMenu, deleteHomeFile, document contextmenu
+- kind: decision
+- logged: v0.71.1 · 2026-12-11
+
+Right-clicking a file card on the home screen showed the web view's own menu (Back, Forward, Stop, Reload), which does nothing useful and Reload throws away unsaved work. A card now opens a formpath menu: Open, Remove from Recent (only when the file is in Recent) and Delete from Library... (the same question and call as the Library dialog's Delete; it also leaves Recent). Its commands live in their own `Commands` set, so they are not in the command search, the shortcuts or the agents' catalogue. After a change the home lists refresh through `patchList`, so nothing is rebuilt. Everywhere else a right-click that no formpath menu handles is now refused, so the web view's menu never appears; fields, text areas, editable text, the terminal and Chat messages keep the browser's menu for copy and paste, and Shift+right-click keeps it everywhere for inspecting a development build. Checked in Chrome, also throttled: the card menu opens at the pointer and Remove from Recent takes the file out of Recent; Delete was not run against a real library here.
+
+### ../setup/i18n.py, src/i18n/ignore.json, src/i18n/keys.json · the extractor and keys.json in step again
+- refers-to: ../setup/i18n.py :: NAMED, named, inner, NOT_TEXT, IGNORE, harvest, drift, extract, check, CODEISH; src/i18n/ignore.json; src/i18n/keys.json; src/i18n/locales/*.json
+- kind: decision
+- logged: v0.71.1 · 2026-12-11
+
+`./formpath i18n extract` on main would have added 226 keys and dropped 15, because keys.json had been kept by hand while the extractor missed three kinds of text. Named placeholders (`{program}`, `{app}`, `{noun}`) were not renumbered, so the shared dock's sentences were rejected as code; they are now `{0}`, `{1}` in order, which is the form the runtime's pattern lookup matches once the adapter has filled them. A key that starts with a placeholder now needs two lowercase words after it, not four, so `{0} is installed. It may ...` counts. Strings inside a template's `${...}` (`<optgroup label="${t('Built-in')}">`) were thrown away with the template; they are harvested now, which is why Built-in, Saved and the library kit lines stop being hand-kept. SVG path data, `X-` header names, `KeyA`-style key codes and class lists are filtered by `NOT_TEXT`; font family names, script codes, PDF names and the generative prompt fragments that are not interface text are listed in `src/i18n/ignore.json`, which extract leaves out. `check` now also fails when keys.json is behind the source and lists what to add and drop, so a hand-kept list can no longer pass. After extract and prune: 4359 keys, 33 stale rows gone from every table, 162 new keys with no translation yet (`check` says FAIL for each language until they are translated; `./formpath i18n missing LANG` lists them).
+
+### src/ui/home-demos.ts, src/ui/home.ts, public/demo-thumbs, ../setup/thumbs.py · the demo cards show the real demos, light and dark
+- refers-to: src/ui/home-demos.ts :: DemoCard, demoShot; src/ui/home.ts :: demos; src/styles/shell.css :: .cv-home-demo-pic, .cv-home-demo-shot; public/demo-thumbs/*.webp; ../setup/thumbs.py; ../formpath :: thumbs
+- kind: decision
+- logged: v0.71.1 · 2026-12-11
+
+The three demo cards drew hand-made SVG sketches of the demos (`svg`, `petals`, `glyphs`, `tiles`, `blend` and the `cv-demo-a`, `-b`, `-c`, `-line` classes, all removed). Each card now shows a picture of the real document: `./formpath thumbs` opens each demo in a running development window, renders the union of its artboards with `renderRegion` (transparent, so formpath's own renderer draws the art) and lays it over the artboards filled white for `-light.webp` and black for `-dark.webp`, 960 x 540, gaps between artboards left transparent so the card's surface shows through. The poster and pattern demos paint a full-artboard backdrop of their own, so their two pictures look the same; the icons demo shows the difference. A card holds both pictures, stacked in the space `.cv-home-demo-pic` already reserves (16:9), with their size given; CSS on `body.theme-light` (and `html.theme-light-pending` before the body exists) chooses which one is visible, so the first paint shows the right one, a theme switch changes only `visibility`, nothing is rebuilt, and both stay decoded so nothing blinks. Run `./formpath thumbs ADDRESS` again whenever a demo changes; it needs Python's playwright and the `#claim=` address `./formpath boot` prints. Checked in Chrome, also with the CPU slowed 4x and a slow network: dark theme shows the dark pictures, the title bar's Light or dark button shows the light ones with every card box unchanged, a reload in the light theme opens on the light ones; the built engine serves the files as `image/webp`.

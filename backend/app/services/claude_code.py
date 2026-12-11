@@ -328,9 +328,22 @@ def open_tab(prompt: str | None = None, cols: int = 100, rows: int = 30, fresh: 
     except BaseException:
         revoke(token)
         raise
+    session.renew = lambda: _renew(session, found["path"], prompt, resume, folder)
     if later:
         type_when_ready(session, later)
     return session.describe()
+
+
+def _renew(session: terminal.Session, path: str, prompt: str | None, resume: str | None, folder: Path):
+    token, mcp_file = issue()
+    try:
+        cmd, later = launch(path, mcp_file, prompt, resume, token, folder)
+    except BaseException:
+        revoke(token)
+        raise
+    revoke(session.token)
+    session.argv, session.token = cmd, token
+    return (lambda: type_when_ready(session, later)) if later else None
 
 
 def _blank_usage() -> dict:
