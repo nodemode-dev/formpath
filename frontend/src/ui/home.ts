@@ -2,7 +2,7 @@ import type { Engine } from '../engine';
 import { t } from '../i18n';
 import { brandMark } from './brand';
 import { el, setClass, setDisabled, setHidden, setText } from './dom';
-import { DEMO_CARDS } from './home-demos';
+import { DEMO_CARDS, demoShot } from './home-demos';
 import { HomeFiles } from './home-files';
 import { icon } from './icons';
 
@@ -47,7 +47,7 @@ export class HomeScreen {
     const cmdItem = (cmd: string, ic: string, label: string): string => `<button class="cv-home-nav-item" type="button" data-cmd="${cmd}">${icon(ic, 16)}<span>${label}</span></button>`;
     const key = (k: string): string => `<kbd class="cv-key">${mod}</kbd><kbd class="cv-key">${k}</kbd>`;
     const formats = FORMATS.map((f) => `<span class="cv-home-format">${f}</span>`).join('');
-    const demos = DEMO_CARDS.map((c) => `<button class="cv-home-demo" type="button" data-demo-open="${c.id}" aria-busy="false"><span class="cv-home-demo-pic">${c.art}</span><span class="cv-home-demo-title">${c.title}</span><span>${c.blurb}</span></button>`).join('');
+    const demos = DEMO_CARDS.map((c) => `<button class="cv-home-demo" type="button" data-demo-open="${c.id}" aria-busy="false"><span class="cv-home-demo-pic"><img class="cv-home-demo-shot is-light" src="${demoShot(c.id, 'light')}" alt="" width="960" height="540" draggable="false"><img class="cv-home-demo-shot is-dark" src="${demoShot(c.id, 'dark')}" alt="" width="960" height="540" draggable="false"></span><span class="cv-home-demo-title">${c.title}</span><span>${c.blurb}</span></button>`).join('');
     const sizes = PRESETS.map((p) => `<button class="cv-home-size" type="button" data-preset="${p.id}"><span class="cv-home-size-box"><span style="aspect-ratio: ${p.w} / ${p.h}"></span></span><span class="cv-home-size-name">${p.name}</span><span class="cv-home-size-meta">${p.w} × ${p.h} ${p.unit}</span></button>`).join('');
     this.root.innerHTML = `<nav class="cv-home-nav" aria-label="Home">
       <div class="cv-home-brand">${brandMark(26)}formpath <span translate="no">by nodemode.ai</span></div>
