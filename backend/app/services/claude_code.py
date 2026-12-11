@@ -16,6 +16,9 @@ from app.services import agent_lookup, terminal
 
 INAPP_HEADER = "x-formpath-inapp"
 TOKENS: dict[str, Path | None] = {}
+FILES: dict[str, list[Path]] = {}
+BESIDE = ".formpath-tab"
+PASTE = ("\x1b[200~", "\x1b[201~")
 KEEP_ENV = agent_lookup.KEEP_ENV
 OVERRIDES = {"claude": ("FORMPATH_CLAUDE_BIN",), "codex": ("FORMPATH_CODEX_BIN",), "cursor": ("FORMPATH_CURSOR_BIN",), "antigravity": ("FORMPATH_ANTIGRAVITY_BIN",), "grok": ("FORMPATH_GROK_BIN",)}
 SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin", "grok": "grokBin"}
@@ -139,6 +142,54 @@ def revoke(token: str | None) -> None:
     path = TOKENS.pop(token, None) if token else None
     if path is not None:
         path.unlink(missing_ok=True)
+    _drop(FILES.pop(token, []) if token else [])
+
+
+def _drop(paths: list[Path]) -> None:
+    for gone in paths:
+        try:
+            gone.unlink()
+            if gone.parent.name == BESIDE:
+                gone.parent.rmdir()
+        except OSError:
+            pass
+
+
+def _private_file(path: Path, text: str) -> Path:
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as handle:
+        handle.write(text)
+    return path
+
+
+def note_file(token: str, text: str = NOTE) -> str:
+    token_dir().mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = _private_file(token_dir() / f"note-{secrets.token_hex(8)}.txt", text)
+    FILES.setdefault(token, []).append(path)
+    return str(path)
+
+
+def beside(folder: Path, token: str, *paths: str) -> list[str]:
+    home = folder / BESIDE
+    home.mkdir(mode=0o700, exist_ok=True)
+    out = []
+    for path in paths:
+        source = Path(path)
+        copy = _private_file(home / f"{secrets.token_hex(8)}{source.suffix}", source.read_text(encoding="utf-8"))
+        FILES.setdefault(token, []).append(copy)
+        out.append(os.path.join(BESIDE, copy.name))
+    return out
+
+
+def windows_words(path: str, mcp_file: str, token: str, folder: Path, text: str = NOTE) -> tuple[str, str, str]:
+    note = note_file(token, text)
+    path, mcp_file, note = agent_lookup.short_name(path), agent_lookup.short_name(mcp_file), agent_lookup.short_name(note)
+    if spaced(mcp_file) or spaced(note):
+        mcp_file, note = beside(folder, token, mcp_file, note)
+    return path, mcp_file, note
+
+
+def spaced(word: str) -> bool:
+    return any(c in word for c in " \t")
 
 
 def is_inapp(value: str | None) -> bool:
@@ -160,6 +211,9 @@ def _forget_file(token: str) -> None:
         path.unlink()
     except OSError:
         pass
+    copies = [p for p in FILES.get(token, []) if p.suffix == ".json"]
+    FILES[token] = [p for p in FILES.get(token, []) if p not in copies]
+    _drop(copies)
 
 
 def token_dir() -> Path:
@@ -204,17 +258,52 @@ def _start(cmd: list[str]) -> list[str]:
         raise ValueError(str(exc)) from None
 
 
-def argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None) -> list[str]:
-    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab", "--append-system-prompt", NOTE]
+def _words(path: str, mcp_file: str, prompt: str | None, resume: str | None = None, note: str | None = None) -> list[str]:
+    cmd = [path, "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab"] + (["--append-system-prompt-file", note] if note else ["--append-system-prompt", NOTE])
     if resume:
         cmd += ["--resume", resume]
-    started = _start(cmd)
-    if not prompt:
-        return started
+    if prompt:
+        cmd += ["--", prompt]
+    return agent_lookup.start_argv(cmd, _start_env(path))
+
+
+def argv(path: str, mcp_file: str, prompt: str | None, resume: str | None = None, note: str | None = None) -> list[str]:
     try:
-        return agent_lookup.start_argv(cmd + ["--", prompt], _start_env(path))
-    except agent_lookup.CommandLineRefused:
-        raise ValueError(f"Claude Code at {path} starts through the Windows command interpreter, which would change this message (a line break, a quote, any of % ^ & | < > ! ( ), or a space when the program's path has one). Send it from the Chat tab, which passes it through standard input, or install Claude Code with: {INSTALL_CMD}") from None
+        return _words(path, mcp_file, prompt, resume, note)
+    except agent_lookup.CommandLineRefused as exc:
+        raise ValueError(str(exc)) from None
+
+
+def launch(path: str, mcp_file: str, prompt: str | None, resume: str | None, token: str, folder: Path) -> tuple[list[str], str | None]:
+    try:
+        return _words(path, mcp_file, prompt, resume), None
+    except agent_lookup.CommandLineRefused as exc:
+        if not agent_lookup.windows():
+            raise ValueError(str(exc)) from None
+    try:
+        path, mcp_file, note = windows_words(path, mcp_file, token, folder)
+        try:
+            return _words(path, mcp_file, prompt, resume, note), None
+        except agent_lookup.CommandLineRefused:
+            if not prompt:
+                raise
+        return _words(path, mcp_file, None, resume, note), prompt
+    except agent_lookup.CommandLineRefused as exc:
+        raise ValueError(str(exc)) from None
+
+
+def type_when_ready(session: terminal.Session, text: str, limit: float = 45.0) -> None:
+    def wait() -> None:
+        started, seen, still = time.time(), "", 0.0
+        while session.alive and time.time() - started < limit:
+            time.sleep(0.3)
+            now = session.scrollback()[-2000:]
+            still = still + 0.3 if now and now == seen else 0.0
+            seen = now
+            if still >= 1.5:
+                terminal.write(session.id, PASTE[0] + text.replace(PASTE[1], "") + PASTE[1] + "\r")
+                return
+    threading.Thread(target=wait, name=f"first-message-{session.id}", daemon=True).start()
 
 
 def status() -> dict:
@@ -239,13 +328,16 @@ def open_tab(prompt: str | None = None, cols: int = 100, rows: int = 30, fresh: 
         raise LookupError(found["said"])
     prompt = prompt or _pref("claudeFirstMessage") or None
     title = "Claude Code (from Chat)" if resume else "Claude Code"
-    folder = str(workdir())
+    folder = workdir()
     token, mcp_file = issue()
     try:
-        session = terminal.open_session(folder, cols, rows, title, argv(found["path"], mcp_file, prompt, resume), child_env(found["path"]), "claude", token)
+        cmd, later = launch(found["path"], mcp_file, prompt, resume, token, folder)
+        session = terminal.open_session(str(folder), cols, rows, title, cmd, child_env(found["path"]), "claude", token)
     except BaseException:
         revoke(token)
         raise
+    if later:
+        type_when_ready(session, later)
     return session.describe()
 
 
@@ -298,11 +390,22 @@ def chat_image(name: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def _chat_argv(path: str, mcp_file: str, text: str, session: str | None) -> tuple[list[str], str | None]:
+def _chat_words(path: str, mcp_file: str, session: str | None, note: str | None = None) -> list[str]:
     cmd = [path, "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-           "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab", "--append-system-prompt", CHAT_NOTE]
+           "--mcp-config", mcp_file, "--allowedTools", "mcp__formpath_tab"] + (["--append-system-prompt-file", note] if note else ["--append-system-prompt", CHAT_NOTE])
     if session:
         cmd += ["--resume", session]
+    return cmd
+
+
+def _chat_argv(path: str, mcp_file: str, text: str, session: str | None, token: str | None = None, folder: Path | None = None) -> tuple[list[str], str | None]:
+    cmd = _chat_words(path, mcp_file, session)
+    try:
+        agent_lookup.start_argv(cmd, _start_env(path))
+    except agent_lookup.CommandLineRefused:
+        if agent_lookup.windows() and token and folder:
+            path, mcp_file, note = windows_words(path, mcp_file, token, folder, CHAT_NOTE)
+            cmd = _chat_words(path, mcp_file, session, note)
     if via_cmd(path):
         return _start(cmd), text
     return _start(cmd + ["--", text]), None
@@ -330,7 +433,7 @@ def _run(text: str, path: str, folder: str) -> None:
     token = None
     try:
         token, mcp_file = issue()
-        cmd, feed = _chat_argv(path, mcp_file, text, CHAT["session"])
+        cmd, feed = _chat_argv(path, mcp_file, text, CHAT["session"], token, Path(folder))
         proc = subprocess.Popen(cmd, cwd=folder, env=child_env(path), stdin=subprocess.DEVNULL if feed is None else subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, encoding="utf-8", errors="replace")
         CHAT["proc"] = proc
