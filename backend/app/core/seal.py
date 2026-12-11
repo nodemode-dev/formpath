@@ -6,7 +6,7 @@ import secrets
 SERVICE = "FormPath"
 ACCOUNT = "settings-seal"
 FIELD = "seal"
-LATER = ("codexBin", "cursorBin", "antigravityBin")
+LATER = ("codexBin", "cursorBin", "antigravityBin", "grokBin")
 SEALED = ("claudeBin", "claudeFolder") + LATER
 _CACHE: dict = {"tried": False, "available": False, "key": None}
 

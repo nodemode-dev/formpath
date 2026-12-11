@@ -1,6 +1,6 @@
 # Agents and MCP
 
-formpath's engine serves an MCP endpoint at `POST /mcp` (stateless JSON-RPC). `./formpath mcp` is a stdio bridge to it for Claude Code, Codex, Cursor, Antigravity and other clients, and starts the engine when it is not running.
+formpath's engine serves an MCP endpoint at `POST /mcp` (stateless JSON-RPC). `./formpath mcp` is a stdio bridge to it for Claude Code, Codex, Cursor, Antigravity, Grok and other clients, and starts the engine when it is not running.
 
 ```text
 agent -> ./formpath mcp (stdio) -> POST /mcp -> window long-poll POST /api/mcp/bridge/next -> AgentBridge.run() -> engine

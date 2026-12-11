@@ -17,8 +17,8 @@ from app.services import agent_lookup, terminal
 INAPP_HEADER = "x-formpath-inapp"
 TOKENS: dict[str, Path | None] = {}
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMPATH_CLAUDE_BIN",), "codex": ("FORMPATH_CODEX_BIN",), "cursor": ("FORMPATH_CURSOR_BIN",), "antigravity": ("FORMPATH_ANTIGRAVITY_BIN",)}
-SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin"}
+OVERRIDES = {"claude": ("FORMPATH_CLAUDE_BIN",), "codex": ("FORMPATH_CODEX_BIN",), "cursor": ("FORMPATH_CURSOR_BIN",), "antigravity": ("FORMPATH_ANTIGRAVITY_BIN",), "grok": ("FORMPATH_GROK_BIN",)}
+SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin", "grok": "grokBin"}
 OTHERWISE = "give its path in Preferences"
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
@@ -54,7 +54,7 @@ def prefs() -> dict:
 
 def save_prefs(values: dict) -> dict:
     current = {k: v for k, v in prefs().items() if k not in ("seal", "sealBroken")}
-    for key in ("claudeBin", "claudeFolder", "claudeFirstMessage", "codexBin", "cursorBin", "antigravityBin"):
+    for key in ("claudeBin", "claudeFolder", "claudeFirstMessage", "codexBin", "cursorBin", "antigravityBin", "grokBin"):
         if key in values and isinstance(values[key], str):
             current[key] = values[key].strip()
     prefs_file().write_text(json.dumps(seal.sign(current), indent=2), encoding="utf-8")

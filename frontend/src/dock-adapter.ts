@@ -97,7 +97,9 @@ function socketChannel(socket: WebSocket): DockChannel {
   };
 }
 
-const record = (info: TerminalInfo): DockTerminal<'antigravity'> => ({ id: info.id, title: info.title, alive: info.alive, kind: info.kind, ...(info.cwd ? { tip: info.cwd } : {}) });
+export type OwnKind = 'antigravity' | 'grok';
+
+const record = (info: TerminalInfo): DockTerminal<OwnKind> => ({ id: info.id, title: info.title, alive: info.alive, kind: info.kind, ...(info.cwd ? { tip: info.cwd } : {}) });
 
 export interface DockDeps {
   context(): string;
@@ -112,7 +114,7 @@ const imeEscape = (e: KeyboardEvent): void => {
   if (e.key === 'Escape' && (e.isComposing || e.keyCode === 229) && document.querySelector('.ft-tour:not([hidden])')) Object.defineProperty(e, 'key', { value: 'Process' });
 };
 
-export function formpathDock(deps: DockDeps): DockAdapter<'antigravity'> {
+export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
   window.addEventListener('keydown', imeEscape, true);
   return {
     words: {
@@ -132,7 +134,7 @@ export function formpathDock(deps: DockDeps): DockAdapter<'antigravity'> {
     },
     isDockChord: (e) => (isMac ? e.metaKey : e.ctrlKey) && e.altKey && e.shiftKey && (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() === 'T' : e.code === 'KeyT'),
     chordLabel: () => `${chord}T`,
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity'] }),
+    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
     classes: { iconButton: 'cv-icon-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-input', note: 'cv-note' },
     t: (_key, english) => t(english),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },

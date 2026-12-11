@@ -181,7 +181,7 @@ export class SettingsDialog extends Dialog {
   private readonly llmKey = el<HTMLInputElement>('<input class="cv-input" type="password" autocomplete="off" aria-label="Language model key">');
   private readonly llmNote = el('<p class="cv-note" role="status">Any OpenAI-compatible service: Ollama (http://localhost:11434/v1) or LM Studio (http://localhost:1234/v1) on this computer, or OpenAI, OpenRouter and others with a key. The engine keeps the key in your system password store and never shows it.</p>');
   private readonly mcpNote = el('<p class="cv-note" role="status"></p>');
-  private readonly places = new Map<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin', HTMLInputElement>();
+  private readonly places = new Map<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', HTMLInputElement>();
   private readonly placeNote = el('<p class="cv-note" role="status"></p>');
   workspaceLock: { get(): boolean; set(on: boolean): void } | null = null;
 
@@ -264,7 +264,7 @@ export class SettingsDialog extends Dialog {
     const nm = el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" aria-label="NodeMode address">');
     nm.addEventListener('change', () => { if (/^https?:\/\/./.test(nm.value.trim())) this.change({ nodemodeUrl: nm.value.trim() }); });
     this.ctl.nodemodeUrl = nm;
-    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity']] as const).map(([key, label]) => {
+    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity'], ['grokBin', 'Grok']] as const).map(([key, label]) => {
       const c = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" autocomplete="off">');
       c.setAttribute('aria-label', label);
       c.addEventListener('change', () => void api.claudePrefs({ [key]: c.value.trim() }).then(() => this.loadPlaces(), () => this.loadPlaces()));
@@ -329,7 +329,7 @@ export class SettingsDialog extends Dialog {
     void this.refreshLibrary();
     void this.loadLlm();
     void this.loadPlaces();
-    void api.mcpStatus().then((s) => setText(this.mcpNote, s ? `Lets Claude Code, Codex, Cursor, Antigravity or another MCP client draw in the open document; each change is an undoable step. Endpoint: ${s.endpoint} (${s.tools} tools). Claude Code: claude mcp add --transport http formpath ${s.endpoint}, or the stdio bridge ./formpath mcp.` : 'The engine is offline: start it with ./formpath boot to connect agents.'));
+    void api.mcpStatus().then((s) => setText(this.mcpNote, s ? `Lets Claude Code, Codex, Cursor, Antigravity, Grok or another MCP client draw in the open document; each change is an undoable step. Endpoint: ${s.endpoint} (${s.tools} tools). Claude Code: claude mcp add --transport http formpath ${s.endpoint}, or the stdio bridge ./formpath mcp.` : 'The engine is offline: start it with ./formpath boot to connect agents.'));
     if (section && this.sections.has(section)) this.showSection(section);
     this.syncTheme();
     this.open();

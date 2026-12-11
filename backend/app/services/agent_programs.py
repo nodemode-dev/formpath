@@ -12,8 +12,10 @@ PROGRAMS = {
     "codex": {"bin": "codex", "title": "Codex", "install": "npm install -g @openai/codex"},
     "cursor": {"bin": "cursor-agent", "title": "Cursor", "install": "curl https://cursor.com/install -fsS | bash"},
     "antigravity": {"bin": "agy", "title": "Antigravity", "install": agent_lookup.install("antigravity")},
+    "grok": {"bin": "grok", "title": "Grok", "install": agent_lookup.install("grok")},
 }
-TABS = ("codex", "cursor", "antigravity")
+TABS = ("codex", "cursor", "antigravity", "grok")
+OWN_FOLDER = ("antigravity", "grok")
 TAB_ENTRY = "formpath_tab"
 CACHE_SECONDS = 60.0
 _cache: dict = {"at": 0.0, "value": None}
@@ -81,8 +83,13 @@ def tab_folder(kind: str) -> Path:
     return folder
 
 
-def _tab_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+def _tab_file(folder: Path, kind: str = "antigravity") -> Path:
+    return folder / ".mcp.json" if kind == "grok" else folder / ".agents" / "mcp_config.json"
+
+
+def _tab_entry(kind: str, token: str) -> dict:
+    url, headers = f"{terminal.engine_url()}/mcp", {claude_code.INAPP_HEADER: token}
+    return {"type": "http", "url": url, "headers": headers} if kind == "grok" else {"serverUrl": url, "headers": headers}
 
 
 def _tab_servers(path: Path) -> dict:
@@ -100,15 +107,15 @@ def _tab_replace(path: Path, data: dict) -> None:
     os.replace(part, path)
 
 
-def write_tab_entry(folder: Path, token: str) -> None:
-    path = _tab_file(folder)
+def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    path = _tab_file(folder, kind)
     data = _tab_servers(path)
-    data.setdefault("mcpServers", {})[TAB_ENTRY] = {"serverUrl": f"{terminal.engine_url()}/mcp", "headers": {claude_code.INAPP_HEADER: token}}
+    data.setdefault("mcpServers", {})[TAB_ENTRY] = _tab_entry(kind, token)
     _tab_replace(path, data)
 
 
-def remove_tab_entry(folder: Path, token: str) -> None:
-    path = _tab_file(folder)
+def remove_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    path = _tab_file(folder, kind)
     try:
         data = _tab_servers(path)
         entry = data.get("mcpServers", {}).get(TAB_ENTRY)
@@ -121,8 +128,8 @@ def remove_tab_entry(folder: Path, token: str) -> None:
 
 
 def forget_tab(kind: str, token: str) -> None:
-    if kind == "antigravity":
-        remove_tab_entry(config.data_dir() / "agent-tabs" / kind, token)
+    if kind in OWN_FOLDER:
+        remove_tab_entry(config.data_dir() / "agent-tabs" / kind, token, kind)
 
 
 def open_terminal(kind: str, cols: int = 100, rows: int = 30) -> dict:
@@ -133,7 +140,7 @@ def open_terminal(kind: str, cols: int = 100, rows: int = 30) -> dict:
     if found.state != "runs":
         raise LookupError(claude_code.said(found))
     path = found.path
-    own = tab_folder(kind) if kind == "antigravity" else None
+    own = tab_folder(kind) if kind in OWN_FOLDER else None
     folder = str(own or claude_code.workdir())
     if kind == "cursor":
         write_cursor_config(folder)
@@ -141,12 +148,12 @@ def open_terminal(kind: str, cols: int = 100, rows: int = 30) -> dict:
     env = claude_code.child_env(path) | {TOKEN_VAR: token}
     try:
         if own:
-            write_tab_entry(own, token)
+            write_tab_entry(own, token, kind)
         session = terminal.open_session(folder, cols, rows, program["title"], claude_code._start([path] + (codex_args() if kind == "codex" else [])), env, kind, token)
     except BaseException:
         claude_code.revoke(token)
         if own:
-            remove_tab_entry(own, token)
+            remove_tab_entry(own, token, kind)
         raise
     _cache["value"] = None
     return session.describe()

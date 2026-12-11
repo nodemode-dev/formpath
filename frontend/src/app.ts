@@ -113,7 +113,7 @@ import { Rail } from './ui/rail';
 import { Stage } from './ui/stage';
 import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
-import { formpathDock, outsideAgents } from './dock-adapter';
+import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
 import { Catalogue } from './automation/catalogue';
 import { SpellingDialog, resetSpellCache } from './ui/panels/spelling';
 import { SeparationsDialog } from './ui/panels/separations';
@@ -376,7 +376,7 @@ export function startApp(): void {
   new HelpBar(q(root, '.fp-helpbar'), engine);
   late.task = new TaskBar(q(document.body, '#overlay-root'), stageEl, engine, commands);
   applyUiPrefs(prefs);
-  const termDock: AgentDock<'antigravity'> = new AgentDock(formpathDock({
+  const termDock: AgentDock<OwnKind> = new AgentDock(formpathDock({
     context: () => {
       const p = engine.current;
       if (!p) return 'formpath window: no document is open';
