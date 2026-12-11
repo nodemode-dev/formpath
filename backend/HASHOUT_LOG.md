@@ -1191,3 +1191,10 @@ Chat put the message after `--` on `claude -p`'s command line unless the program
 - logged: v0.71.0 · 2026-12-11
 
 An update or uninstall while FormPath runs failed to replace `formpath-engine.exe`, the sidecar `externalBin` installs (Tauri drops the target triple from its name). Both hooks run `"$SYSDIR\taskkill.exe" /F /T /IM formpath-engine.exe` through `nsExec`, discard the exit code (`Pop $0`, nothing to stop is fine) and wait 800 ms for Windows to release the file, as formpdf does. Not run on Windows.
+
+### src-tauri/src/system_wayland.rs, src-tauri/src/main.rs · the Linux AppImage uses the system's Wayland libraries
+- refers-to: src-tauri/src/system_wayland.rs :: use_system_wayland; src-tauri/src/main.rs :: main
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The family's module from FormVis 2.10.1, with `FORMPATH_BUNDLED_WAYLAND` and `formpath:` in its message. Inside an AppImage the bundled libwayland copies are older than what the system's Mesa EGL driver needs, and WebKitGTK stopped at start with `EGL_BAD_PARAMETER` on Wayland desktops. `use_system_wayland` runs first in `main()` on Linux: when the system has its own copies it starts the program once more with them in `LD_PRELOAD`; `FORMPATH_BUNDLED_WAYLAND=1` keeps the AppImage's own. deb, rpm and Flatpak do not carry the libraries and are not affected. `cargo check` passes; not run on a real Wayland desktop.
