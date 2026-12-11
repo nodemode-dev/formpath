@@ -242,14 +242,6 @@ def _start_env(path: str) -> dict | None:
     return child_env(path) if os.name == "nt" else None
 
 
-def via_cmd(path: str) -> bool:
-    """Whether this program would start through the Windows command interpreter: a .cmd or .bat that is not an npm, pnpm
-    or bun shim the shared finder can start directly."""
-    if not agent_lookup.windows() or not agent_lookup.batch_file(path):
-        return False
-    direct = agent_lookup.shim_target(path, _start_env(path))
-    return not direct or agent_lookup.batch_file(direct[0])
-
 
 def _start(cmd: list[str]) -> list[str]:
     try:
@@ -398,7 +390,7 @@ def _chat_words(path: str, mcp_file: str, session: str | None, note: str | None 
     return cmd
 
 
-def _chat_argv(path: str, mcp_file: str, text: str, session: str | None, token: str | None = None, folder: Path | None = None) -> tuple[list[str], str | None]:
+def _chat_argv(path: str, mcp_file: str, session: str | None, token: str | None = None, folder: Path | None = None) -> list[str]:
     cmd = _chat_words(path, mcp_file, session)
     try:
         agent_lookup.start_argv(cmd, _start_env(path))
@@ -406,9 +398,7 @@ def _chat_argv(path: str, mcp_file: str, text: str, session: str | None, token: 
         if agent_lookup.windows() and token and folder:
             path, mcp_file, note = windows_words(path, mcp_file, token, folder, CHAT_NOTE)
             cmd = _chat_words(path, mcp_file, session, note)
-    if via_cmd(path):
-        return _start(cmd), text
-    return _start(cmd + ["--", text]), None
+    return _start(cmd)
 
 
 def _feed(proc: subprocess.Popen, text: str) -> None:
@@ -433,12 +423,11 @@ def _run(text: str, path: str, folder: str) -> None:
     token = None
     try:
         token, mcp_file = issue()
-        cmd, feed = _chat_argv(path, mcp_file, text, CHAT["session"], token, Path(folder))
-        proc = subprocess.Popen(cmd, cwd=folder, env=child_env(path), stdin=subprocess.DEVNULL if feed is None else subprocess.PIPE,
+        cmd = _chat_argv(path, mcp_file, CHAT["session"], token, Path(folder))
+        proc = subprocess.Popen(cmd, cwd=folder, env=child_env(path), stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, encoding="utf-8", errors="replace")
         CHAT["proc"] = proc
-        if feed is not None:
-            threading.Thread(target=_feed, args=(proc, feed), daemon=True).start()
+        threading.Thread(target=_feed, args=(proc, text), daemon=True).start()
 
         def drain() -> None:
             for line in proc.stderr:

@@ -107,9 +107,8 @@ def test_a_program_started_through_cmd_with_plain_words_is_started(monkeypatch):
 def test_a_chat_message_through_cmd_goes_on_stdin(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setenv("COMSPEC", "cmd.exe")
-    cmd, feed = claude_code._chat_argv(SHIM, r"C:\data\mcp.json", "line one\nline & two %x%", None)
-    assert feed == "line one\nline & two %x%" and "line one\nline & two %x%" not in cmd
-    assert cmd[:3] == ["cmd.exe", "/c", SHIM]
+    cmd = claude_code._chat_argv(SHIM, r"C:\data\mcp.json", None)
+    assert cmd[:3] == ["cmd.exe", "/c", SHIM] and "--" not in cmd
 
 
 def test_a_first_message_cmd_would_change_is_typed_into_the_tab_and_the_note_goes_in_a_file(monkeypatch, tmp_path):
@@ -244,9 +243,8 @@ def test_a_batch_file_that_is_not_a_shim_stays_behind_cmd_and_is_checked(tmp_pat
 def test_the_app_sees_a_followed_shim_as_direct(tmp_path, monkeypatch):
     shim, script = _shim_folder(tmp_path, NPM_SHIM)
     monkeypatch.setattr(sys, "platform", "win32")
-    assert not claude_code.via_cmd(str(shim))
-    cmd, feed = claude_code._chat_argv(str(shim), r"C:\data\mcp.json", WEIRD, None)
-    assert feed is None and cmd[:2] == [str(tmp_path / "node.exe"), str(script)] and cmd[-1] == WEIRD
+    cmd = claude_code._chat_argv(str(shim), r"C:\data\mcp.json", None)
+    assert cmd[:2] == [str(tmp_path / "node.exe"), str(script)] and WEIRD not in cmd
 
 
 def test_setup_names_the_refusal_for_a_changed_word(monkeypatch):

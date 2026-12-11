@@ -1170,3 +1170,10 @@ Follows formpdf. `launch` tries the plain words first. When the command interpre
 - logged: v0.71.0 · 2026-12-11
 
 The shell tab starts the person's shell with no words of formpath's: `COMSPEC` when it names a file that exists, else PowerShell (`powershell.exe`, then `pwsh.exe`), else `cmd.exe`. Before, a `COMSPEC` that pointed nowhere started nothing. The folder goes to the pseudo-terminal as its working folder, never through a command line, so a folder with spaces needs no quoting and cmd.exe parses nothing formpath made. Not run on Windows.
+
+### app/services/claude_code.py · Chat sends the message on standard input, always
+- refers-to: app/services/claude_code.py :: _chat_argv, _feed, _run; tests/test_windows_start.py
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+Chat put the message after `--` on `claude -p`'s command line unless the program started through cmd.exe. It now always writes it to standard input (UTF-8, from a small thread, then closes the pipe), which `claude -p` reads when no prompt word is given, so no message is ever a word on any system. Removed: `via_cmd`, which only chose between the two. Tests changed: the two Chat tests check that the words hold no message.
