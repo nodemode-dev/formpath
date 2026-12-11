@@ -5733,3 +5733,10 @@ The picker offers exactly 26 themes (13 light). FormPath's own 13 stay (90s, Duc
 New people (no saved record) get FORM-DARK and `#ff8a4c`, FormPath's family hue. Saved choices are untouched: a saved record that lacks a theme or accent falls back to the defaults before this release (`SAVED_THEME` Studio Dark, `SAVED_ACCENT` `#f97316`), the generation 2 lavender still becomes that orange, and no storage key or generation changed; the inline boot in `index.html` follows the same rules, so the first paint matches. The title bar's Light/Dark button goes back to FORM-DARK from Light.
 
 FormPath already used `--accent-ink` for accent-tinted text, so the readable colour on the accent is `--accent-contrast`, black or white by contrast (`accentInk`), set by `applyTheme` and by the boot script; `--text-on-accent` reads it, and the three places that drew white on the accent (the dock drop label, the Add as tab label, the timeline clip) use `--text-on-accent` now. The four new theme names are translated; FORM-DARK is a name.
+
+### src/ui/ui-scale.ts, src/main.ts, src-tauri/src/ui_scale.rs · the family interface scale
+- refers-to: src/ui/ui-scale.ts (the family file, copied whole); src/main.ts :: bootScale; src-tauri/src/ui_scale.rs :: apply, ui_scale_get, ui_scale_set; src-tauri/src/main.rs :: invoke_handler, on_page_load; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+In the desktop app the interface size is the window's page zoom: `ui_scale.rs` keeps it in `ui-scale.json` in the config folder and `apply` sets it when the main window's page starts loading (chained before the existing Finished handler), so the window never paints at the wrong size and text stays sharp with each monitor's own scaling on top. The two commands are registered, listed in `build.rs` and allowed, with `core:webview:allow-set-webview-zoom`. In a browser tab `bootScale` sets CSS zoom on the root from `formai.uiScale` before `startApp` runs; `#app` stays hidden until it is ready, so nothing paints at 100% first. FormPath had no interface scale before, so nothing is carried over.
