@@ -2,6 +2,33 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.71.0 · 2026-12-11
+
+FormPath joins the Form family's suite release: Grok as a fifth agent, Install buttons, safer program starts on Windows, the family themes and an interface size. Tried in Chromium on Linux; Windows, macOS, a Wayland desktop and real installs of the five agent programs were not tried.
+
+### Added
+- Grok (xAI's `grok` program, Grok Build) is the fifth agent program beside Claude Code, Codex, Cursor and Antigravity: a Grok tab in the dock, connected to formpath's tools, and a Grok field in Preferences, Plugins, Agent Programs.
+- Install buttons: a program that is not on this computer gets an Install button in the dock's More agents menu (and Claude Code's note); one click runs its maker's installer in a dock tab with the command shown, and the program opens there when it is done. The command search also has Install Claude Code, Codex, Cursor, Antigravity and Grok.
+- The dock opens on Claude Code when it is installed and Chat was not the last tab shown.
+- Themes: 26 in all, 13 of them light. New: FORM-DARK, Paper, Mist, Sage and Blossom. New people start on FORM-DARK with FormPath's orange `#ff8a4c`; if you saved a theme and accent, you keep them and can switch at any time.
+- Text on the accent colour (primary buttons, highlighted menu rows, labels) turns black or white by contrast, so it stays readable with any accent.
+- Interface Size in Preferences, Interface: 75, 90, 100, 110, 125 or 150%, or any size from 50 to 200%. View, Interface Size has Zoom In, Zoom Out and Actual Size. The desktop app uses the window's page zoom, so text stays sharp. Ctrl/Cmd `=`, `-` and `0` stay the canvas zoom.
+- Linux AppImage: FormPath adds itself to your applications menu, with its icon, the first time it starts. A notice offers to remove it, and Preferences, General has "Add to the applications menu (AppImage)" to turn it off at any time.
+
+### Changed
+- AMOLED Black is now true black on every background, panel and field.
+- Chat sends your message to Claude Code on standard input, never on its command line.
+- The shared agent finder is 1.2.0 and the shared dock is 2.3.1.
+
+### Fixed
+- Windows: Claude Code no longer refuses to start when the command interpreter would change its words. Its instructions go in a private file, paths with spaces take their short names, and a first message that could not be passed is typed into the tab when it is ready. `./formpath claude` passes its server list in a private file.
+- Windows: the shell tab starts your shell (COMSPEC, else PowerShell, else cmd.exe) even when COMSPEC points nowhere.
+- Windows: the installer stops a running FormPath engine before it replaces or removes it, so an update no longer stops on a file in use.
+- Linux AppImage no longer crashes at start on Wayland desktops; it uses the system's Wayland libraries when present; FORMPATH_BUNDLED_WAYLAND=1 keeps the AppImage's own copies; deb, rpm and Flatpak are not affected.
+- Cursor's install command on Windows is its PowerShell line.
+- "AMOLED Black" is translated in every language.
+- The README's code sizes match the code again.
+
 ## 0.70.0 · 2026-12-09
 
 Brings formpath's MCP server and window up to the form family's agent security standard. Tried in Chromium on macOS.
