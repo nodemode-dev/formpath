@@ -1,11 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod engine_start;
 mod launch_args;
 mod opened;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
 mod text_edit;
 mod traffic_lights;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 
@@ -22,6 +27,38 @@ struct Backend(Mutex<Option<CommandChild>>);
 const FALLBACK_LOGICAL: (f64, f64) = (1323.0, 860.0);
 const MIN_LOGICAL: (f64, f64) = (980.0, 640.0);
 const SCREEN_FRACTION: f64 = 0.9;
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "ai.nodemode.formpath",
+    name: "FormPath",
+    comment: "FormPath is an open-source (Apache-2.0) vector illustration app with artboards, Pen and Curvature tools, Pathfinder, live effects, type, SVG, PDF, EPS and DXF.",
+    categories: "Graphics;VectorGraphics;",
+};
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(app: tauri::AppHandle, state: tauri::State<'_, desktop_entry::DesktopEntry>) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(app: tauri::AppHandle, on: bool) -> Result<desktop_entry::Outcome, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
 
 fn kill_backend(handle: &tauri::AppHandle) {
     if let Some(child) = handle.state::<Backend>().0.lock().unwrap().take() {
@@ -90,8 +127,12 @@ fn check_for_updates(handle: tauri::AppHandle) {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
     let app = tauri::Builder::default();
+    #[cfg(target_os = "linux")]
+    let app = app.manage(desktop_entry::DesktopEntry::default());
     #[cfg(any(windows, target_os = "linux"))]
     let app = app.plugin(tauri_plugin_single_instance::init(|handle, argv, cwd| {
         let exe = std::env::current_exe().unwrap_or_default();
@@ -112,13 +153,25 @@ fn main() {
                 traffic_lights::place(window);
             }
         })
-        .invoke_handler(tauri::generate_handler![traffic_lights::set_window_title, reveal::app_ready, text_edit::text_edit, opened::opened_take, opened::opened_read])
+        .invoke_handler(tauri::generate_handler![
+            traffic_lights::set_window_title,
+            reveal::app_ready,
+            text_edit::text_edit,
+            opened::opened_take,
+            opened::opened_read,
+            desktop_entry_status,
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set
+        ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Backend(Mutex::new(None)))
         .manage(opened::Opened::default())
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            desktop_entry::sync(app.handle(), &DESKTOP);
             let handle = app.handle().clone();
             opened::arrive(&handle, launch_args::own());
             reveal::round_splash(&handle);
@@ -242,6 +295,9 @@ fn main() {
                         #[cfg(target_os = "macos")]
                         let builder = builder.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
                         let builder = builder.on_page_load(|window, payload| {
+                            if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+                                ui_scale::apply(window.as_ref());
+                            }
                             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
                                 traffic_lights::place(&window.as_ref().window());
                             }

@@ -1140,3 +1140,68 @@ Element loads (the Chat dock's images) use signed addresses: `fpx` expiry and `f
 Removed: the global `_allowed` skip, the window's auto-answer, and `_open_window` (a browser tab opened by the engine has no claim code, so it could never hold the key). `_allowed` stays only as the window's reported setting in `/api/mcp/status`. The engine decides before each call: `_bad_args` (unknown keys name what the tool takes, missing required, JSON types with bool kept apart from numbers, top-level enums), `_plan`, then `_consent`. Answers: deny (that tool refused for 120 s, `_declined`), once, always (that tool for any outside agent until restart, `ALWAYS_TOOLS`; never keyed on the client name). Asked every time with deny and once only: file writes (`_writes_files`), replace on an existing file, paths outside `granted()` (the Agent folder, Exports, folders the person grants through `/api/agents/folders`), `NO_ALWAYS` (commands, actions, links, variables, save and export) and calls carrying a secret. The question shows `Outside agent: <name>` (NFKC, escaped, 60 characters) or `Agent tab in formpath`, the tool and every argument escaped (Cc, Cf, Zl, Zp, Co, Cs, Cn; marks too in paths), secrets as a fingerprint; a question too long to show is refused. 90 s, at most four waiting, no window means refused. Turning outside agents off clears `ALWAYS_TOOLS`. The in-app tab is still not asked inside the agent folders, but is asked for outside paths and replaces.
 
 Agent paths are taken exactly as given: no `~`, `..`, scheme or prefix (`pipe:`, `data:`, `file:`; a Windows drive is fine) and no surrounding spaces. `for_read` and `for_write` resolve once and record the identity; `read` opens with O_NOFOLLOW_ANY (O_NOFOLLOW elsewhere), checks identity, one name and the fd's path; `write_in` writes through the parent opened with O_DIRECTORY|O_NOFOLLOW, links a new file in (never overwrites) or replaces only when `replace` is true, and refuses a hard-linked target. Model parts are read from the model's own folder through `sibling` and `read`. Commands and `links` take no paths, `place_image` refuses `link: true`, `variables import` refuses cells that are paths or web addresses (`_cells`, `_cell_is_path`; images come as `asset:<id>`), and `actions batch` and `variables export` are refused for agents (`NO_BATCH`) because the window writes those through `/api/files/write`, which is not confined; so no raw agent path is stored. `Plan.replace` is decided when the question is built, so a file that appears during the wait is never replaced. `_blocked` comes from the window's `bridge/next` body and refuses outside agents before any question. `_asking` reserves a waiting slot before the question is queued, so concurrent calls cannot pass the limit of four. A JSON-RPC body that is not an object, or whose params is not an object, gets -32600. `_tool` takes a real title and all four hints, raises on read-only and destructive together, and sets `additionalProperties: false`. Windows falls back to path writes in `write_in`.
+
+### app/services/agent_lookup.py, setup/agents.py · the shared finder 1.2.0
+- refers-to: app/services/agent_lookup.py; setup/agents.py :: LOOKUP_HASHES; tests/test_agent_manifest.py :: test_the_shared_finder_imports_nothing_from_the_app
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The file was replaced whole by the family's 1.2.0, SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`, recorded in `LOOKUP_HASHES` beside 1.1.0. New in it: Grok (`grok`, xAI's Grok Build) as a fifth program with its install lines and folders (`~/.grok/bin`; on Windows `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`), Cursor's PowerShell line on Windows, `install_argv` (the words that run a program's install line in a terminal tab: PowerShell on Windows, the login shell elsewhere) and `short_name`: on Windows `start_argv` gives a spaced program path by its 8.3 name when another word has a space, is empty or the path holds `@`, so such a start is no longer refused when the short name exists. The import test allows `ctypes`, which `short_name` uses.
+
+### app/services/agent_programs.py, app/services/claude_code.py, app/core/seal.py · Grok is the fifth agent program
+- refers-to: app/services/agent_programs.py :: PROGRAMS, TABS, OWN_FOLDER, _tab_file, _tab_entry, write_tab_entry, remove_tab_entry, forget_tab, open_terminal; app/services/claude_code.py :: OVERRIDES, SETTINGS, save_prefs; app/core/seal.py :: LATER; app/routers/terminal.py :: AgentBody; app/routers/claude_code.py :: PrefsBody
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+Grok (xAI's `grok` program, Grok Build) opens like Codex, Cursor and Antigravity: `POST /api/terminal/agent {kind: "grok"}`, the status in `/api/terminal/agents`, `FORMPATH_GROK_BIN` and the sealed `grokBin` setting. `grokBin` joins `LATER`, so a seal made before it existed still holds while it is empty. Grok Build reads a project's `.mcp.json` in Claude Code's format, so its tab works in `<data>/agent-tabs/grok`, like Antigravity's, and `write_tab_entry` puts `formpath_tab` (`type: http`, the engine's `/mcp`, the tab token in `x-formpath-inapp`) into that folder's `.mcp.json`, 0600 through a part file, other entries kept; `forget_tab` takes it out when the tab closes, only while it still holds this tab's token. Antigravity keeps `.agents/mcp_config.json` with `serverUrl`. `./formpath agents install` stays with the four programs whose user-wide files it knows; Grok gets its entry per tab.
+
+### app/services/claude_code.py, setup/claude_launch.py · Claude Code starts on Windows without cmd.exe changing a word
+- refers-to: app/services/claude_code.py :: FILES, BESIDE, PASTE, revoke, _drop, _private_file, note_file, beside, windows_words, spaced, _forget_file, _words, argv, launch, type_when_ready, open_tab, _chat_words, _chat_argv, _run; setup/claude_launch.py :: config_file, main; tests/test_windows_start.py
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+Follows formpdf. `launch` tries the plain words first. When the command interpreter would refuse them on Windows, the note goes to `--append-system-prompt-file` (a 0600 file in `AgentTokens`), the program, the server list and the note take their short names, and when a space is still left both files are copied 0600 into `.formpath-tab` in the working folder and passed by their relative paths. A first message that is still refused is no longer refused with the Chat advice: the tab starts without it and `type_when_ready` types it as a bracketed paste once the tab's output has been still for 1.5 s (45 s at most). The files belong to the tab's token: `revoke` removes them and the `.formpath-tab` folder when it is empty, and the copies of the server list go with the original on the token's first use. Chat's `claude -p` takes the same note route (`CHAT_NOTE`). Codex, Cursor, Antigravity and Grok start with the program path and Codex's `-c` words only, which cmd.exe passes unchanged; a spaced path takes its short name in `start_argv`.
+
+`./formpath claude` passed its server list as inline JSON unless the program went through cmd.exe; it now always writes it to a 0600 file from `mkstemp` and removes it when Claude Code ends. Removed: `claude_launch.via_cmd` and the shared hash-named file in the temp folder. Tests changed: the first-message test expects the typed route and the note file, and the launcher test checks the file's mode instead of `via_cmd`. Not run: Windows, real short names.
+
+### app/services/terminal.py · the shell tab on Windows
+- refers-to: app/services/terminal.py :: login_shell, _spawn, open_session
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The shell tab starts the person's shell with no words of formpath's: `COMSPEC` when it names a file that exists, else PowerShell (`powershell.exe`, then `pwsh.exe`), else `cmd.exe`. Before, a `COMSPEC` that pointed nowhere started nothing. The folder goes to the pseudo-terminal as its working folder, never through a command line, so a folder with spaces needs no quoting and cmd.exe parses nothing formpath made. Not run on Windows.
+
+### app/services/claude_code.py · Chat sends the message on standard input, always
+- refers-to: app/services/claude_code.py :: _chat_argv, _feed, _run; tests/test_windows_start.py
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+Chat put the message after `--` on `claude -p`'s command line unless the program started through cmd.exe. It now always writes it to standard input (UTF-8, from a small thread, then closes the pipe), which `claude -p` reads when no prompt word is given, so no message is ever a word on any system. Removed: `via_cmd`, which only chose between the two. Tests changed: the two Chat tests check that the words hold no message.
+
+### app/services/agent_programs.py, app/routers/terminal.py · Install buttons run the maker's installer in a tab
+- refers-to: app/services/agent_programs.py :: PROGRAMS, TITLES, install_words, _forget_when_done, install_tab; app/routers/terminal.py :: InstallBody, install_agent
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+`POST /api/terminal/install {kind, cols, rows}` (window key, loopback origin) opens a shell tab "Install <Program>" in the home folder that runs `agent_lookup.install_argv(kind)`: PowerShell on Windows, the login shell elsewhere. The line is printed first (`> line`, with `Write-Host` or `printf`), so the person sees what runs. An unknown kind is 404, a kind with no line for this system is 409, and a second click while the same install tab runs returns that tab. When the tab ends the finder's memory and both status caches are cleared, so the dock's next `agentStatus()` finds the program and opens it. Claude Code, Codex, Cursor, Antigravity and Grok each have a line. `PROGRAMS` now takes Codex's and Cursor's lines from the finder too, so the status shows Cursor's PowerShell line on Windows instead of a bash line.
+
+### src-tauri/windows/hooks.nsh, src-tauri/tauri.conf.json · the Windows installer stops the engine first
+- refers-to: src-tauri/windows/hooks.nsh :: NSIS_HOOK_PREINSTALL, NSIS_HOOK_PREUNINSTALL; src-tauri/tauri.conf.json :: bundle.windows.nsis.installerHooks
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+An update or uninstall while FormPath runs failed to replace `formpath-engine.exe`, the sidecar `externalBin` installs (Tauri drops the target triple from its name). Both hooks run `"$SYSDIR\taskkill.exe" /F /T /IM formpath-engine.exe` through `nsExec`, discard the exit code (`Pop $0`, nothing to stop is fine) and wait 800 ms for Windows to release the file, as formpdf does. Not run on Windows.
+
+### src-tauri/src/system_wayland.rs, src-tauri/src/main.rs · the Linux AppImage uses the system's Wayland libraries
+- refers-to: src-tauri/src/system_wayland.rs :: use_system_wayland; src-tauri/src/main.rs :: main
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The family's module from FormVis 2.10.1, with `FORMPATH_BUNDLED_WAYLAND` and `formpath:` in its message. Inside an AppImage the bundled libwayland copies are older than what the system's Mesa EGL driver needs, and WebKitGTK stopped at start with `EGL_BAD_PARAMETER` on Wayland desktops. `use_system_wayland` runs first in `main()` on Linux: when the system has its own copies it starts the program once more with them in `LD_PRELOAD`; `FORMPATH_BUNDLED_WAYLAND=1` keeps the AppImage's own. deb, rpm and Flatpak do not carry the libraries and are not affected. `cargo check` passes; not run on a real Wayland desktop.
+
+### src-tauri/src/desktop_entry.rs, src-tauri/src/main.rs · the AppImage adds itself to the applications menu
+- refers-to: src-tauri/src/desktop_entry.rs :: Spec, sync, status, set_enabled; src-tauri/src/main.rs :: DESKTOP, desktop_entry_status, desktop_entry_set, main; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json; src-tauri/Cargo.toml :: serde
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The family's module, copied whole. `DESKTOP` names `ai.nodemode.formpath`, FormPath, the catalogue summary and `Graphics;VectorGraphics;`. `sync` runs first in `setup` on Linux, after the Wayland restart in `main()`: inside an AppImage it writes `~/.local/share/applications/ai.nodemode.formpath.desktop` and the icons, keeps the entry pointing at the AppImage when the file moves, and does nothing when the person turned it off (a file in the config folder) or outside an AppImage. `desktop_entry_status` and `desktop_entry_set(on)` are registered on every system (off Linux they answer `none`, not an AppImage), listed in `build.rs` and allowed in the capability, since the window loads from the engine's loopback origin. The module derives `Serialize`, so `serde` (already in the lock through Tauri) is a direct dependency and has its NOTICE row. `cargo check --locked` passes; not run in a desktop session.

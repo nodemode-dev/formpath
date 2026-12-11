@@ -2,7 +2,7 @@ import type { Commands } from './commands';
 import { t } from '../i18n';
 import { el, setClass, setHidden, setText } from './dom';
 import { icon } from './icons';
-import { readChoice, setTheme } from './themes';
+import { DEFAULT_THEME, readChoice, setTheme } from './themes';
 import { enhanceSelect } from './dropdown';
 import type { DockLayout } from './dock';
 
@@ -82,7 +82,7 @@ export class TitleTools {
     this.workspaceId = () => current;
     const lock = el<HTMLButtonElement>('<button class="cv-tt-btn" type="button"></button>');
     const syncTheme = (): void => { const light = readChoice().theme === 'light'; theme.innerHTML = icon(light ? 'moon' : 'sun', 17); theme.setAttribute('aria-pressed', String(light)); };
-    theme.addEventListener('click', () => { setTheme(readChoice().theme === 'light' ? 'studio' : 'light'); syncTheme(); });
+    theme.addEventListener('click', () => { setTheme(readChoice().theme === 'light' ? DEFAULT_THEME : 'light'); syncTheme(); });
     syncTheme();
     try { const saved = localStorage.getItem('formpath.workspace') ?? 'essentials'; current = findWorkspace(RENAMED[saved] ?? saved)?.id ?? 'essentials'; } catch { }
     fillWs();

@@ -28,7 +28,7 @@ def test_the_shared_dock_folder_is_what_its_manifest_lists_and_imports_nothing_f
 
     sync = sync_module()
     assert sync.dock_problems() == []
-    assert committed()["dock"] == {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "claude", "codex", "cursor", "antigravity", "shell"]}
+    assert committed()["dock"] == {"present": True, "positions": ["bottom", "right"], "tabs": ["chat", "claude", "codex", "cursor", "antigravity", "grok", "shell"]}
     copy = tmp_path / "dock"
     shutil.copytree(sync.DOCK_DIR, copy)
     (copy / "keys.ts").write_text((copy / "keys.ts").read_text(encoding="utf-8") + "import { api } from '../io/api';\n", encoding="utf-8")
@@ -105,7 +105,7 @@ def test_the_shared_finder_imports_nothing_from_the_app():
     import re
 
     imports = set(re.findall(r"^\s*(?:from|import)\s+([\w.]+)", (REPO / LOOKUP).read_text(encoding="utf-8"), re.M))
-    assert imports == {"__future__", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"}
+    assert imports == {"__future__", "ctypes", "dataclasses", "os", "pathlib", "re", "shutil", "signal", "subprocess", "sys", "threading", "time", "winreg"}
 
 
 def test_manifest_lists_the_tools_the_server_lists():

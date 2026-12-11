@@ -113,7 +113,7 @@ import { Rail } from './ui/rail';
 import { Stage } from './ui/stage';
 import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
-import { formpathDock, outsideAgents } from './dock-adapter';
+import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
 import { Catalogue } from './automation/catalogue';
 import { SpellingDialog, resetSpellCache } from './ui/panels/spelling';
 import { SeparationsDialog } from './ui/panels/separations';
@@ -131,6 +131,8 @@ import { LibrariesPanel } from './ui/panels/library-kits';
 import { ControlBar, PaintMenu, StrokeMenu, type PaintMenuEvent } from './ui/paint-menu';
 import { canChooseSave, chooseSave, writeTo, type SaveTarget } from './io/save-target';
 import { toast } from './ui/toast';
+import { announceDesktopEntry } from './ui/desktop-entry';
+import { zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
 import { activateDocument, isProofing, onColorChange, profileList, refreshProfiles, type ProfileInfo } from './engine/color-management';
 import { invalidateLayers } from './engine/render';
 import { installColorBackend } from './io/color-ops';
@@ -376,7 +378,7 @@ export function startApp(): void {
   new HelpBar(q(root, '.fp-helpbar'), engine);
   late.task = new TaskBar(q(document.body, '#overlay-root'), stageEl, engine, commands);
   applyUiPrefs(prefs);
-  const termDock: AgentDock<'antigravity'> = new AgentDock(formpathDock({
+  const termDock: AgentDock<OwnKind> = new AgentDock(formpathDock({
     context: () => {
       const p = engine.current;
       if (!p) return 'formpath window: no document is open';
@@ -1959,6 +1961,9 @@ export function startApp(): void {
     { id: 'fit', label: 'Fit Artboard in Window', keys: ['Mod+0'], enabled: has, run: () => engine.fit() },
     { id: 'fit-all', label: 'Fit All in Window', keys: ['Alt+Mod+0'], enabled: has, run: () => engine.fitAll() },
     { id: 'actual', label: 'Actual Size', keys: ['Mod+1'], enabled: has, run: () => engine.zoomTo(1) },
+    { id: 'ui-zoom-in', label: 'Zoom In', run: () => void zoomIn() },
+    { id: 'ui-zoom-out', label: 'Zoom Out', run: () => void zoomOut() },
+    { id: 'ui-zoom-reset', label: 'Actual Size', run: () => void zoomReset() },
     { id: 'zoom-selection', label: 'Zoom to Selection', enabled: sel, run: () => engine.fitSelection() },
     viewFlag('toggle-edges', 'Show Edges', 'edges', ['Mod+H']),
     viewFlag('toggle-bbox', 'Show Bounding Box', 'boundingBox', ['Shift+Mod+B']),
@@ -1990,6 +1995,8 @@ export function startApp(): void {
     { id: 'terminal-new', label: 'New Terminal', run: () => void termDock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', keys: ['Alt+Shift+Mod+C'], run: () => void termDock.claude() },
     { id: 'claude-chat', label: 'Chat with Claude', keys: ['Alt+Shift+Mod+H'], run: () => void termDock.show('chat') },
+    ...([['claude', 'Install Claude Code'], ['codex', 'Install Codex'], ['cursor', 'Install Cursor'], ['antigravity', 'Install Antigravity'], ['grok', 'Install Grok']] as const)
+      .map(([kind, label]) => ({ id: `install-${kind}`, label, run: () => void termDock.install(kind) })),
     { id: 'manage-plugins', label: 'Manage Plugins...', run: () => void pluginsDialog.show() },
     ...Object.keys(TAB_HOMES).map((tab) => ({ id: `panel-${tab}`, label: tab.replace(/-/g, ' ').replace(/(^|\s)\w/g, (c) => c.toUpperCase()), run: () => showPanel(tab) })).filter((c) => !['panel-character', 'panel-paragraph', 'panel-glyphs', 'panel-three-d'].includes(c.id)),
     { id: 'panel-properties-col', label: 'Properties Column', checked: () => propsShown(), run: () => { store('formpath.propsCol', propsShown() ? 'hidden' : 'shown'); syncPropsCol(); } },
@@ -2097,7 +2104,7 @@ export function startApp(): void {
     { label: 'Type', items: () => ['panel-character', 'panel-paragraph', 'panel-character-styles', 'panel-paragraph-styles', 'panel-glyphs', 'panel-tabs', '-', 'hyphenation-options', 'justification-options', 'area-type-options', { label: 'Type on a Path', items: ['type-path-rainbow', 'type-path-skew', 'type-path-ribbon', 'type-path-stair', 'type-path-gravity', '-', 'type-on-path-options'] }, { label: 'Threaded Text', items: ['thread-create', 'thread-release', 'thread-remove'] }, 'toggle-area-type', { label: 'Type Orientation', items: ['type-orientation-horizontal', 'type-orientation-vertical'] }, '-', 'create-outlines', 'edit-text', 'find-replace', 'find-font', ...(prefs.showGenerative ? ['retype'] : []), '-', { label: 'Change Case', items: ['case-upper', 'case-lower', 'case-title', 'case-sentence'] }] },
     { label: 'Select', items: ['select-all', 'select-artboard', 'deselect', 'inverse', '-', 'select-above', 'select-below', '-', { label: 'Same', items: SAME.map(([k]) => `same-${k}`) }, { label: 'Object', items: OBJ.map(([k]) => `select-${k}`) }] },
     { label: 'Effect', items: () => ['apply-last-effect', 'last-effect', '-', 'raster-settings', '-', ...effectItems()] },
-    { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', 'custom-title-bar', 'menus-in-window', '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
+    { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', { label: 'Interface Size', items: ['ui-zoom-in', 'ui-zoom-out', 'ui-zoom-reset'] }, '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', 'custom-title-bar', 'menus-in-window', '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
     { label: 'Plugins', items: () => { const ids = pluginHost.commandIds(); return ['manage-plugins', ...(ids.length ? ['-', ...ids] : [])]; } },
     { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'toggle-control-bar', 'tool-columns', 'reset-panels'] },
     { label: 'Help', items: ['help', { label: 'Demos', items: DEMO_CARDS.map((d) => `demo-${d.id}`) }, '-', 'shortcuts', 'copy-error-log', 'about'] },
@@ -2353,6 +2360,6 @@ export function startApp(): void {
 
   const faces = Promise.all(['400', '500', '600'].map((w) => document.fonts.load(`${w} 12px Inter`))).catch(() => undefined);
   const openedByShell = (): void => { void import('@tauri-apps/api/core').then(async ({ invoke }) => { for (const [id, name] of await invoke<[number, string][]>('opened_take')) { try { await openFiles([new File([await invoke<ArrayBuffer>('opened_read', { id })], name)]); } catch (err) { toast(`${name}: ${message(err)}`, 'error'); } } }).catch(() => undefined); };
-  void Promise.race([faces, new Promise((r) => window.setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => { revealApp(); void offerRecovery().finally(() => { if (!('__TAURI_INTERNALS__' in window)) return; (window as unknown as { formpathOpened?: () => void }).formpathOpened = openedByShell; openedByShell(); }); }));
+  void Promise.race([faces, new Promise((r) => window.setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => { revealApp(); void announceDesktopEntry(); void offerRecovery().finally(() => { if (!('__TAURI_INTERNALS__' in window)) return; (window as unknown as { formpathOpened?: () => void }).formpathOpened = openedByShell; openedByShell(); }); }));
   void plainText; void hex;
 }

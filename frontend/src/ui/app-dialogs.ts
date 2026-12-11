@@ -11,6 +11,8 @@ import { thirdPartyNotices } from './notices';
 import { ANCHOR_SIZES, CHECKER_COLORS, CHECKER_SIZES, SNAP_ANGLE_SETS, loadPrefs, RECOVERY_CHOICES, savePrefs, UNIT_CHOICES, type CheckerColors, type CheckerSize, type Prefs } from './prefs';
 import { readChoice, setAccent, setIntensity, setTheme, themeSwatchesHtml, THEMES } from './themes';
 import { toast } from './toast';
+import { desktopEntry, setDesktopEntry } from './desktop-entry';
+import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { outsideAgents } from '../dock-adapter';
 import { ARTBOARD_PRESETS } from '../tools/view';
 import { DXF_UNITS, type DxfUnit } from '../io/dxf';
@@ -181,8 +183,12 @@ export class SettingsDialog extends Dialog {
   private readonly llmKey = el<HTMLInputElement>('<input class="cv-input" type="password" autocomplete="off" aria-label="Language model key">');
   private readonly llmNote = el('<p class="cv-note" role="status">Any OpenAI-compatible service: Ollama (http://localhost:11434/v1) or LM Studio (http://localhost:1234/v1) on this computer, or OpenAI, OpenRouter and others with a key. The engine keeps the key in your system password store and never shows it.</p>');
   private readonly mcpNote = el('<p class="cv-note" role="status"></p>');
-  private readonly places = new Map<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin', HTMLInputElement>();
+  private readonly places = new Map<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', HTMLInputElement>();
   private readonly placeNote = el('<p class="cv-note" role="status"></p>');
+  private readonly menuEntry = el<HTMLInputElement>('<input type="checkbox" aria-label="Add to the applications menu (AppImage)">');
+  private readonly menuEntryRow = row('Add to the applications menu (AppImage)', this.menuEntry);
+  private readonly scalePick = selectOf([...UI_SCALE_PRESETS.map((s) => [String(s), `${Math.round(s * 100)}%`] as const), ['custom', 'Custom']]);
+  private readonly scaleCustom = numberInput(UI_SCALE_MIN * 100, UI_SCALE_MAX * 100, 5);
   workspaceLock: { get(): boolean; set(on: boolean): void } | null = null;
 
   constructor(private readonly onPrefs: (p: Prefs) => void) {
@@ -218,10 +224,18 @@ export class SettingsDialog extends Dialog {
     const num = (key: keyof Prefs, label: string, min: number, max: number, step = 1): HTMLElement => { const c = numberInput(min, max, step); c.setAttribute('aria-label', label); c.addEventListener('change', () => { const v = c.value.trim() === '' ? NaN : Number(c.value); if (!Number.isFinite(v)) { setValue(c, String(this.prefs[key])); return; } this.change({ [key]: Math.min(max, Math.max(min, v)) } as Partial<Prefs>); }); c.addEventListener('keydown', (e) => e.stopPropagation()); this.ctl[key] = c; return row(label, c); };
     const sel = (key: keyof Prefs, label: string, choices: ReadonlyArray<readonly [string, string]>): HTMLElement => { const s = selectOf(choices); s.setAttribute('aria-label', label); s.addEventListener('change', () => this.change({ [key]: key === 'recoverySeconds' ? Number(s.value) : s.value } as Partial<Prefs>)); this.ctl[key] = s; return row(label, s); };
     const color = (key: 'guideColor' | 'gridColor', label: string): HTMLElement => { const c = el<HTMLInputElement>('<input class="cv-input" type="color">'); c.setAttribute('aria-label', label); c.addEventListener('input', () => this.change({ [key]: c.value } as Partial<Prefs>)); const b = el<HTMLButtonElement>('<button class="cv-btn" type="button">Theme colour</button>'); b.addEventListener('click', () => this.change({ [key]: '' } as Partial<Prefs>)); this.ctl[key] = c; return row(label, c, b); };
+    setHidden(this.menuEntryRow, true);
+    this.scalePick.setAttribute('aria-label', 'Interface Size');
+    this.scaleCustom.setAttribute('aria-label', 'Custom');
+    this.scalePick.addEventListener('change', () => { if (this.scalePick.value === 'custom') this.scaleCustom.focus(); else void setScale(Number(this.scalePick.value)); });
+    this.scaleCustom.addEventListener('change', () => { const v = Number(this.scaleCustom.value); if (Number.isFinite(v) && this.scaleCustom.value.trim() !== '') void setScale(v / 100); else this.paintScale(readScale()); });
+    this.scaleCustom.addEventListener('keydown', (e) => e.stopPropagation());
+    document.addEventListener(UI_SCALE_EVENT, (e) => this.paintScale((e as CustomEvent<{ scale: number }>).detail.scale));
+    this.menuEntry.addEventListener('change', () => void setDesktopEntry(this.menuEntry.checked).then((s) => { if (s) setChecked(this.menuEntry, s.enabled); }));
     const reset = el<HTMLButtonElement>('<button class="cv-btn cv-btn-danger" type="button">Reset All Preferences...</button>');
     reset.addEventListener('click', () => { void confirmAction('Reset all preferences?', 'Every preference, the panel arrangement and the tools shown go back to how formpath comes; your documents and library are kept. formpath reloads.', 'Reset').then((ok) => { if (!ok) return; for (const k of Object.keys(localStorage)) if (k.startsWith('formpath.') || k === 'nodemode_ui_settings') localStorage.removeItem(k); location.reload(); }); });
     add('General',
-      grp('Startup', check('autoShowHome', 'Show the Home screen at launch'), check('homeOnLastClose', 'Show the Home screen when the last document closes')),
+      grp('Startup', check('autoShowHome', 'Show the Home screen at launch'), check('homeOnLastClose', 'Show the Home screen when the last document closes'), this.menuEntryRow),
       grp('Transform', num('keyIncrement', 'Keyboard increment (pt)', 0.01, 1000, 0.1), check('scaleStrokes', 'Scale strokes and effects'), check('scaleCorners', 'Scale corners'), check('previewBounds', 'Use preview bounds')),
       grp('Features', check('showGenerative', 'Show generative features')),
       grp('Reset', reset));
@@ -231,6 +245,7 @@ export class SettingsDialog extends Dialog {
     lang.addEventListener('change', () => setLanguage(lang.value));
     add('Interface',
       grp('Theme', this.grid, row('Accent', this.accent), row('Accent intensity', this.intensity), nt('Theme and accent are shared with NodeMode and formvis on this device.')),
+      grp('Interface Size', row('Size', this.scalePick, this.scaleCustom)),
       grp('Language', row('Language', lang), nt('formpath reloads in the chosen language.')));
     const lock = el<HTMLInputElement>('<input type="checkbox" aria-label="Lock workspace">');
     lock.addEventListener('change', () => this.workspaceLock?.set(lock.checked));
@@ -264,7 +279,7 @@ export class SettingsDialog extends Dialog {
     const nm = el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" aria-label="NodeMode address">');
     nm.addEventListener('change', () => { if (/^https?:\/\/./.test(nm.value.trim())) this.change({ nodemodeUrl: nm.value.trim() }); });
     this.ctl.nodemodeUrl = nm;
-    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity']] as const).map(([key, label]) => {
+    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity'], ['grokBin', 'Grok']] as const).map(([key, label]) => {
       const c = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" autocomplete="off">');
       c.setAttribute('aria-label', label);
       c.addEventListener('change', () => void api.claudePrefs({ [key]: c.value.trim() }).then(() => this.loadPlaces(), () => this.loadPlaces()));
@@ -326,15 +341,24 @@ export class SettingsDialog extends Dialog {
     }
     setValue(this.intensity, String(Math.round((readChoice().intensity ?? 1) * 100)));
     this.paintRange();
+    const entry = desktopEntry();
+    setHidden(this.menuEntryRow, !entry?.appimage);
+    setChecked(this.menuEntry, !!entry?.enabled);
+    this.paintScale(readScale());
     void this.refreshLibrary();
     void this.loadLlm();
     void this.loadPlaces();
-    void api.mcpStatus().then((s) => setText(this.mcpNote, s ? `Lets Claude Code, Codex, Cursor, Antigravity or another MCP client draw in the open document; each change is an undoable step. Endpoint: ${s.endpoint} (${s.tools} tools). Claude Code: claude mcp add --transport http formpath ${s.endpoint}, or the stdio bridge ./formpath mcp.` : 'The engine is offline: start it with ./formpath boot to connect agents.'));
+    void api.mcpStatus().then((s) => setText(this.mcpNote, s ? `Lets Claude Code, Codex, Cursor, Antigravity, Grok or another MCP client draw in the open document; each change is an undoable step. Endpoint: ${s.endpoint} (${s.tools} tools). Claude Code: claude mcp add --transport http formpath ${s.endpoint}, or the stdio bridge ./formpath mcp.` : 'The engine is offline: start it with ./formpath boot to connect agents.'));
     if (section && this.sections.has(section)) this.showSection(section);
     this.syncTheme();
     this.open();
     if (section && this.sections.has(section)) this.scrollToSection(section, 'auto');
     this.queueWire();
+  }
+
+  private paintScale(scale: number): void {
+    setValue(this.scalePick, (UI_SCALE_PRESETS as readonly number[]).includes(scale) ? String(scale) : 'custom');
+    if (document.activeElement !== this.scaleCustom) setValue(this.scaleCustom, String(Math.round(scale * 100)));
   }
 
   private paintRange(): void {

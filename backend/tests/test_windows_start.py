@@ -1,4 +1,6 @@
 import importlib.util
+import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -105,16 +107,22 @@ def test_a_program_started_through_cmd_with_plain_words_is_started(monkeypatch):
 def test_a_chat_message_through_cmd_goes_on_stdin(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setenv("COMSPEC", "cmd.exe")
-    cmd, feed = claude_code._chat_argv(SHIM, r"C:\data\mcp.json", "line one\nline & two %x%", None)
-    assert feed == "line one\nline & two %x%" and "line one\nline & two %x%" not in cmd
-    assert cmd[:3] == ["cmd.exe", "/c", SHIM]
+    cmd = claude_code._chat_argv(SHIM, r"C:\data\mcp.json", None)
+    assert cmd[:3] == ["cmd.exe", "/c", SHIM] and "--" not in cmd
 
 
-def test_a_first_message_cmd_would_change_is_refused_with_the_chat_advice(monkeypatch):
+def test_a_first_message_cmd_would_change_is_typed_into_the_tab_and_the_note_goes_in_a_file(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setenv("COMSPEC", "cmd.exe")
-    with pytest.raises(ValueError, match="Chat tab"):
+    with pytest.raises(ValueError, match="command interpreter"):
         claude_code.argv(SHIM, r"C:\data\mcp.json", "draw a star & a moon")
+    token = claude_code.issue_env()
+    cmd, later = claude_code.launch(SHIM, r"C:\data\mcp.json", "draw a star & a moon", None, token, tmp_path)
+    note = cmd[cmd.index("--append-system-prompt-file") + 1]
+    assert later == "draw a star & a moon" and later not in cmd and "--append-system-prompt" not in cmd
+    assert Path(note).read_text(encoding="utf-8") == claude_code.NOTE
+    claude_code.revoke(token)
+    assert not Path(note).exists()
 
 
 def test_a_changed_batch_path_is_never_asked_for_its_version(monkeypatch):
@@ -143,9 +151,8 @@ def test_the_launcher_hands_cmd_the_server_list_as_a_file(monkeypatch, tmp_path)
     monkeypatch.setattr(launch.tempfile, "gettempdir", lambda: str(tmp_path))
     path = launch.config_file(launch.config())
     assert Path(path).parent == tmp_path and Path(path).read_text(encoding="utf-8") == launch.config()
-    monkeypatch.setattr(sys, "platform", "win32")
-    assert launch.via_cmd(agent_lookup, SHIM, WIN)
-    assert not launch.via_cmd(agent_lookup, r"C:\tools\claude.exe", WIN)
+    if os.name != "nt":
+        assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
 
 
 NPM_SHIM = """@ECHO off
@@ -236,9 +243,8 @@ def test_a_batch_file_that_is_not_a_shim_stays_behind_cmd_and_is_checked(tmp_pat
 def test_the_app_sees_a_followed_shim_as_direct(tmp_path, monkeypatch):
     shim, script = _shim_folder(tmp_path, NPM_SHIM)
     monkeypatch.setattr(sys, "platform", "win32")
-    assert not claude_code.via_cmd(str(shim))
-    cmd, feed = claude_code._chat_argv(str(shim), r"C:\data\mcp.json", WEIRD, None)
-    assert feed is None and cmd[:2] == [str(tmp_path / "node.exe"), str(script)] and cmd[-1] == WEIRD
+    cmd = claude_code._chat_argv(str(shim), r"C:\data\mcp.json", None)
+    assert cmd[:2] == [str(tmp_path / "node.exe"), str(script)] and WEIRD not in cmd
 
 
 def test_setup_names_the_refusal_for_a_changed_word(monkeypatch):

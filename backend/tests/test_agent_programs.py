@@ -88,7 +88,7 @@ def none_found(monkeypatch):
 
 def test_the_status_names_each_program_and_how_to_get_a_missing_one(client, none_found):
     found = client.get("/api/terminal/agents").json()
-    assert set(found) == {"claude", "codex", "cursor", "antigravity"}
+    assert set(found) == {"claude", "codex", "cursor", "antigravity", "grok"}
     assert found["claude"] == found["claude"] | {"installed": True, "version": "9.9.9", "signedIn": True, "title": "Claude Code", "finding": "runs", "how": "override"}
     for kind, title in (("codex", "Codex"), ("cursor", "Cursor"), ("antigravity", "Antigravity")):
         assert found[kind] == found[kind] | {"installed": False, "path": None, "version": None, "signedIn": None, "finding": "missing", "title": title}

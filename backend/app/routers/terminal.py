@@ -40,7 +40,13 @@ class OpenBody(BaseModel):
 
 
 class AgentBody(BaseModel):
-    kind: Literal["codex", "cursor", "antigravity"]
+    kind: Literal["codex", "cursor", "antigravity", "grok"]
+    cols: int = Field(100, ge=10, le=500)
+    rows: int = Field(30, ge=4, le=200)
+
+
+class InstallBody(BaseModel):
+    kind: str = Field(max_length=40)
     cols: int = Field(100, ge=10, le=500)
     rows: int = Field(30, ge=4, le=200)
 
@@ -97,6 +103,20 @@ def open_agent(body: AgentBody, request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(exc))
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"The program could not start: {exc}")
+
+
+@router.post("/install")
+def install_agent(body: InstallBody, request: Request) -> dict:
+    require_local(request)
+    window_key.require(request)
+    try:
+        return agent_programs.install_tab(body.kind, body.cols, body.rows)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc).strip("'\""))
+    except LookupError as exc:
+        raise HTTPException(status_code=409, detail=str(exc).strip("'\""))
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"The installer could not start: {exc}")
 
 
 @router.post("/{sid}/resize")

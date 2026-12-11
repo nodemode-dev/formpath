@@ -19,7 +19,7 @@ usage: ./formpath [command] [options]
   doctor              check the toolchain, installs and ports
   check               typecheck and build the frontend, compile and self-check the engine
   counts [--check]    the README's code sizes (--check: exit 1 if README.md has drifted)
-  mcp [--attach]      formpath over MCP's stdio transport, for Claude Code, Codex, Cursor, Antigravity and other MCP clients
+  mcp [--attach]      formpath over MCP's stdio transport, for Claude Code, Codex, Cursor, Antigravity, Grok and other MCP clients
                       (--attach: never start the engine; only ping until it answers)
   mcpb check|build DIR  validate the Claude Desktop extension, or write DIR/formpath-<version>.mcpb
   cli list|describe|run   the command catalogue from a terminal: list it, describe one, run one on the open window

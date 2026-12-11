@@ -37,6 +37,7 @@ class PrefsBody(BaseModel):
     codexBin: str | None = Field(None, max_length=4096)
     cursorBin: str | None = Field(None, max_length=4096)
     antigravityBin: str | None = Field(None, max_length=4096)
+    grokBin: str | None = Field(None, max_length=4096)
 
 
 def _guard(fn, *args, **kwargs):

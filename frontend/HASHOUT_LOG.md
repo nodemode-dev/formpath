@@ -5701,3 +5701,56 @@ Suggestion 8. Object > Expand ran at once with no choices. It now opens the Expa
 The family MCP security standard. The page no longer claims the key first-come: it reads `#claim=` from the address, removes it from the address bar and sessionStorage, and posts it once; a kept key that no longer works is dropped instead of reused. With the key it fetches the per-boot signing key, and `signedUrl` signs element loads (`api.chatImage`) with `fpx` and `fps`, synchronously, with a small SHA-256 and HMAC since WebCrypto is async; the expiry steps every 15 minutes, two steps ahead.
 
 Removed: the bridge's auto-answer when Outside agents is Allowed, and `outsideAgents.set('allowed')` on Always. Every question reaches the person; Always means that tool for any outside agent until formpath restarts (`consentAlwaysAll`, `consentTitle` overridden in `formpathDock`; the new strings are English only for now). A click that is not Deny within one second of the question set changing is ignored and the question is put back, so a new question cannot take a click meant for the last one. The window smoke test starts the engine with a claim code and opens `/#claim=`. `takeClaimCode` runs at every load, before anything else, so the code never stays in the address bar or sessionStorage even when a kept key still works. The bridge polls whenever outside agents are not Blocked (`app.ts`), and `api.mcpNext` sends `blocked`, so the engine refuses agents itself while Blocked; turning to Blocked stops the waiting calls.
+
+### src/dock/ · the shared dock module 2.3.1
+- refers-to: src/dock/ (all files, MANIFEST.json and CONTRACT.md included); setup/agents.py :: DOCK; agents/manifest.json :: dock.tabs; src/i18n/keys.json :: Grok
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The folder is the family's 2.3.1 byte for byte (from 2.2.1). 2.3.0 adds Grok as a listed kind with its own picture, an Install button for a missing program in More agents and in Claude Code's not-installed note when the adapter gives `install`, and opens Claude Code first when the dock opens with no tab and Chat was not the last tab; 2.3.1 gives the two Install buttons the adapter's base button class too. `DOCK.tabs` lists `grok`, so `agents/manifest.json` does. The module's own sentences are not in FormPath's tables (the extractor skips templates that start with a placeholder, and the module was never translated as a whole), so the new and changed module sentences stay English like the rest of the module's; only the name Grok is a key, as Codex, Cursor and Antigravity are. The two faults noted for 2.2.1 (focus taken after a slow start, wide signs counted as one cell) are not named as fixed in the 2.3.x contract, so `imeEscape` stays.
+
+### src/dock-adapter.ts, src/io/api.ts, src/app.ts, src/automation/catalogue.ts · Grok and the Install buttons in the window
+- refers-to: src/dock-adapter.ts :: OwnKind, record, formpathDock tabs, install; src/io/api.ts :: openAgent, installAgent, agentPrograms, claudePrefs, programPlaces, TerminalInfo; src/app.ts :: install-claude, install-codex, install-cursor, install-antigravity, install-grok; src/automation/catalogue.ts :: WINDOW_ONLY; src/ui/app-dialogs.ts :: placeRows, mcpNote
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The adapter's own kinds are `OwnKind` (`antigravity`, `grok`); `tabs().builtin` lists `grok`, and `agentStatus()` passes the engine's Grok entry through. `install(kind, {cols, rows})` posts `/api/terminal/install` and returns the tab's record, so the dock shows its Install buttons. The command catalogue has Install Claude Code, Codex, Cursor, Antigravity and Grok (found through the title bar search); they are window-only, so no agent can start an installer. Preferences > Plugins > Agent Programs has a Grok field, and the MCP note names Grok. The five commands' names are translated in every table.
+
+### src/ui/desktop-entry.ts, src/ui/toast.ts, src/ui/app-dialogs.ts, src/app.ts · the AppImage menu entry notice and its switch
+- refers-to: src/ui/desktop-entry.ts :: DesktopEntryStatus, desktopEntry, setDesktopEntry, announceDesktopEntry, told; src/ui/toast.ts :: ToastAction, toast; src/styles/panels.css :: .cv-toast.has-action, .cv-toast-action; src/ui/app-dialogs.ts :: menuEntry, menuEntryRow, show; src/app.ts :: announceDesktopEntry after revealApp
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+After the window is revealed it asks the shell `desktop_entry_status` once (only inside the desktop shell). When the outcome is `added` it shows one toast, "FormPath was added to your applications menu...", with a Remove button that calls `desktop_entry_set(false)`; `sessionStorage` keeps a reload in the same window from showing it twice, since the shell keeps its first outcome. `toast` takes an optional action: a button after the text, the toast stays 15 s, and a click removes the toast before running the action; no new overlay. Preferences > General > Startup has "Add to the applications menu (AppImage)", hidden unless the status says the app runs as an AppImage, set from the status before the dialog opens, so nothing appears or moves while it is shown. Both sentences are translated.
+
+### src/ui/themes.ts, index.html, src/styles/tokens.css · 26 themes, FORM-DARK and the FormPath accent for new people
+- refers-to: src/ui/themes.ts :: ThemeProfile.retired, THEMES, DEFAULT_THEME, DEFAULT_ACCENT, SAVED_THEME, SAVED_ACCENT, accentInk, readChoice, applyTheme, themeSwatchesHtml; index.html :: theme boot (SAVED_THEME, SAVED_ACCENT, ink, PROFILES, LIGHT, OLED); src/styles/tokens.css :: --text-on-accent, --accent-color; src/styles/panels.css :: .cv-dock-marker::after, .cv-group.is-tab-target > .cv-group-head::after; src/styles/shell.css :: .cv-vtl-clip; src/ui/titlebar-tools.ts :: theme button
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The picker offers exactly 26 themes (13 light). FormPath's own 13 stay (90s, Duck, the four Pro greys, Classic, Solarized Dark, Adwaita Light and Dark, Breeze Dark, Soft Light and Dark); the family set fills the rest: FORM-DARK first, Studio Dark, NodeMode Dark, Light, GitHub Dark, Midnight Blue, Forest, Sand, AMOLED Black and the new Paper, Mist, Sage and Blossom. The family dark themes past those (Ember, Violet Haze, Slate, Mono Ink, Deep Ocean, Rose Noir, Terminal Green, High Contrast) are `retired`: out of the picker, still applied for anyone who saved one. FORM-DARK carries AMOLED Black's old values; AMOLED Black is now `#000000` on every background, panel, node and field (`--bg-tertiary` too, which fields use).
+
+New people (no saved record) get FORM-DARK and `#ff8a4c`, FormPath's family hue. Saved choices are untouched: a saved record that lacks a theme or accent falls back to the defaults before this release (`SAVED_THEME` Studio Dark, `SAVED_ACCENT` `#f97316`), the generation 2 lavender still becomes that orange, and no storage key or generation changed; the inline boot in `index.html` follows the same rules, so the first paint matches. The title bar's Light/Dark button goes back to FORM-DARK from Light.
+
+FormPath already used `--accent-ink` for accent-tinted text, so the readable colour on the accent is `--accent-contrast`, black or white by contrast (`accentInk`), set by `applyTheme` and by the boot script; `--text-on-accent` reads it, and the three places that drew white on the accent (the dock drop label, the Add as tab label, the timeline clip) use `--text-on-accent` now. The four new theme names are translated; FORM-DARK is a name.
+
+### src/ui/ui-scale.ts, src/main.ts, src-tauri/src/ui_scale.rs · the family interface scale
+- refers-to: src/ui/ui-scale.ts (the family file, copied whole); src/main.ts :: bootScale; src-tauri/src/ui_scale.rs :: apply, ui_scale_get, ui_scale_set; src-tauri/src/main.rs :: invoke_handler, on_page_load; src-tauri/build.rs :: APP_COMMANDS; src-tauri/capabilities/default.json
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+In the desktop app the interface size is the window's page zoom: `ui_scale.rs` keeps it in `ui-scale.json` in the config folder and `apply` sets it when the main window's page starts loading (chained before the existing Finished handler), so the window never paints at the wrong size and text stays sharp with each monitor's own scaling on top. The two commands are registered, listed in `build.rs` and allowed, with `core:webview:allow-set-webview-zoom`. In a browser tab `bootScale` sets CSS zoom on the root from `formai.uiScale` before `startApp` runs; `#app` stays hidden until it is ready, so nothing paints at 100% first. FormPath had no interface scale before, so nothing is carried over.
+
+### src/ui/app-dialogs.ts, src/app.ts · Interface Size in Preferences and the View menu
+- refers-to: src/ui/app-dialogs.ts :: scalePick, scaleCustom, paintScale, show; src/app.ts :: ui-zoom-in, ui-zoom-out, ui-zoom-reset, View menu
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+Preferences > Interface > Interface Size: a list with 75, 90, 100, 110, 125 and 150% and Custom, beside a number field for any size from 50 to 200% (steps of 5); both are always there, so choosing Custom shows nothing new, and both follow a change made from the menu while the dialog is open (`formai:ui-scale`). View > Interface Size has Zoom In, Zoom Out and Actual Size (10% steps). Ctrl/Cmd `=`, `+`, `-` and `0` (and `1`) already zoom the canvas (View > Zoom In, Zoom Out, Fit Artboard in Window, Actual Size), so `scaleChord` is not bound and the interface size items carry no keys. "Interface Size" is translated; the other words were already in the tables.
+
+### src/i18n/keys.json · AMOLED Black was never translated
+- refers-to: src/i18n/keys.json :: AMOLED Black; src/i18n/locales/*.json
+- kind: decision
+- logged: v0.71.0 · 2026-12-11
+
+The theme swatch's title "AMOLED Black" was not a key, so it stayed English in every language while the other theme names were translated. It is a key now, translated in all 25 tables.
