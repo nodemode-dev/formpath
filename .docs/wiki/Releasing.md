@@ -29,7 +29,7 @@ Put the private key in formcompiler's `TAURI_SIGNING_PRIVATE_KEY` secret and the
 
 ## Cutting a release
 
-1. Bump the version in `frontend/package.json` (and its lock file), `frontend/src/version.ts`, `backend/app/__init__.py`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json` and the README badge; commit on main.
+1. Bump the version in `frontend/package.json` (and its lock file), `frontend/src/version.ts`, `backend/app/__init__.py`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, the README version badge and the README status badge (`Live - vX.Y.Z`); commit on main.
 2. Push a branch named `compile_vX.Y.Z` from that commit, for example `git push origin HEAD:compile_v0.51.1`. CI runs on it. The name must match the version in `src-tauri/tauri.conf.json`, or formcompiler refuses it and says why.
 3. formcompiler finds the branch on its next watch run (every 8 hours), or at once when its watch is run by hand. Once CI has passed on that commit, it builds the four targets and writes `latest.json` from the updater signatures.
 4. Check the draft release's assets on formcompiler's release page, then publish it there.

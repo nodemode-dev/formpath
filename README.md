@@ -16,7 +16,7 @@
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%2B%20FastAPI-engine-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: released" src="https://img.shields.io/badge/status-released-d69e2e?style=flat-square">
+  <img alt="Status: Live - v0.71.0" src="https://img.shields.io/badge/status-Live%20--%20v0.71.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -48,7 +48,7 @@
     <td width="25%" valign="top"><h3>Live everything</h3>Shapes, corners, effects, Trace Image and 3D stay editable after you draw them.</td>
     <td width="25%" valign="top"><h3>Real file formats</h3>Opens and writes SVG, PDF, EPS and DXF, and opens any PDF or PDF-compatible <code>.ai</code> as editable art.</td>
     <td width="25%" valign="top"><h3>Local-first</h3>Projects save as <code>.fpth</code> on your computer, with a library, conflict copies and crash recovery. No account.</td>
-    <td width="25%" valign="top"><h3>Agent-ready</h3>The same commands from the window, the terminal and an MCP server for Claude Code, Codex, Cursor and Antigravity.</td>
+    <td width="25%" valign="top"><h3>Agent-ready</h3>The same commands from the window, the terminal and an MCP server for Claude Code, Codex, Cursor, Antigravity and Grok.</td>
   </tr>
 </table>
 
@@ -107,10 +107,12 @@ The window, the terminal and the MCP server run the same command catalogue; the 
 ./formpath cli list                  # list the command catalogue from a terminal
 ./formpath cli describe <command>    # show one command and its arguments
 ./formpath claude                    # Claude Code with FormPath's tools attached
-./formpath mcp                       # MCP server on stdio for Claude Code, Codex, Cursor and Antigravity
+./formpath mcp                       # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
 ```
 
-In the window, Window > Terminal (or the Terminal button in the title bar) opens a terminal dock with shell tabs, Claude Code tabs already connected to formpath's tools, and a Chat tab; the engine owns every process, so tabs survive a reload.
+In the window, Window > Terminal (or the Terminal button in the title bar) opens a terminal dock with shell tabs, Claude Code tabs already connected to formpath's tools, Codex, Cursor, Antigravity and Grok tabs, and a Chat tab; a program that is not installed yet gets an Install button that runs its maker's installer in a tab. The engine owns every process, so tabs survive a reload.
+
+Twenty-six themes, light and dark, and an interface size from 50 to 200% are in Preferences, Interface.
 
 `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo. `./formpath agents install` sets them up for your user account. See [`AGENTS.md`](AGENTS.md).
 
@@ -120,7 +122,7 @@ In the window, Window > Terminal (or the Terminal button in the title bar) opens
 - **Service:** a FastAPI engine for projects, fonts, file import and export, and the MCP endpoint at `/mcp`.
 - **Desktop:** a Tauri 2 shell that starts the engine as a sidecar.
 - **UI:** keyed DOM patching and a pre-paint theme boot, so changes do not flash or re-render.
-- **Size:** about 64,900 lines of TypeScript, 2,500 of CSS, 9,100 of Python and 800 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
+- **Size:** about 65,200 lines of TypeScript, 2,500 of CSS, 10,200 of Python and 1,200 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
 - **Tested:** Vitest suites for `.fpth`, SVG, PDF, Pathfinder and type outlines, plus pytest suites for the engine guard, consent, MCP, versions and project files.
 
 ## Download
@@ -159,7 +161,7 @@ cd formpath
 On Windows use `formpath.bat install` and `formpath.bat boot`. The engine listens on `127.0.0.1:8230` (API under `/api`, MCP at `/mcp`) and reads `backend/.env`, never committed (`backend/.env.example` is the template). Settings are `FORMPATH_HOST`, `FORMPATH_PORT`, `FORMPATH_DATA_DIR`, `FORMPATH_CORS_ORIGINS`, `FORMPATH_DIST` and `FORMPATH_TARGET`.
 
 > [!IMPORTANT]
-> **Status:** released. FormPath is built and bundled for macOS, Windows and Linux and has been tested on all three. Some parity rows are partial, listed in [`docs/PARITY.md`](docs/PARITY.md). PDF import skips encrypted files, `.ai` files saved without PDF compatibility and some scanned images, and reports what it left out.
+> **Status:** live. FormPath is built and released for macOS, Windows and Linux. Some parity rows are partial, listed in [`docs/PARITY.md`](docs/PARITY.md). PDF import skips encrypted files, `.ai` files saved without PDF compatibility and some scanned images, and reports what it left out.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to FormCompiler. See [`.docs/BRANCHING.md`](.docs/BRANCHING.md) and [`AGENTS.md`](AGENTS.md).
 
