@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="formpath_background">#000000</color>
+
+    <style name="Theme.Formpath" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/formpath_background</item>
+        <item name="android:statusBarColor">@color/formpath_background</item>
+        <item name="android:navigationBarColor">@color/formpath_background</item>
+        <item name="colorPrimary">@color/formpath_background</item>
+        <item name="colorAccent">#FF8A4C</item>
+    </style>
+</resources>
