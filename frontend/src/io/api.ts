@@ -11,7 +11,9 @@ export interface ColorProfileInfo { id: string; name: string; space: string; cla
 export interface SpellHit { word: string; suggestions: string[] }
 export interface SimilarFont { id: string; family: string; style: string; score: number }
 export interface FontOutlines { key: string; upm: number; whole: boolean; glyphs: Record<string, Array<string | number>>; chars?: Record<string, string> }
-export interface LlmStatus { configured: boolean; baseUrl: string; model: string; hasKey: boolean; store: 'system' | 'file'; vision?: boolean }
+export interface LlmProvider { id: string; kind: 'preset' | 'custom'; name: string; base_url: string; model: string; hasKey: boolean; editable: boolean }
+export interface LlmStatus { configured: boolean; active: string; baseUrl: string; model: string; hasKey: boolean; keyError: string; store: 'system' | 'file'; vision?: boolean; assistant: boolean; providers: LlmProvider[] }
+export interface LlmChange { provider: string; baseUrl?: string; model: string; key?: string | null; forgetKey?: boolean; vision?: boolean; name?: string; assistant?: boolean }
 export interface BridgeItem { id: string; name: string; arguments: Record<string, unknown>; inapp?: boolean; once?: boolean }
 export const asksEachTime = (item: BridgeItem): boolean => item.name === '__consent__' && item.arguments?.each === true;
 export function consentOffers(item: BridgeItem): Array<'deny' | 'once' | 'always'> {
@@ -151,13 +153,18 @@ export const api = {
     return json(await request('/llm/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages, tools }) }));
   },
   async llmStatus(): Promise<LlmStatus | null> { try { return await json<LlmStatus>(await request('/llm/status')); } catch { return null; } },
-  async llmSave(baseUrl: string, model: string, key: string | null, forgetKey = false, vision?: boolean): Promise<LlmStatus> {
-    return json(await request('/llm/settings', { method: 'POST', body: form({ base_url: baseUrl, model, ...(key ? { key } : {}), ...(forgetKey ? { forget_key: 'true' } : {}), ...(vision !== undefined ? { vision: String(vision) } : {}) }) }));
+  async llmSave(c: LlmChange): Promise<LlmStatus> {
+    return json(await request('/llm/settings', { method: 'POST', body: form({ provider: c.provider, model: c.model, ...(c.baseUrl ? { base_url: c.baseUrl } : {}), ...(c.key ? { key: c.key } : {}), ...(c.forgetKey ? { forget_key: 'true' } : {}),
+      ...(c.vision !== undefined ? { vision: String(c.vision) } : {}), ...(c.name ? { name: c.name } : {}), ...(c.assistant !== undefined ? { assistant: String(c.assistant) } : {}) }) }));
   },
+  async llmAddProvider(name: string, baseUrl: string, model: string, key: string | null): Promise<LlmStatus> {
+    return json(await request('/llm/providers', { method: 'POST', body: form({ name, base_url: baseUrl, model, ...(key ? { key } : {}) }) }));
+  },
+  async llmRemoveProvider(id: string): Promise<LlmStatus> { return json(await request(`/llm/providers/${encodeURIComponent(id)}`, { method: 'DELETE' })); },
   async llmGenerate(system: string, prompt: string, o: { image?: string; temperature?: number; maxTokens?: number } = {}): Promise<{ text: string; model: string }> {
     return json(await request('/llm/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system, prompt, image: o.image ?? null, temperature: o.temperature ?? 0.8, max_tokens: o.maxTokens ?? 6000 }) }));
   },
-  async llmModels(): Promise<string[]> { return (await json<{ models: string[] }>(await request('/llm/models'))).models; },
+  async llmModels(provider?: string): Promise<string[]> { return (await json<{ models: string[] }>(await request(`/llm/models${provider ? `?provider=${encodeURIComponent(provider)}` : ''}`))).models; },
 
   async nodemodeStatus(target: string): Promise<{ running: boolean; receiver: boolean; detail?: string } | null> {
     try { return await json(await request(`/nodemode/status?target=${encodeURIComponent(target)}`)); } catch { return null; }

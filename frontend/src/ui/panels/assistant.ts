@@ -56,7 +56,8 @@ export class AssistantPanel {
     const t = this.input.value.trim();
     if (!t || this.busy) return;
     const st = await api.llmStatus();
-    if (!st?.configured) { this.line('note', 'Set a language model first, in Preferences > Plugins (Ollama or LM Studio on this computer, or a service with a key).'); return; }
+    if (st && !st.assistant) { this.line('note', 'The Assistant is off. Turn on Use the Assistant in Preferences > Plugins.'); return; }
+    if (!st?.configured) { this.line('note', 'Set a language model first, in Preferences > Plugins (OpenCode, Anthropic, OpenAI and the other providers with a key, Ollama or LM Studio by their address, or your own).'); return; }
     this.input.value = '';
     this.line('user', t);
     this.history.push({ role: 'user', content: t });
