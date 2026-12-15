@@ -31,6 +31,8 @@ The vector tool and panel icons in `frontend/src/ui/icons-vector.ts`, the app ic
 | fastapi, uvicorn, python-multipart, httpx | MIT, BSD-3-Clause, Apache-2.0, BSD-3-Clause | engine |
 | Pillow 12.3.0, with LittleCMS 2 | MIT-CMU (HPND); LittleCMS is MIT | ICC profile reading and the colour lookup tables for Color Settings and Proof Colors |
 | keyring, with jaraco.classes, jaraco.context, jaraco.functools, more-itertools, jeepney and SecretStorage | MIT (SecretStorage: BSD-3-Clause) | API keys in the system's password store |
+| cryptography 50.0.2 (42.0.8 from Chaquopy's repository on Android) | Apache-2.0 OR BSD-3-Clause (its wheel bundles OpenSSL 3, Apache-2.0) | AES-GCM sealing of provider keys where no keychain answers |
+| Android app: Chaquopy 17.2.0 with its CPython 3.13 build and the OpenSSL, SQLite, bzip2 and xz it links; AndroidX AppCompat, Activity and WebKit; the Kotlin standard library; wsproto and h11 | MIT (Chaquopy); PSF-2.0 (CPython); Apache-2.0 (OpenSSL, AndroidX, Kotlin); blessing (SQLite); bzip2-1.0.6; 0BSD and public domain (xz); MIT (wsproto, h11) | the Android app's engine and shell; the APK's own THIRD-PARTY-NOTICES.txt is written by `setup/notices_android.py` |
 | fonttools 4.67.0 | MIT | font subsets for live text in PDF export |
 | pyspellchecker 0.9.1 (Tyler Barrus) | MIT (code) | spelling in the engine (`backend/app/services/spell.py`) |
 | pyspellchecker's word frequency lists (`spellchecker/resources/*.json.gz`, 12 languages), generated from the OpenSubtitles2018 corpus of OPUS (P. Lison and J. Tiedemann, 2016) | licence to confirm: the package is MIT, but neither it nor OPUS states a licence for the corpus-derived lists | frozen with `--collect-data spellchecker` |

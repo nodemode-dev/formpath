@@ -107,10 +107,16 @@ The window, the terminal and the MCP server run the same command catalogue; the 
 ./formpath cli list                  # list the command catalogue from a terminal
 ./formpath cli describe <command>    # show one command and its arguments
 ./formpath claude                    # Claude Code with FormPath's tools attached
-./formpath mcp                       # MCP server on stdio for Claude Code, Codex, Cursor, Antigravity and Grok
+./formpath mcp                       # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
 ```
 
-In the window, Window > Terminal (or the Terminal button in the title bar) opens a terminal dock with shell tabs, Claude Code tabs already connected to formpath's tools, Codex, Cursor, Antigravity and Grok tabs, and a Chat tab; a program that is not installed yet gets an Install button that runs its maker's installer in a tab. The engine owns every process, so tabs survive a reload.
+The installed app answers the same way: `formpath-engine mcp` (the engine program inside the app) is an MCP server on stdio that finds the running window by itself.
+
+In the window, Window > Terminal (or the Terminal button in the title bar) opens a terminal dock with shell tabs, Claude Code tabs already connected to formpath's tools, Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama tabs, an Assistant tab and a Chat tab; a program that is not installed yet gets an Install button that runs its maker's installer in a tab. The engine owns every process, so tabs survive a reload.
+
+The Assistant (Window > Assistant) and the generative features use the language model you choose in Preferences, Plugins: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama, LM Studio, or your own OpenAI-compatible service. Each key is kept in the system keychain, or without one in an encrypted file only you can read; never in a project or settings file. The Assistant is off until you turn on Use the Assistant.
+
+On Linux and Windows formpath draws its own titlebar with the menus inside it; on Linux, View > Use the Desktop's Titlebar puts the desktop's titlebar back with the menus in a row under it. On macOS the menus are in the menu bar at the top of the screen.
 
 Twenty-six themes, light and dark, and an interface size from 50 to 200% are in Preferences, Interface.
 
@@ -121,8 +127,9 @@ Twenty-six themes, light and dark, and an interface size from 50 to 200% are in 
 - **Engine:** a document engine in TypeScript with no DOM, rendered by the stage and driven by tools registered in one registry.
 - **Service:** a FastAPI engine for projects, fonts, file import and export, and the MCP endpoint at `/mcp`.
 - **Desktop:** a Tauri 2 shell that starts the engine as a sidecar.
+- **Android:** a Kotlin shell where Chaquopy runs the same engine and a WebView shows the same window (`android/`).
 - **UI:** keyed DOM patching and a pre-paint theme boot, so changes do not flash or re-render.
-- **Size:** about 65,200 lines of TypeScript, 2,500 of CSS, 10,200 of Python and 1,200 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
+- **Size:** about 65,600 lines of TypeScript, 2,500 of CSS, 11,400 of Python and 1,200 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
 - **Tested:** Vitest suites for `.fpth`, SVG, PDF, Pathfinder and type outlines, plus pytest suites for the engine guard, consent, MCP, versions and project files.
 
 ## Download
@@ -134,6 +141,16 @@ Twenty-six themes, light and dark, and an interface size from 50 to 200% are in 
 | Linux | [Download FormPath for Linux](https://formai.tools/get/formpath/linux) | [FormPath releases on FormCompiler](https://github.com/nodemode-dev/formcompiler/releases?q=formpath-v&expanded=true) |
 
 All FormPath builds are compiled and released from [FormCompiler](https://github.com/nodemode-dev/formcompiler); this repo holds the source.
+
+## Android
+
+FormPath also runs on Android 14 and newer (64-bit Arm), tablets, Samsung DeX and Chromebooks first, and phones too. It is the same window and the same engine: Chaquopy runs the engine inside the app and a WebView shows the window, with the desktop layout on a wide window with a mouse, touch-sized controls on tablets and one column on phones. Every menu stays in the menu row, which scrolls sideways when narrow.
+
+- Open `.fpth`, SVG, EPS, AI and DXF files from any app or share them to FormPath; exports and Download Project go through Android's save sheet, and File > Send a Copy hands the document to another app.
+- The Assistant works with any provider from Preferences, Plugins. Keys are sealed with a key the Android Keystore protects.
+- Claude Code, Codex, OpenCode and Grok Build run inside [Termux](https://termux.dev): the dock's Termux agents tab lists the ones Termux has and starts them, or shows the two setup steps. Ollama is reached by its address. Terminals inside FormPath, Cursor and Antigravity stay on the desktop.
+
+`setup/build_android` builds `release-dist/formpath-<version>-android-arm64.apk`; FormCompiler builds and releases it beside the desktop apps. Details: [`android/README.md`](android/README.md).
 
 ## Demo
 
