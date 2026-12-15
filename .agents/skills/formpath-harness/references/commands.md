@@ -556,12 +556,11 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 
 - `actual` (View > Actual Size): Zooms to 100 percent. Use when checking pixel-exact detail.
 - `clear-guides` (View > Guides > Clear Guides): Clear Guides, as in View > Guides > Clear Guides.
-- `custom-title-bar` (View > Custom Title Bar): Draws the desktop app's own title bar with Minimize, Maximize and Close on Windows and Linux.
+- `desktop-titlebar` (View > Use the Desktop's Titlebar): On Linux, uses the desktop's own titlebar with the menus in a row under it, instead of formpath's titlebar with the menus inside it.
 - `fit` (View > Fit Artboard in Window): Fits the active artboard in the window. Use when starting work on an artboard.
 - `fit-all` (View > Fit All in Window): Fits all artboards in the window. Use when viewing the whole document.
 - `lock-guides` (View > Guides > Lock Guides): Lock Guides, as in View > Guides > Lock Guides.
 - `make-guides` (View > Guides > Make Guides): Make Guides, as in View > Guides > Make Guides.
-- `menus-in-window` (View > Menus in Window): Keeps the menus in the window on macOS instead of the system menu bar; it applies from the next start.
 - `outline` (View > Outline): Switches between outline and preview mode. Use when inspecting paths without fills.
 - `overprint-preview` (View > Overprint Preview): Shows how objects marked to overprint multiply onto the art beneath them, as a printing plate would; off by default and never applied to exports.
 - `persp-1p` (View > Perspective Grid > One Point Perspective > [1P-Normal View]): [1P-Normal View], as in View > Perspective Grid > One Point Perspective > [1P-Normal View].

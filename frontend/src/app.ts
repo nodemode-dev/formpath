@@ -56,7 +56,7 @@ import { HomeScreen } from './ui/home';
 import { icon } from './ui/icons';
 import { LayersPanel } from './ui/layers';
 import { MenuBar, PopupMenu, type MenuDef, type MenuItem } from './ui/menu';
-import { MENUS_IN_WINDOW_KEY, NativeMenus, menusInWindow, wantsNativeMenus } from './ui/native-menu';
+import { NativeMenus, wantsNativeMenus } from './ui/native-menu';
 import { OptionsBar } from './ui/options';
 import { invalidatePaint, paint as paintOf } from './ui/palette';
 import { smoothPath } from './engine/kernel';
@@ -125,7 +125,7 @@ import { packageProject } from './io/package';
 import { SpellMarks } from './ui/spell-marks';
 import { ThreeDWidget } from './ui/three-d-widget';
 import { Tabs } from './ui/tabs';
-import { CaptionButtons, wantsCustomTitleBar } from './ui/caption-buttons';
+import { CaptionButtons, onLinuxDesktop } from './ui/caption-buttons';
 import { TextEditor, typing as typingRef } from './ui/text-editor';
 import { ESSENTIAL_HOMES, TitleTools } from './ui/titlebar-tools';
 import { LibrariesPanel } from './ui/panels/library-kits';
@@ -145,7 +145,6 @@ import { buildDemo, isDemo } from './demos';
 import { DEMO_CARDS } from './ui/home-demos';
 
 const LAYERS_W_KEY = 'formpath.layersW';
-const CUSTOM_TITLE_BAR_KEY = 'formpath.customTitleBar';
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 function stored(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } }
 function store(key: string, value: string): void { try { localStorage.setItem(key, value); } catch { } }
@@ -356,7 +355,7 @@ export function startApp(): void {
     dock: (kind) => { void termDock.toggleKind(kind); },
   });
   if (stored('formpath.layout.v') !== '2') { titleTools.applyWorkspace(titleTools.workspaceId(), true); store('formpath.layout.v', '2'); }
-  const captionButtons = new CaptionButtons(q(root, '.cv-titlebar'), () => stored(CUSTOM_TITLE_BAR_KEY) === '1');
+  const captionButtons = new CaptionButtons(q(root, '.cv-titlebar'));
   dock.locked = dock.locked;
   const narrow = window.matchMedia('(max-width: 1099px)');
   let autoCollapsed = false;
@@ -1759,8 +1758,7 @@ export function startApp(): void {
     { id: 'transform-each', label: 'Transform Each...', keys: ['Alt+Shift+Mod+D'], group: 'Object', description: 'Transforms each selected object about its own centre; absolute mode takes target sizes in document units, relative mode percentages.', enabled: sel, mutates: true, params: { mode: { type: 'string', enum: ['relative', 'absolute'], description: 'Scale as percent of each object, or to a target size in document units (0 keeps the size)' }, sh: { type: 'number', min: 0, description: 'Scale horizontal: percent, or target width when absolute' }, sv: { type: 'number', min: 0, description: 'Scale vertical: percent, or target height when absolute' }, dx: { type: 'number', description: 'Move horizontal in points' }, dy: { type: 'number', description: 'Move vertical in points' }, angle: { type: 'number', min: -360, max: 360, description: 'Rotate in degrees' }, rx: { type: 'boolean', description: 'Reflect X' }, ry: { type: 'boolean', description: 'Reflect Y' }, random: { type: 'boolean', description: 'Randomise the amounts' } }, run: (params) => void transformEachDialog(params) },
     { id: 'toggle-scale-corners', label: 'Scale Corners', group: 'Object', description: 'Toggles whether scaling a live rectangle or a path with corner radii scales the radii; off keeps them.', enabled: has, mutates: false, checked: () => engine.view.scaleCorners, run: () => setPref({ scaleCorners: !engine.view.scaleCorners }) },
     { id: 'toggle-generative', label: 'Generative Features', group: 'View', description: 'Shows or hides every generative feature: the Generative menu, AI Patterns, Font Match and their panels.', checked: () => prefs.showGenerative, run: () => setPref({ showGenerative: !prefs.showGenerative }) },
-    { id: 'custom-title-bar', label: 'Custom Title Bar', group: 'View', description: 'Draws the desktop app\'s own title bar with Minimize, Maximize and Close on Windows and Linux.', enabled: wantsCustomTitleBar, checked: () => stored(CUSTOM_TITLE_BAR_KEY) === '1', run: () => { store(CUSTOM_TITLE_BAR_KEY, stored(CUSTOM_TITLE_BAR_KEY) === '1' ? '0' : '1'); captionButtons.sync(); } },
-    { id: 'menus-in-window', label: 'Menus in Window', group: 'View', description: 'Keeps the menus in the window on macOS instead of the system menu bar; it applies from the next start.', enabled: () => '__TAURI_INTERNALS__' in window && /Mac/.test(navigator.platform), checked: menusInWindow, run: () => { const on = !menusInWindow(); store(MENUS_IN_WINDOW_KEY, on ? '1' : '0'); toast(on ? 'The menus stay in the window from the next start.' : 'The menus go to the menu bar from the next start.', 'info'); } },
+    { id: 'desktop-titlebar', label: "Use the Desktop's Titlebar", group: 'View', description: 'On Linux, uses the desktop\'s own titlebar with the menus in a row under it, instead of formpath\'s titlebar with the menus inside it.', enabled: onLinuxDesktop, checked: () => !captionButtons.active, run: () => void captionButtons.useDesktopTitlebar(captionButtons.active) },
     { id: 'toggle-help-bar', label: 'Help Bar', group: 'View', description: 'Shows or hides the slim bar under the stage that names the active tool, its shortcut and its hint.', checked: () => prefs.helpBar, run: () => setPref({ helpBar: !prefs.helpBar }) },
     { id: 'toggle-task-bar', label: 'Contextual Task Bar', group: 'Window', description: 'Shows or hides the floating bar of next-step buttons below the selection.', checked: () => prefs.taskBar, run: () => setPref({ taskBar: !prefs.taskBar }) },
     { id: 'paste-on-selected-artboards', label: 'Paste on Selected Artboards', group: 'Edit', description: 'When on, Paste places a copy on every artboard at the same relative position; artboards have no multi-selection, so all artboards are used.', checked: () => prefs.pasteOnArtboards, run: () => setPref({ pasteOnArtboards: !prefs.pasteOnArtboards }) },
@@ -2121,7 +2119,7 @@ export function startApp(): void {
     { label: 'Type', items: () => ['panel-character', 'panel-paragraph', 'panel-character-styles', 'panel-paragraph-styles', 'panel-glyphs', 'panel-tabs', '-', 'hyphenation-options', 'justification-options', 'area-type-options', { label: 'Type on a Path', items: ['type-path-rainbow', 'type-path-skew', 'type-path-ribbon', 'type-path-stair', 'type-path-gravity', '-', 'type-on-path-options'] }, { label: 'Threaded Text', items: ['thread-create', 'thread-release', 'thread-remove'] }, 'toggle-area-type', { label: 'Type Orientation', items: ['type-orientation-horizontal', 'type-orientation-vertical'] }, '-', 'create-outlines', 'edit-text', 'find-replace', 'find-font', ...(prefs.showGenerative ? ['retype'] : []), '-', { label: 'Change Case', items: ['case-upper', 'case-lower', 'case-title', 'case-sentence'] }] },
     { label: 'Select', items: ['select-all', 'select-artboard', 'deselect', 'inverse', '-', 'select-above', 'select-below', '-', { label: 'Same', items: SAME.map(([k]) => `same-${k}`) }, { label: 'Object', items: OBJ.map(([k]) => `select-${k}`) }] },
     { label: 'Effect', items: () => ['apply-last-effect', 'last-effect', '-', 'raster-settings', '-', ...effectItems()] },
-    { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', { label: 'Interface Size', items: ['ui-zoom-in', 'ui-zoom-out', 'ui-zoom-reset'] }, '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', 'custom-title-bar', 'menus-in-window', '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
+    { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', { label: 'Interface Size', items: ['ui-zoom-in', 'ui-zoom-out', 'ui-zoom-reset'] }, '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', ...(onLinuxDesktop() ? ['desktop-titlebar'] : []), '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
     { label: 'Plugins', items: () => { const ids = pluginHost.commandIds(); return ['manage-plugins', ...(ids.length ? ['-', ...ids] : [])]; } },
     { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'toggle-control-bar', 'tool-columns', 'reset-panels'] },
     { label: 'Help', items: ['help', { label: 'Demos', items: DEMO_CARDS.map((d) => `demo-${d.id}`) }, '-', 'shortcuts', 'copy-error-log', 'about'] },
@@ -2132,7 +2130,7 @@ export function startApp(): void {
   agents.catalogue = catalogue;
   if (wantsNativeMenus()) {
     const native = new NativeMenus(commands, () => menus);
-    void native.build().catch(() => undefined);
+    void native.build().catch(() => toast('The menu bar could not be built; every command is still in Search commands at the top of the window.', 'error'));
     for (const ev of ['active', 'doc', 'selection', 'history', 'tool'] as const) engine.on(ev, () => native.refresh());
     engine.on('projects', () => { void native.build().catch(() => undefined); });
     shortcuts.onSaved = () => { void native.build().catch(() => undefined); };
