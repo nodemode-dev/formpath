@@ -114,6 +114,7 @@ import { Stage } from './ui/stage';
 import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
+import { addDockTab, assistantTab, dockTabs } from './ui/dock-tabs';
 import { Catalogue } from './automation/catalogue';
 import { SpellingDialog, resetSpellCache } from './ui/panels/spelling';
 import { SeparationsDialog } from './ui/panels/separations';
@@ -391,7 +392,9 @@ export function startApp(): void {
     claude: (prompt, resume) => { void termDock.claude(prompt, resume); },
     openSettings: () => settings.show('Plugins'),
     homeShown: () => home.isShown,
+    own: dockTabs,
   }));
+  addDockTab(assistantTab(() => assistant.toggle(true), () => settings.show('Plugins')));
   termDock.onTab = () => titleTools.syncDock(termDock.isOpen(), termDock.activeKind());
   termDock.mount(root, q(root, '.cv-status'));
   termDock.onTab();
@@ -2009,7 +2012,7 @@ export function startApp(): void {
     { id: 'terminal-new', label: 'New Terminal', run: () => void termDock.newTerminal() },
     { id: 'claude-code', label: 'Claude Code', keys: ['Alt+Shift+Mod+C'], run: () => void termDock.claude() },
     { id: 'claude-chat', label: 'Chat with Claude', keys: ['Alt+Shift+Mod+H'], run: () => void termDock.show('chat') },
-    ...([['claude', 'Install Claude Code'], ['codex', 'Install Codex'], ['cursor', 'Install Cursor'], ['antigravity', 'Install Antigravity'], ['grok', 'Install Grok']] as const)
+    ...([['claude', 'Install Claude Code'], ['codex', 'Install Codex'], ['opencode', 'Install OpenCode'], ['grok', 'Install Grok Build'], ['cursor', 'Install Cursor'], ['antigravity', 'Install Antigravity'], ['ollama', 'Install Ollama']] as const)
       .map(([kind, label]) => ({ id: `install-${kind}`, label, run: () => void termDock.install(kind) })),
     { id: 'manage-plugins', label: 'Manage Plugins...', run: () => void pluginsDialog.show() },
     ...Object.keys(TAB_HOMES).map((tab) => ({ id: `panel-${tab}`, label: tab.replace(/-/g, ' ').replace(/(^|\s)\w/g, (c) => c.toUpperCase()), run: () => showPanel(tab) })).filter((c) => !['panel-character', 'panel-paragraph', 'panel-glyphs', 'panel-three-d'].includes(c.id)),

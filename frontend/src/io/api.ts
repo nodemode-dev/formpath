@@ -189,12 +189,12 @@ export const api = {
   async readTerminal(id: string, chars = 4000): Promise<{ id: string; alive: boolean; text: string }> { return json(await request(`/terminal/${encodeURIComponent(id)}/read?chars=${chars}`)); },
   async restartTerminal(id: string): Promise<TerminalInfo> { return json(await request(`/terminal/${encodeURIComponent(id)}/restart`, { method: 'POST' })); },
   async closeTerminal(id: string): Promise<void> { await request(`/terminal/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
-  async openAgent(kind: 'codex' | 'cursor' | 'antigravity' | 'grok', cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/agent', post({ kind, cols, rows }))); },
+  async openAgent(kind: AgentProgram, cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/agent', post({ kind, cols, rows }))); },
   async installAgent(kind: string, cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/install', post({ kind, cols, rows }))); },
-  async agentPrograms(): Promise<Partial<Record<'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', { installed: boolean; version: string | null; install: string; signedIn: boolean | null; finding?: string; said?: string }>> | null> { try { return await json(await request('/terminal/agents')); } catch { return null; } },
+  async agentPrograms(): Promise<Partial<Record<'claude' | AgentProgram, { installed: boolean; version: string | null; install: string; signedIn: boolean | null; finding?: string; said?: string; label?: string; note?: string }>> | null> { try { return await json(await request('/terminal/agents')); } catch { return null; } },
   async claudeStatus(): Promise<ClaudeStatus> { return json(await request('/claude/status')); },
-  async claudePrefs(values: Partial<Record<'claudeBin' | 'claudeFolder' | 'claudeFirstMessage' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', string>>): Promise<Record<string, string>> { return json(await request('/claude/prefs', post(values))); },
-  async programPlaces(): Promise<Record<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', string> & { sealBroken: boolean } | null> { try { return await json(await request('/claude/prefs')); } catch { return null; } },
+  async claudePrefs(values: Partial<Record<'claudeFolder' | 'claudeFirstMessage' | ProgramPlace, string>>): Promise<Record<string, string>> { return json(await request('/claude/prefs', post(values))); },
+  async programPlaces(): Promise<Record<ProgramPlace, string> & { sealBroken: boolean } | null> { try { return await json(await request('/claude/prefs')); } catch { return null; } },
   async claudeOpen(body: { prompt?: string; cols?: number; rows?: number; fresh?: boolean; resume?: string }): Promise<TerminalInfo> { return json(await request('/claude/open', post(body))); },
   async chatState<T>(): Promise<T> { return json(await request('/claude/chat')); },
   async chatSend(text: string, context = '', note = ''): Promise<void> { await request('/claude/chat/send', post({ text, context, note })); },
@@ -205,7 +205,9 @@ export const api = {
   chatImage(name: string): string { return signedUrl(`/api/claude/chat/image/${encodeURIComponent(name)}`); },
 };
 
-export interface TerminalInfo { id: string; title: string; cwd: string; alive: boolean; kind: 'shell' | 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok' }
+export type AgentProgram = 'codex' | 'cursor' | 'antigravity' | 'grok' | 'opencode' | 'ollama';
+export type ProgramPlace = 'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin' | 'opencodeBin' | 'ollamaBin';
+export interface TerminalInfo { id: string; title: string; cwd: string; alive: boolean; kind: 'shell' | 'claude' | AgentProgram }
 export interface ClaudeStatus { installed: boolean; path: string | null; version: string | null; install: string; folder: string; terminal: TerminalInfo | null; binNote: string; firstMessage: string }
 
 function post(body: unknown): RequestInit {

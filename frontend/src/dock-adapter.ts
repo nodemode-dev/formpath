@@ -1,10 +1,11 @@
-import type { ConsentChoice, ConsentRequest, DockAdapter, DockChannel, DockOwnChat, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
+import type { ConsentChoice, ConsentRequest, DockAdapter, DockAppTab, DockChannel, DockOpen, DockOwnChat, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
 import { jsonLegacy } from './dock/state';
 import { t } from './i18n';
 import { api, ApiError, asksEachTime, consentOffers, socketTo, type BridgeItem, type TerminalInfo } from './io/api';
 import { keyHeaders } from './io/window-key';
 import { DockChat } from './ui/dock-chat';
 import { isMac } from './ui/dom';
+import { onAndroid } from './ui/platform';
 import { loadPrefs, savePrefs } from './ui/prefs';
 
 export const DOCK_KEY = 'formpath.agentDock';
@@ -97,7 +98,9 @@ function socketChannel(socket: WebSocket): DockChannel {
   };
 }
 
-export type OwnKind = 'antigravity' | 'grok';
+export type OwnKind = 'antigravity' | 'grok' | 'opencode' | 'ollama';
+export const DOCK_TABS: Array<'chat' | 'shell' | 'claude' | 'codex' | 'cursor' | OwnKind> = ['chat', 'shell', 'claude', 'codex', 'opencode', 'grok', 'cursor', 'antigravity', 'ollama'];
+const AGENT_NAMES = 'Codex, OpenCode, Grok Build, Cursor, Antigravity and Ollama';
 
 const record = (info: TerminalInfo): DockTerminal<OwnKind> => ({ id: info.id, title: info.title, alive: info.alive, kind: info.kind, ...(info.cwd ? { tip: info.cwd } : {}) });
 
@@ -108,6 +111,7 @@ export interface DockDeps {
   claude(prompt?: string, resume?: string): void;
   openSettings(): void;
   homeShown(): boolean;
+  own(): DockAppTab[];
 }
 
 const imeEscape = (e: KeyboardEvent): void => {
@@ -125,6 +129,9 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
       chatAbout: `Chat with Claude about the document (${chord}H)`,
       consentTitle: 'Allow {agent} to make changes in {app}?',
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
+      grok: 'Grok Build',
+      tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${AGENT_NAMES} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
+      tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${AGENT_NAMES} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
     },
     placement: {
       mode: 'own',
@@ -134,7 +141,7 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
     },
     isDockChord: (e) => (isMac ? e.metaKey : e.ctrlKey) && e.altKey && e.shiftKey && (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() === 'T' : e.code === 'KeyT'),
     chordLabel: () => `${chord}T`,
-    tabs: () => ({ builtin: ['chat', 'shell', 'claude', 'codex', 'cursor', 'antigravity', 'grok'] }),
+    tabs: () => ({ builtin: onAndroid() ? [] : DOCK_TABS, own: deps.own() }),
     classes: { iconButton: 'cv-icon-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-input', note: 'cv-note' },
     t: (_key, english) => t(english),
     onTheme: (handler) => { document.addEventListener('nm:ui-settings-changed', handler); },
@@ -161,8 +168,9 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
       channel: async (id) => socketChannel(await socketTo(`/terminal/${encodeURIComponent(id)}/stream`)),
       scrollback: 5000,
     },
-    install: async (kind, o) => record(await api.installAgent(kind, o.cols, o.rows)),
+    ...(onAndroid() ? {} : { install: async (kind: Parameters<typeof api.installAgent>[0], o: DockOpen) => record(await api.installAgent(kind, o.cols, o.rows)) }),
     agentStatus: async () => {
+      if (onAndroid()) return null;
       const now = await api.agentPrograms();
       const agy = now?.antigravity;
       return now && agy && agy.finding !== 'runs' && typeof agy.said === 'string' ? { ...now, antigravity: { ...agy, note: agy.said } } : now;

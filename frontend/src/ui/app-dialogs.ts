@@ -1,6 +1,6 @@
 import { VERSION } from '../version';
 import type { Engine, Units } from '../engine';
-import { api, type Capabilities, type LibraryItem, type LlmProvider, type LlmStatus } from '../io/api';
+import { api, type Capabilities, type LibraryItem, type LlmProvider, type LlmStatus, type ProgramPlace } from '../io/api';
 import { comboOf, formatKeys, type Commands } from './commands';
 import { confirmAction, Dialog } from './dialogs';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setStyleVar, setText, setValue } from './dom';
@@ -189,7 +189,7 @@ export class SettingsDialog extends Dialog {
   private readonly llmKey = el<HTMLInputElement>('<input class="cv-input" type="password" autocomplete="off" aria-label="Language model key">');
   private readonly llmNote = el('<p class="cv-note" role="status">Pick a provider, or add your own OpenAI-compatible service. Ollama and LM Studio answer on this computer or at the address you give; the others need a key. The engine keeps each key in the system keychain, or without one in an encrypted file only you can read, and never shows it.</p>');
   private readonly mcpNote = el('<p class="cv-note" role="status"></p>');
-  private readonly places = new Map<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', HTMLInputElement>();
+  private readonly places = new Map<ProgramPlace, HTMLInputElement>();
   private readonly placeNote = el('<p class="cv-note" role="status"></p>');
   private readonly menuEntry = el<HTMLInputElement>('<input type="checkbox" aria-label="Add to the applications menu (AppImage)">');
   private readonly menuEntryRow = row('Add to the applications menu (AppImage)', this.menuEntry);
@@ -288,7 +288,7 @@ export class SettingsDialog extends Dialog {
     const nm = el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" aria-label="NodeMode address">');
     nm.addEventListener('change', () => { if (/^https?:\/\/./.test(nm.value.trim())) this.change({ nodemodeUrl: nm.value.trim() }); });
     this.ctl.nodemodeUrl = nm;
-    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity'], ['grokBin', 'Grok']] as const).map(([key, label]) => {
+    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['opencodeBin', 'OpenCode'], ['grokBin', 'Grok Build'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity'], ['ollamaBin', 'Ollama']] as const).map(([key, label]) => {
       const c = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" autocomplete="off">');
       c.setAttribute('aria-label', label);
       c.addEventListener('change', () => void api.claudePrefs({ [key]: c.value.trim() }).then(() => this.loadPlaces(), () => this.loadPlaces()));

@@ -20,8 +20,14 @@ FILES: dict[str, list[Path]] = {}
 BESIDE = ".formpath-tab"
 PASTE = ("\x1b[200~", "\x1b[201~")
 KEEP_ENV = agent_lookup.KEEP_ENV
-OVERRIDES = {"claude": ("FORMPATH_CLAUDE_BIN",), "codex": ("FORMPATH_CODEX_BIN",), "cursor": ("FORMPATH_CURSOR_BIN",), "antigravity": ("FORMPATH_ANTIGRAVITY_BIN",), "grok": ("FORMPATH_GROK_BIN",)}
-SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin", "grok": "grokBin"}
+OVERRIDES = {"claude": ("FORMPATH_CLAUDE_BIN",), "codex": ("FORMPATH_CODEX_BIN",), "cursor": ("FORMPATH_CURSOR_BIN",), "antigravity": ("FORMPATH_ANTIGRAVITY_BIN",), "grok": ("FORMPATH_GROK_BIN",),
+             "opencode": ("FORMPATH_OPENCODE_BIN",), "ollama": ("FORMPATH_OLLAMA_BIN",)}
+SETTINGS = {"claude": "claudeBin", "codex": "codexBin", "cursor": "cursorBin", "antigravity": "antigravityBin", "grok": "grokBin", "opencode": "opencodeBin", "ollama": "ollamaBin"}
+agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
+                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin",))
+agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin", install="curl -fsSL https://ollama.com/install.sh | sh",
+                      install_windows="irm https://ollama.com/install.ps1 | iex", windows=("local:Programs/Ollama",), mac_files=("Ollama.app/Contents/Resources/ollama",))
+agent_lookup.PROGRAMS["grok"]["title"] = "Grok Build"
 OTHERWISE = "give its path in Preferences"
 SHELL_WAIT = 10.0
 CHECK_WAIT = 15.0
@@ -57,7 +63,7 @@ def prefs() -> dict:
 
 def save_prefs(values: dict) -> dict:
     current = {k: v for k, v in prefs().items() if k not in ("seal", "sealBroken")}
-    for key in ("claudeBin", "claudeFolder", "claudeFirstMessage", "codexBin", "cursorBin", "antigravityBin", "grokBin"):
+    for key in ("claudeBin", "claudeFolder", "claudeFirstMessage", "codexBin", "cursorBin", "antigravityBin", "grokBin", "opencodeBin", "ollamaBin"):
         if key in values and isinstance(values[key], str):
             current[key] = values[key].strip()
     prefs_file().write_text(json.dumps(seal.sign(current), indent=2), encoding="utf-8")

@@ -360,9 +360,9 @@ def generate(system: str, prompt: str, image: str | None = None, temperature: fl
     return {"text": text[:400000], "model": _row(s)["model"]}
 
 
-def models(pid: str | None = None) -> list[str]:
+def models(pid: str | None = None, timeout: float = 20) -> list[str]:
     row = _row(settings(), pid or None)
-    body = _call(row, "/models", timeout=20)
+    body = _call(row, "/models", timeout=timeout)
     data = body.get("data") or body.get("models") or []
     rows = [m for m in data if isinstance(m, dict) and (m.get("id") or m.get("name"))] if isinstance(data, list) else []
     ids = [str(m.get("id") or m.get("name")).removeprefix("models/") for m in rows]

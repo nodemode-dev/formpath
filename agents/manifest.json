@@ -249,6 +249,8 @@
       "cursor",
       "antigravity",
       "grok",
+      "opencode",
+      "ollama",
       "shell"
     ]
   },
