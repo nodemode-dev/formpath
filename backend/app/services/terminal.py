@@ -21,6 +21,8 @@ else:
 
 SCROLLBACK = 256 * 1024
 MIN_COLS, MIN_ROWS = 10, 4
+ANDROID_NOTE = ("Terminals and agent programs inside formpath are desktop only. On Android, start Claude Code, Codex, OpenCode or Grok Build "
+                "in Termux from the dock's Termux agents tab, or use a provider in the Assistant.")
 _MODE = re.compile(r"\x1b\[\?([\d;]+)([hl])")
 
 
@@ -156,6 +158,8 @@ def default_folder() -> str:
 
 def open_session(cwd: str | None = None, cols: int = 100, rows: int = 30, title: str | None = None,
                  argv: list[str] | None = None, env: dict | None = None, kind: str = "shell", token: str | None = None) -> Session:
+    if config.ANDROID:
+        raise PermissionError(ANDROID_NOTE)
     where = cwd or default_folder()
     if not os.path.isdir(where):
         raise FileNotFoundError(f"There is no folder {where}.")

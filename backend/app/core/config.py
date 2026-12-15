@@ -18,6 +18,7 @@ SESSION_TTL_SECONDS = 24 * 60 * 60
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
 NOTICES_NAME = "THIRD-PARTY-NOTICES.txt"
+ANDROID = os.environ.get("FORMPATH_PLATFORM") == "android"
 
 
 def _load_env_file() -> None:
@@ -80,7 +81,10 @@ def dist_dir() -> Path | None:
 
 
 def notices_path() -> Path:
-    """THIRD-PARTY-NOTICES.txt: frozen into the engine beside the window files, or at the root of a checkout."""
+    """THIRD-PARTY-NOTICES.txt: frozen into the engine beside the window files, given by the Android app, or at the root of a checkout."""
+    given = os.environ.get("FORMPATH_NOTICES", "").strip()
+    if given:
+        return Path(given)
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", "")) / NOTICES_NAME
     return REPO_DIR / NOTICES_NAME
