@@ -32,7 +32,7 @@ Paths are absolute, and the folder exists. When the person names a folder like D
    - .png: scale 2 for crisp screens, transparent true for a cut-out; .jpg with quality; .webp for the web.
 5. **Several documents**: `switch_document` by index or name from `get_document`.
 6. **Document settings**: `document_setup` units, colour_mode rgb or cmyk (cmyk for print), title.
-7. **Data merge** (one design, many variations): `variables` with action make binds a text, image, visibility or graph variable to an object (id); action import takes CSV text whose header row names the variables (image columns hold `asset:<id>` values of images placed with `place_image`; file paths and web addresses are refused) or JSON; action show with an index previews one data set (check with `get_image`), then `export_file` writes it. Action export, one file per data set into a folder, is for the person in the window.
+7. **Data merge** (one design, many variations): `variables` with action make binds a text, image, visibility or graph variable to an object (id); action import takes CSV text whose header row names the variables (image columns hold `asset:[id]` values of images placed with `place_image`; file paths and web addresses are refused) or JSON; action show with an index previews one data set (check with `get_image`), then `export_file` writes it. Action export, one file per data set into a folder, is for the person in the window.
 8. **Batch**: `actions` with action list shows the recorded actions; action play runs one on the open document. Action batch over a folder is for the person in the window; an agent opens each file with `open_file`, plays the action and saves with `export_file` or `save_project`.
 
 ## Gate

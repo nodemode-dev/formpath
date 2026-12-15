@@ -195,7 +195,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 
 ## Layers
 
-- `layers-duplicate` (Duplicate Layer): Duplicates the selected layers or sublayers, with every sublayer and object inside them getting new ids, names the copy "<name> copy" and places it directly above the original. Pass ids to name the layers. Use when a layer should be tried in a variation or kept as a backup before editing.
+- `layers-duplicate` (Duplicate Layer): Duplicates the selected layers or sublayers, with every sublayer and object inside them getting new ids, names the copy "[name] copy" and places it directly above the original. Pass ids to name the layers. Use when a layer should be tried in a variation or kept as a backup before editing.
 - `layers-duplicate-selection` (Duplicate Selection): Duplicates the selected objects in place, each copy directly above its original in the same layer or group. Use when the Layers panel has objects selected and a copy in the same stack is needed.
 - `layers-flatten` (Flatten Artwork): Merges every visible layer into the active layer. Hidden layers and hidden art are discarded or kept as told by discard_hidden; without it a dialog asks. Use when the document should end up with a single layer, for example before handing it over.
 - `layers-locate` (Locate Object): Opens the layers that contain the selection and scrolls the Layers panel to the first selected object. Use when an object is selected and its row in the Layers panel is out of sight.

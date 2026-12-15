@@ -1,6 +1,6 @@
 ---
 name: formpath-skillset
-description: Use when changing formpath's code, the NodeMode-styled vector illustration editor of the form family for the web and the desktop. Add a tool, fix the Layers panel, change Pathfinder, open or export SVG and PDF, add an MCP tool, build the desktop app. Covers the document engine, paths, anchors, appearance stacks, gradients, effects, type and outlines, the tool registry, the stage, panels, menus, dialogs, themes, zero-flash UI, the .fpth format, the FastAPI engine service, the MCP harness and the Tauri shell.
+description: Use when changing formpath's code, the NodeMode-styled vector illustration editor of the form family for the web, the desktop and Android. Add a tool, fix the Layers panel, change Pathfinder, open or export SVG and PDF, add an MCP tool, build the desktop app. Covers the document engine, paths, anchors, appearance stacks, gradients, effects, type and outlines, the tool registry, the stage, panels, menus, dialogs, themes, zero-flash UI, the .fpth format, the FastAPI engine service, the language model providers and their keys, the agent dock, the MCP harness, the Tauri shell with its own titlebar and the Android app.
 ---
 
 # formpath-skillset
@@ -18,6 +18,7 @@ Route every formpath code task through this file first. It maps the subsystems, 
 | Engine service | `backend/app/`, `backend/formpath_engine.py` | `sub-skills/engine-service/SUB-SKILL.md` |
 | Agent harness | `backend/app/routers/mcp.py`, `frontend/src/automation/agent-bridge.ts`, `setup/agents.py`, `setup/mcp_stdio.py` | `sub-skills/agent-harness/SUB-SKILL.md` |
 | Desktop | `src-tauri/`, `setup/freeze_backend` (releases are built by formcompiler) | `sub-skills/desktop-shell/SUB-SKILL.md` |
+| Android, providers, agent dock, titlebar | `android/`, `backend/formpath_android.py`, `backend/app/services/providers.py`, `src-tauri/src/titlebar.rs` | `references/android-providers-menus.md` |
 | Verification | a procedure, no repo code | `sub-skills/ui-verification/SUB-SKILL.md` |
 
 ## Dependency graph
@@ -54,6 +55,7 @@ The engine imports nothing from `ui`, `io`, `tools` or `automation`. Tools impor
 | Library, fonts service, file writes, assistant model, plugins, NodeMode send | `engine-service` |
 | An MCP tool, the bridge, consent, `./formpath mcp`, `./formpath agents` | `agent-harness` |
 | Desktop app, sidecar, icons, release workflow | `desktop-shell` |
+| Android shell or build, language model providers and keys, agent dock programs, titlebar and menus | `references/android-providers-menus.md`, then `ui-shell` or `engine-service` |
 | Before handing back any UI change | `ui-verification` |
 
 ## Start of every session
