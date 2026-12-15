@@ -31,6 +31,7 @@ async def lifespan(_: FastAPI):
     except form_secrets.SecretsError as exc:
         logging.getLogger("formpath").error("saved keys: %s", exc)
     agent_key.issue(config.data_dir())
+    agent_key.publish_address(config.data_dir(), f"http://127.0.0.1:{config.port()}")
     window_key.restore(config.data_dir())
     window_key.announce(os.environ.get("FORMPATH_WINDOW_URL", "").strip().rstrip("/") or f"http://127.0.0.1:{config.port()}")
     sessions.prune()
