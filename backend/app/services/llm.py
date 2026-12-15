@@ -6,8 +6,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from app.core import config
-from app.services import secrets
+from app.core import config, form_secrets
 
 RULE = "Reply with the rewritten prompt only: no preamble, no quotes, no explanation."
 
@@ -40,30 +39,43 @@ def _write(s: dict) -> None:
     os.chmod(path, 0o600)
 
 
-def _file_key() -> str | None:
-    return _settings().get("key") or None
+def keys() -> form_secrets.Store:
+    try:
+        return form_secrets.store()
+    except form_secrets.SecretsError:
+        return form_secrets.configure(config.APP_NAME, config.data_dir())
 
 
-def _file_clear() -> None:
+def open_keys() -> None:
+    store = keys()
     s = _settings()
-    if "key" in s:
-        s.pop("key")
+    plain = s.get("key")
+    if isinstance(plain, str) and plain:
+        store.migrate_plain("llm", plain)
+        s = _settings()
+        s.pop("key", None)
         _write(s)
 
 
-def _file_write(key: str) -> None:
-    s = _settings()
-    s["key"] = key
-    _write(s)
-
-
 def _key() -> str | None:
-    return secrets.get("llm", _file_key, _file_clear)
+    try:
+        return keys().get("llm")
+    except form_secrets.SecretsError as exc:
+        raise LlmError(f"formpath cannot read the saved model key: {exc}", 500) from None
+
+
+def _key_state() -> tuple[bool, str]:
+    try:
+        return bool(keys().get("llm")), ""
+    except form_secrets.SecretsError as exc:
+        return False, str(exc)
 
 
 def status() -> dict:
     s = _settings()
-    return {"configured": bool(s.get("baseUrl") and s.get("model")), "baseUrl": s.get("baseUrl", ""), "model": s.get("model", ""), "hasKey": bool(_key()), "store": secrets.where()["store"], "vision": bool(s.get("vision"))}
+    has, problem = _key_state()
+    return {"configured": bool(s.get("baseUrl") and s.get("model")), "baseUrl": s.get("baseUrl", ""), "model": s.get("model", ""), "hasKey": has, "keyError": problem,
+            "store": keys().where()["store"], "vision": bool(s.get("vision"))}
 
 
 def save(base_url: str, model: str, key: str | None = None, forget_key: bool = False, vision: bool | None = None) -> dict:
@@ -80,10 +92,13 @@ def save(base_url: str, model: str, key: str | None = None, forget_key: bool = F
     if key is not None and key.strip() and not forget_key and (len(key.strip()) > 512 or any(c.isspace() for c in key.strip())):
         raise LlmError("That does not look like an API key.", 422)
     _write(s)
-    if forget_key:
-        secrets.delete("llm", _file_clear)
-    elif key is not None and key.strip():
-        secrets.put("llm", key.strip(), _file_write, _file_clear)
+    try:
+        if forget_key:
+            keys().delete("llm")
+        elif key is not None and key.strip():
+            keys().set("llm", key.strip())
+    except form_secrets.SecretsError as exc:
+        raise LlmError(f"formpath could not keep the key: {exc}", 500) from None
     return status()
 
 

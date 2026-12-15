@@ -24,7 +24,7 @@ def resource_dir() -> str:
 
 def selfcheck() -> int:
     info = {"python": sys.version.split()[0]}
-    for name in ("fastapi", "uvicorn", "keyring", "multipart"):
+    for name in ("fastapi", "uvicorn", "keyring", "cryptography", "multipart"):
         try:
             module = __import__(name)
             info[name.lower()] = getattr(module, "__version__", "ok")
