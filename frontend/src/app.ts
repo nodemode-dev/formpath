@@ -115,6 +115,8 @@ import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
 import { addDockTab, assistantTab, dockTabs } from './ui/dock-tabs';
+import { handOut, installAndroid, sendOut } from './ui/android';
+import { onAndroid } from './ui/platform';
 import { Catalogue } from './automation/catalogue';
 import { SpellingDialog, resetSpellCache } from './ui/panels/spelling';
 import { SeparationsDialog } from './ui/panels/separations';
@@ -394,6 +396,7 @@ export function startApp(): void {
     own: dockTabs,
   }));
   addDockTab(assistantTab(() => assistant.toggle(true), () => settings.show('Plugins')));
+  installAndroid({ open: (f) => openFiles([f]), settings: () => settings.show('Plugins') });
   termDock.onTab = () => titleTools.syncDock(termDock.isOpen(), termDock.activeKind());
   termDock.mount(root, q(root, '.cv-status'));
   termDock.onTab();
@@ -408,7 +411,13 @@ export function startApp(): void {
   const pickSave = (name: string): Promise<SaveTarget | null | undefined> => (canChooseSave() ? chooseSave(name.replace(/[\\/:*?"<>|]+/g, '-')) : Promise.resolve(undefined));
   async function deliver(blob: Blob, name: string, target?: SaveTarget | null): Promise<void> {
     if (target) { try { toast(`Saved ${await writeTo(target, blob)}`); } catch (err) { toast(message(err), 'error'); } return; }
-    if (caps?.desktop) { try { toast(`Saved to ${await api.exportFile(blob, name)}`); return; } catch (err) { toast(message(err), 'error'); } }
+    if (caps?.desktop) {
+      try {
+        const at = await api.exportFile(blob, name);
+        if (onAndroid()) await handOut(at, at.split(/[\\/]/).pop() ?? name); else toast(`Saved to ${at}`);
+        return;
+      } catch (err) { toast(message(err), 'error'); }
+    }
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = name; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
@@ -1694,6 +1703,11 @@ export function startApp(): void {
     { id: 'save', label: 'Save', keys: ['Mod+S'], enabled: has, run: () => void save(false) },
     { id: 'save-as', label: 'Save As...', keys: ['Shift+Mod+S'], enabled: has, run: () => void save(true) },
     { id: 'download-project', label: 'Download Project (.fpth)', keys: ['Alt+Mod+S'], enabled: has, run: () => void (async () => { const p = engine.current; if (!p) return; const target = await pickSave(`${p.name}.fpth`); if (target === null) return; await engine.task(async () => { const b = await projectZip(); if (b) await deliver(b, `${p.name}.fpth`, target); }); })() },
+    ...(onAndroid() ? [{ id: 'android-share', label: 'Send a Copy...', group: 'File', description: 'On Android, sends the open document as a .fpth file to another app: mail, chat, a drive or another device.', enabled: has, run: () => void engine.task(async () => {
+      const p = engine.current, b = p ? await projectZip() : null;
+      if (!p || !b) return;
+      try { const at = await api.exportFile(b, `${p.name}.fpth`); await sendOut(at, at.split(/[\\/]/).pop() ?? `${p.name}.fpth`); } catch (err) { toast(message(err), 'error'); }
+    }) }] : []),
     { id: 'place', label: 'Place...', keys: ['Shift+Mod+P'], enabled: has, run: () => void placePicked() },
     { id: 'export-screens', label: 'Export for Screens...', keys: ['Alt+Mod+E'], enabled: has, run: () => void exportScreens() },
     { id: 'collect-single', label: 'Collect for Export as Single Asset', enabled: sel, run: () => { if (engine.addExportAssets(true).length) showPanel('asset-export'); } },
@@ -2007,11 +2021,13 @@ export function startApp(): void {
 
     { id: 'assistant', label: 'Assistant', keys: ['Alt+Mod+I'], run: () => assistant.toggle() },
     { id: 'terminal-toggle', label: 'Terminal', keys: ['Alt+Shift+Mod+T'], checked: () => termDock.isOpen(), run: () => termDock.toggle() },
-    { id: 'terminal-new', label: 'New Terminal', run: () => void termDock.newTerminal() },
-    { id: 'claude-code', label: 'Claude Code', keys: ['Alt+Shift+Mod+C'], run: () => void termDock.claude() },
-    { id: 'claude-chat', label: 'Chat with Claude', keys: ['Alt+Shift+Mod+H'], run: () => void termDock.show('chat') },
-    ...([['claude', 'Install Claude Code'], ['codex', 'Install Codex'], ['opencode', 'Install OpenCode'], ['grok', 'Install Grok Build'], ['cursor', 'Install Cursor'], ['antigravity', 'Install Antigravity'], ['ollama', 'Install Ollama']] as const)
-      .map(([kind, label]) => ({ id: `install-${kind}`, label, run: () => void termDock.install(kind) })),
+    ...(onAndroid() ? [] : [
+      { id: 'terminal-new', label: 'New Terminal', run: () => void termDock.newTerminal() },
+      { id: 'claude-code', label: 'Claude Code', keys: ['Alt+Shift+Mod+C'], run: () => void termDock.claude() },
+      { id: 'claude-chat', label: 'Chat with Claude', keys: ['Alt+Shift+Mod+H'], run: () => void termDock.show('chat') },
+      ...([['claude', 'Install Claude Code'], ['codex', 'Install Codex'], ['opencode', 'Install OpenCode'], ['grok', 'Install Grok Build'], ['cursor', 'Install Cursor'], ['antigravity', 'Install Antigravity'], ['ollama', 'Install Ollama']] as const)
+        .map(([kind, label]) => ({ id: `install-${kind}`, label, run: () => void termDock.install(kind) })),
+    ]),
     { id: 'manage-plugins', label: 'Manage Plugins...', run: () => void pluginsDialog.show() },
     ...Object.keys(TAB_HOMES).map((tab) => ({ id: `panel-${tab}`, label: tab.replace(/-/g, ' ').replace(/(^|\s)\w/g, (c) => c.toUpperCase()), run: () => showPanel(tab) })).filter((c) => !['panel-character', 'panel-paragraph', 'panel-glyphs', 'panel-three-d'].includes(c.id)),
     { id: 'panel-properties-col', label: 'Properties Column', checked: () => propsShown(), run: () => { store('formpath.propsCol', propsShown() ? 'hidden' : 'shown'); syncPropsCol(); } },
@@ -2087,7 +2103,7 @@ export function startApp(): void {
   }
 
   const menus: MenuDef[] = [
-    { label: 'File', items: () => ['new', 'open', 'open-file', ...(recent.length ? [{ label: 'Open Recent', items: [...recent.map((_, i) => `recent-${i}`), '-', 'clear-recent'] }] : []), '-', 'close-tab', 'save', 'save-as', 'download-project', '-', 'place', 'place-linked', '-', { label: 'Automate', items: ['play-action', 'action-batch', '-', 'history-new-document', 'history-options'] }, '-', { label: 'Export', items: ['export-screens', 'export-as', '-', 'export-svg', 'export-pdf', 'export-eps', 'export-dxf', 'export-dwg', 'export-png', 'export-png8', 'export-gif', 'export-jpg', 'export-webp', 'export-bmp', 'export-psd', 'export-tiff', '-', 'collect-single', 'collect-multiple'] }, '-', 'package', 'document-setup', { label: 'Document Color Mode', items: ['mode-rgb', 'mode-cmyk'] }, '-', 'send-nodemode', 'print'] },
+    { label: 'File', items: () => ['new', 'open', 'open-file', ...(recent.length ? [{ label: 'Open Recent', items: [...recent.map((_, i) => `recent-${i}`), '-', 'clear-recent'] }] : []), '-', 'close-tab', 'save', 'save-as', 'download-project', ...(onAndroid() ? ['android-share'] : []), '-', 'place', 'place-linked', '-', { label: 'Automate', items: ['play-action', 'action-batch', '-', 'history-new-document', 'history-options'] }, '-', { label: 'Export', items: ['export-screens', 'export-as', '-', 'export-svg', 'export-pdf', 'export-eps', 'export-dxf', 'export-dwg', 'export-png', 'export-png8', 'export-gif', 'export-jpg', 'export-webp', 'export-bmp', 'export-psd', 'export-tiff', '-', 'collect-single', 'collect-multiple'] }, '-', 'package', 'document-setup', { label: 'Document Color Mode', items: ['mode-rgb', 'mode-cmyk'] }, '-', 'send-nodemode', 'print'] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'paste-front', 'paste-back', 'paste-in-place', 'paste-on-selected-artboards', 'clear', '-', 'find-replace', { label: 'Spelling', items: ['auto-spell-check', 'check-spelling', 'spelling-dictionary'] }, '-', 'color-settings', 'assign-profile', 'convert-to-profile', '-', { label: 'Edit Colors', items: ['recolor', ...(prefs.showGenerative ? ['generative-recolor'] : []), '-', 'colors-invert', 'colors-grayscale', 'colors-cmyk', 'colors-rgb'] }, '-', 'shortcuts', 'settings'] },
     { label: 'Object', items: () => [
       { label: 'Transform', items: ['transform-again', '-', 'move-dialog', 'rotate-dialog', 'reflect-dialog', 'scale-dialog', 'shear-dialog', '-', 'transform-each', '-', 'toggle-scale-corners', 'reset-bounding-box'] },
