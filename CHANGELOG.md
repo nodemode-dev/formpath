@@ -2,6 +2,29 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.72.0 · 2026-12-15
+
+FormPath comes to Android, works with the family's language model providers and your own, adds OpenCode and Ollama to the agent dock, draws its own titlebar on Linux and Windows, and the installed app now has a working MCP server. Checked on Linux: the window's type check and build, the engine and its tests, the MCP server over stdio, the Android engine started on a computer, and the desktop shell's `cargo check`. The Android app, the titlebar on real Linux and Windows desktops, and the macOS menu bar were not tried.
+
+### Added
+- FormPath for Android 14 and newer (64-bit Arm): the same window and engine in an Android app, with the desktop layout on a wide window with a mouse, touch-sized controls on tablets and one column on phones. Every menu stays in the menu row, which scrolls sideways when narrow. `.fpth`, SVG, EPS, AI and DXF files open from other apps; exports and Download Project go through Android's save sheet, and File > Send a Copy shares the document. `setup/build_android` builds the APK.
+- On Android, the dock's Termux agents tab lists Claude Code, Codex, OpenCode and Grok Build when Termux has them and starts them there, or shows the two setup steps; the Ollama tab lists an Ollama server's models by its address and sets the Assistant to one.
+- Language model providers in Preferences, Plugins: OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio, plus your own OpenAI-compatible services, each with its own key and model list. OpenCode's GPT models use its Responses endpoint and its Claude models its Messages endpoint, chosen for you.
+- Use the Assistant in Preferences, Plugins turns the Assistant on or off. It is off for new installs; if you had a model set up, it stays on.
+- OpenCode and Ollama in the agent dock, More agents, the Install commands and Preferences, Agent Programs. An OpenCode tab is connected to FormPath's tools; an Ollama tab runs the model chosen for Ollama. `./formpath agents install` also sets up OpenCode.
+- An Assistant tab in the agent dock, with the provider and model in use.
+- The installed app answers `formpath-engine mcp`: an MCP server on stdio that finds the running window by itself.
+- Linux: View > Use the Desktop's Titlebar.
+
+### Changed
+- On Linux and Windows FormPath draws its own titlebar from the start: icon, menus, the title, minimise, maximise and close, with drag, double-click and resize edges. With Use the Desktop's Titlebar on Linux, the menus sit in a row under the desktop's titlebar.
+- On macOS the menus are only in the menu bar at the top of the screen. Custom Title Bar and Menus in Window are gone.
+- Grok is shown as Grok Build.
+- Your earlier language model address and key move into the new provider list the first time FormPath starts.
+
+### Security
+- Keys are kept in the system keychain; where there is none, in an encrypted file only you can read, whose key is stored apart from it (on Android, protected by the Android Keystore). A key that was stored in plain text is sealed on first start and the plain copy removed. A key store that cannot be opened is reported, never treated as empty.
+
 ## 0.71.1 · 2026-12-11
 
 Fixes the three reports in issue #37, a Claude Code tab that lost formpath's tools after Restart this tab, and the language tool's list of strings, and the home screen's demo cards show the real demos. Tried in Chrome on Linux, also with the CPU slowed 4x; the desktop app on Windows, macOS and Linux was not tried.
