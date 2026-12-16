@@ -104,6 +104,7 @@
 .cv-prefs-dlg .cv-dialog-row:has(> input[type="color"] + .cv-btn) { grid-template-columns: calc(54% - 12px) 30px auto; justify-content: start; }
 .cv-prefs-dlg .cv-dialog-row input[type="checkbox"] { margin: 0; accent-color: var(--accent-color); }
 .cv-prefs-dlg .cv-note { margin: 0; padding: 2px 0 0; font-size: 11.5px; line-height: 1.45; }
+.cv-prefs-dlg .cv-prefs-cmnote { min-height: calc(11.5px * 1.45 + 2px); }
 .cv-prefs-dlg select.cv-input, .cv-prefs-dlg select.cv-select, .cv-prefs-dlg input.cv-input[type="number"], .cv-prefs-dlg input.cv-input[type="text"], .cv-prefs-dlg input.cv-input[type="url"], .cv-prefs-dlg input.cv-input[type="password"] { width: 100%; height: 30px; padding: 0 8px; border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--bg-tertiary); color: var(--text-primary); font-size: var(--fs-12); box-sizing: border-box; }
 .cv-prefs-dlg select.cv-input:focus, .cv-prefs-dlg select.cv-select:focus, .cv-prefs-dlg input.cv-input:focus { border-color: var(--accent-color); }
 .cv-prefs-dlg input.cv-input[type="color"] { width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius); background: none; cursor: pointer; justify-self: start; }

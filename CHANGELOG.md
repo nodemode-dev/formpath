@@ -2,6 +2,20 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.73.0 · 2026-12-16
+
+Default colour profiles for every document, faster opening of PDF and .ai files, and preferences that stay put in the desktop app.
+
+### Added
+- Preferences > File Handling > Color Management: default RGB and CMYK working spaces, rendering intent and black point compensation. New documents, and files you open without colour settings of their own, start with them, so you no longer set the profile again for each file (issue #41).
+- When an opened PDF or .ai carries its own CMYK profile, you choose whether the file's profile or your CMYK working space is used. The file's own stays the default.
+
+### Improved
+- Opening a PDF or .ai reads the whole file fewer times, and a profile inside it is looked for and loaded once. Large .ai files open noticeably sooner (issue #41).
+
+### Fixed
+- The desktop app forgot your preferences, theme and last session at each start. They are now kept in FormPath's settings folder and are in place before the window first draws.
+
 ## 0.72.0 · 2026-12-15
 
 FormPath comes to Android, works with the family's language model providers and your own, adds OpenCode and Ollama to the agent dock, draws its own titlebar on Linux and Windows, and the installed app now has a working MCP server. Checked on Linux: the window's type check and build, the engine and its tests, the MCP server over stdio, the Android engine started on a computer, and the desktop shell's `cargo check`. The Android app, the titlebar on real Linux and Windows desktops, and the macOS menu bar were not tried.

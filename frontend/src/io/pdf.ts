@@ -763,11 +763,24 @@ export function glyphNotes(missing: string[]): string[] {
   ];
 }
 
+const NATIVE_MARK = new TextEncoder().encode('{"formpathPdf":1');
+const STREAM_END = new TextEncoder().encode('\nendstream');
+
+function findBytes(bytes: Uint8Array, pattern: Uint8Array, from = 0): number {
+  const last = bytes.length - pattern.length;
+  for (let i = bytes.indexOf(pattern[0], from); i >= 0 && i <= last; i = bytes.indexOf(pattern[0], i + 1)) {
+    let k = 1;
+    while (k < pattern.length && bytes[i + k] === pattern[k]) k++;
+    if (k === pattern.length) return i;
+  }
+  return -1;
+}
+
 export async function readPdfNative(data: ArrayBuffer): Promise<{ manifest: Record<string, unknown>; assets: Map<string, Blob> } | null> {
-  const bytes = new Uint8Array(data), text = new TextDecoder('latin1').decode(bytes);
-  const at = text.indexOf('{"formpathPdf":1');
+  const bytes = new Uint8Array(data);
+  const at = findBytes(bytes, NATIVE_MARK);
   if (at < 0) return null;
-  const end = text.indexOf('\nendstream', at);
+  const end = findBytes(bytes, STREAM_END, at);
   if (end < 0) return null;
   const json = new TextDecoder().decode(bytes.subarray(at, end));
   const parsed = JSON.parse(json) as { manifest: Record<string, unknown>; assets: Record<string, string> };

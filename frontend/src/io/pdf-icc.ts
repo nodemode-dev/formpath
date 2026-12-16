@@ -1,4 +1,4 @@
-import { refOf, withSettings } from '../engine/color-management';
+import { refOf, withSettings, type ProfileInfo } from '../engine/color-management';
 import type { Doc } from '../engine/types';
 import { uploadProfile } from './color-ops';
 
@@ -69,13 +69,25 @@ export async function pdfProfiles(data: ArrayBuffer, max = 8): Promise<PdfProfil
 }
 
 /** A PDF whose colours are tagged with a CMYK ICC profile keeps its CMYK numbers; the profile becomes the document CMYK working space so they are shown through its table. */
-export async function assignPdfProfile(doc: Doc, data: ArrayBuffer): Promise<{ doc: Doc; name: string | null }> {
-  if (doc.cm?.cmyk) return { doc, name: null };
+const embedded = new WeakMap<ArrayBuffer, Promise<ProfileInfo | null>>();
+let useEmbedded = true;
+
+export function useEmbeddedProfiles(on: boolean): void { useEmbedded = on; }
+
+async function embeddedCmyk(data: ArrayBuffer): Promise<ProfileInfo | null> {
   try {
     const cmyk = (await pdfProfiles(data)).find((p) => p.space === 'CMYK');
-    if (!cmyk) return { doc, name: null };
+    if (!cmyk) return null;
     const name = cmyk.name.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 80) || 'PDF CMYK profile';
     const info = await uploadProfile(new File([cmyk.bytes as Uint8Array<ArrayBuffer>], `${name}.icc`, { type: 'application/vnd.iccprofile' }));
-    return info.space === 'CMYK' ? { doc: withSettings(doc, { cmyk: refOf(info) }), name: info.name } : { doc, name: null };
-  } catch { return { doc, name: null }; }
+    return info.space === 'CMYK' ? info : null;
+  } catch { return null; }
+}
+
+export async function assignPdfProfile(doc: Doc, data: ArrayBuffer): Promise<{ doc: Doc; name: string | null }> {
+  if (doc.cm?.cmyk || !useEmbedded) return { doc, name: null };
+  let found = embedded.get(data);
+  if (!found) { found = embeddedCmyk(data); embedded.set(data, found); }
+  const info = await found;
+  return info ? { doc: withSettings(doc, { cmyk: refOf(info) }), name: info.name } : { doc, name: null };
 }

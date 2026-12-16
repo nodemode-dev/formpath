@@ -287,6 +287,15 @@ export async function outputProfileBytes(doc: Doc, space: 'RGB' | 'CMYK'): Promi
   } catch { return null; }
 }
 
+export function withDefaults(doc: Doc, defaults: ColorSettings): Doc {
+  const cm = doc.cm ?? {}, patch: Partial<ColorSettings> = {};
+  if (!cm.rgb && defaults.rgb) patch.rgb = defaults.rgb;
+  if (!cm.cmyk && defaults.cmyk) patch.cmyk = defaults.cmyk;
+  if (cm.intent === undefined && defaults.intent !== undefined) patch.intent = defaults.intent;
+  if (cm.bpc === undefined && defaults.bpc !== undefined) patch.bpc = defaults.bpc;
+  return Object.keys(patch).length ? withSettings(doc, patch) : doc;
+}
+
 export function withSettings(doc: Doc, patch: Partial<ColorSettings>): Doc {
   const next: ColorSettings = { ...(doc.cm ?? {}), ...patch };
   for (const k of Object.keys(next) as Array<keyof ColorSettings>) if (next[k] === undefined) delete next[k];

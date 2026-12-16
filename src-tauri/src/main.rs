@@ -14,6 +14,7 @@ mod traffic_lights;
 mod ui_scale;
 #[cfg(windows)]
 mod win_job;
+mod window_store;
 
 use std::sync::Mutex;
 
@@ -165,7 +166,8 @@ fn main() {
             ui_scale::ui_scale_get,
             ui_scale::ui_scale_set,
             titlebar::titlebar_get,
-            titlebar::titlebar_set
+            titlebar::titlebar_set,
+            window_store::window_store_set
         ])
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -291,6 +293,7 @@ fn main() {
                             .title("FormPath")
                             .visible(reveal::BUILD_VISIBLE)
                             .background_color(reveal::BACKGROUND)
+                            .initialization_script(window_store::script(&handle, &format!("http://127.0.0.1:{found}")))
                             .initialization_script(key_script)
                             .initialization_script(titlebar::script(&handle))
                             .decorations(titlebar::decorated(&handle))

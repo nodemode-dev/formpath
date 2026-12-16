@@ -50,6 +50,8 @@ import type { IntertwineSpec } from './types';
 import { cleanData, graphNode, graphSpec, GRAPH_TYPES, restyleText, seriesOfPart } from './graph';
 import { applyDataSetDoc, captureValues, kindFits, uniqueName, type ResolvedImage } from './variables';
 import { History } from './history';
+import { withDefaults } from './color-management';
+import type { ColorSettings } from './types';
 import type { DataSet, GraphColumnDesign, GraphData, GraphSeriesType, GraphSpec, GraphType, Variable, VariableKind } from './types';
 import { cornerScale, rectCorners } from './geometry';
 import type { DimensionSpec, EnvelopeNode, EnvelopeOptions, EnvelopeSpec } from './types';
@@ -108,6 +110,7 @@ export class Engine extends Emitter<EngineEvents> {
   activeSlot: 'fill' | 'stroke' = 'fill';
   newArtBasic = true;
   maskDefaults = { clip: true, invert: false };
+  colorDefaults: ColorSettings = {};
   view: ViewFlags = { outline: false, rulers: true, guides: true, guidesLocked: false, grid: false, smartGuides: true, smartLabels: true, smartMeasure: true, smartHighlight: true, smartSpacing: true, snapGrid: false, snapPoint: true, boundingBox: true, edges: true, artboards: true, threads: true, transparencyGrid: false, previewBounds: false, scaleStrokes: true, transformPatterns: true, scaleCorners: true, cornerWidget: true, gradientAnnotator: true, pixelPreview: false, snapPixel: false, overprintPreview: false, separation: null };
   options: ToolOptions = { polygonSides: 6, starPoints: 5, starRatio: 0.5, cornerRadius: 0, spiralDecay: 0.8, spiralSegments: 10, flareRays: 15, gridRows: 5, gridCols: 5, pencilFidelity: 0.5, pencilSmooth: 0.3, keepSelected: false, brushSize: 3, blobSize: 12, eraserSize: 12, widthPreset: 'uniform', magicTolerance: 32, symbolDensity: 5, symbolIntensity: 5, symbolMethod: 'user', meshRows: 4, meshCols: 4, blendSteps: 8, shapeMode: 'normal', textMode: 'point', vertical: false, arcConvex: true, liquifySize: 60, liquifyKind: 'warp', crafterShow: true, crafterGap: false, crafterGapSize: 'small', crafterGapCustom: 3, crafterOpenClosed: true, crafterSplit: false, crafterColor: 'artwork', crafterSelect: 'freeform', crafterHiFill: true, crafterHiStroke: true, crafterHiColor: { r: 255, g: 79, b: 79 } };
   currentBrush: string | null = null;
@@ -161,7 +164,7 @@ export class Engine extends Emitter<EngineEvents> {
   }
 
   addProject(doc: Doc, name: string): Project {
-    const p = new Project(newId('d'), reflow(doc), name);
+    const p = new Project(newId('d'), reflow(withDefaults(doc, this.colorDefaults)), name);
     p.viewport.width = this.viewSize.w || p.viewport.width;
     p.viewport.height = this.viewSize.h || p.viewport.height;
     const ab = doc.artboards[0];

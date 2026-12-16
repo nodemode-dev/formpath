@@ -19,6 +19,8 @@ import { DXF_UNITS, type DxfUnit } from '../io/dxf';
 import type { TiffCompression } from '../io/tiff';
 import { parseScale, RASTER_EXTRA, type RasterExtra } from '../io/raster';
 import { DEFAULT_MARKS, type PdfMarks } from '../io/pdf-marks';
+import { INTENTS, profileList, refOf, refreshProfiles, resolveProfile, type ProfileInfo } from '../engine/color-management';
+import type { ProfileRef } from '../engine/types';
 import { seg } from './panels/kit';
 import { DEFAULT_COMPRESSION, DEFAULT_PERMISSIONS, pdfRefusal, securityActive, standardFrom, standardRules, STANDARD_LABELS, STANDARD_NOTES, type PdfChanges, type PdfCompression, type PdfPrinting, type PdfSecurity, type PdfStandard } from '../io/pdf-std';
 
@@ -195,6 +197,11 @@ export class SettingsDialog extends Dialog {
   private readonly menuEntryRow = row('Add to the applications menu (AppImage)', this.menuEntry);
   private readonly scalePick = selectOf([...UI_SCALE_PRESETS.map((s) => [String(s), `${Math.round(s * 100)}%`] as const), ['custom', 'Custom']]);
   private readonly scaleCustom = numberInput(UI_SCALE_MIN * 100, UI_SCALE_MAX * 100, 5);
+  private readonly cmRgb = selectOf([['', 'sRGB (built-in)']]);
+  private readonly cmCmyk = selectOf([['', 'None (formula)']]);
+  private readonly cmEmbedded = selectOf([['file', 'Use the file’s own profile'], ['mine', 'Use my CMYK working space']]);
+  private readonly cmNote = el('<p class="cv-note cv-prefs-cmnote" role="status"></p>');
+  private cmKey = '';
   workspaceLock: { get(): boolean; set(on: boolean): void } | null = null;
 
   constructor(private readonly onPrefs: (p: Prefs) => void) {
@@ -262,8 +269,18 @@ export class SettingsDialog extends Dialog {
       grp('Zoom and Scroll', check('zoomWheel', 'Zoom with the scroll wheel'), nt('On, the wheel zooms about the pointer and Ctrl, Cmd or Alt with the wheel scrolls; off, the other way round.')));
     const libApply = el<HTMLButtonElement>('<button class="cv-btn" type="button">Use this folder</button>');
     libApply.addEventListener('click', () => void this.applyLibrary());
+    const chosen = (s: HTMLSelectElement): ProfileRef | null => { const p = profileList().find((x) => x.id === s.value); return p ? refOf(p) : null; };
+    const intent = selectOf(INTENTS.map(([n, name]) => [String(n), name] as const));
+    for (const [s, label] of [[this.cmRgb, 'Default RGB working space'], [this.cmCmyk, 'Default CMYK working space'], [intent, 'Default rendering intent'], [this.cmEmbedded, 'When an opened file has its own CMYK profile']] as const) s.setAttribute('aria-label', label);
+    this.cmRgb.addEventListener('change', () => this.change({ colorRgb: chosen(this.cmRgb) }));
+    this.cmCmyk.addEventListener('change', () => this.change({ colorCmyk: chosen(this.cmCmyk) }));
+    this.cmEmbedded.addEventListener('change', () => this.change({ colorEmbedded: this.cmEmbedded.value !== 'mine' }));
+    intent.addEventListener('change', () => this.change({ colorIntent: Number(intent.value) as 0 | 1 | 2 | 3 }));
+    this.ctl.colorIntent = intent;
     add('File Handling',
       grp('Opening and Recovery', check('restoreSession', 'Reopen the documents that were open when formpath closed'), sel('recoverySeconds', 'Keep recovery data, within', RECOVERY_CHOICES)),
+      grp('Color Management', row('RGB working space', this.cmRgb), row('CMYK working space', this.cmCmyk), row('Rendering intent', intent), check('colorBpc', 'Use black point compensation'), row('When an opened file has its own CMYK profile', this.cmEmbedded),
+        nt('New documents, and files you open that carry no colour settings of their own, start with these. Each document keeps its own settings, which you change in Edit > Color Settings.'), this.cmNote),
       grp('Library', this.libNow, row('Library folder', this.libPath), row('Move my projects there', this.libMove), libApply));
     add('History & Cache', grp('History', num('historyStates', 'Undo steps kept', 10, 1000)));
     add('Units & Rulers', grp('Rulers', sel('units', 'Default units for new documents', UNIT_CHOICES), nt('A document keeps its own units, set in File > Document Setup; rulers and fields show them.')));
@@ -355,6 +372,7 @@ export class SettingsDialog extends Dialog {
     setChecked(this.menuEntry, !!entry?.enabled);
     this.paintScale(readScale());
     void this.refreshLibrary();
+    void this.loadProfiles();
     void this.loadLlm();
     void this.loadPlaces();
     void api.mcpStatus().then((s) => setText(this.mcpNote, s ? `Lets Claude Code, Codex, Cursor, Antigravity, Grok or another MCP client draw in the open document; each change is an undoable step. Endpoint: ${s.endpoint} (${s.tools} tools). Claude Code: claude mcp add --transport http formpath ${s.endpoint}, or the stdio bridge ./formpath mcp.` : 'The engine is offline: start it with ./formpath boot to connect agents.'));
@@ -465,6 +483,31 @@ export class SettingsDialog extends Dialog {
   }
 
   private change(patch: Partial<Prefs>): void { this.prefs = { ...this.prefs, ...patch }; savePrefs(this.prefs); this.onPrefs(this.prefs); }
+
+  private async loadProfiles(): Promise<void> {
+    const list = await refreshProfiles().catch(() => [] as ProfileInfo[]);
+    const shown = (p: ProfileInfo): string => (p.source === 'system' ? `${p.name} (system)` : p.source === 'user' ? `${p.name} (loaded)` : p.name);
+    const builtIn = list.find((p) => p.source === 'builtin' && p.space === 'RGB');
+    const rgbs = list.filter((p) => p.space === 'RGB' && p !== builtIn), cmyks = list.filter((p) => p.space === 'CMYK');
+    const key = JSON.stringify([rgbs.map((p) => p.id), cmyks.map((p) => p.id)]);
+    if (key !== this.cmKey) {
+      this.cmKey = key;
+      const fill = (s: HTMLSelectElement, first: string, items: ProfileInfo[]): void => {
+        const head = document.createElement('option');
+        head.value = '';
+        head.textContent = first;
+        s.replaceChildren(head, ...items.map((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = shown(p); return o; }));
+      };
+      fill(this.cmRgb, builtIn ? shown(builtIn) : 'sRGB (built-in)', rgbs);
+      fill(this.cmCmyk, 'None (formula)', cmyks);
+    }
+    const rgb = this.prefs.colorRgb ? resolveProfile(this.prefs.colorRgb, 'RGB') : null, cmyk = this.prefs.colorCmyk ? resolveProfile(this.prefs.colorCmyk, 'CMYK') : null;
+    setValue(this.cmRgb, rgb && rgb !== builtIn ? rgb.id : '');
+    setValue(this.cmCmyk, cmyk?.id ?? '');
+    setValue(this.cmEmbedded, this.prefs.colorEmbedded ? 'file' : 'mine');
+    const lost = (this.prefs.colorRgb && !rgb) || (this.prefs.colorCmyk && !cmyk);
+    setText(this.cmNote, !list.length ? t('The colour profiles show when the engine is running.') : lost ? t('A default profile is no longer on this computer; choose another.') : '');
+  }
 
   private async refreshLibrary(): Promise<void> {
     const f = await api.libraryFolder();

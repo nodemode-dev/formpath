@@ -1,5 +1,7 @@
 import type { Engine, Units } from '../engine';
 import { History } from '../engine/history';
+import type { ProfileRef } from '../engine/types';
+import { useEmbeddedProfiles } from '../io/pdf-icc';
 
 export type CheckerSize = 'small' | 'medium' | 'large';
 export type CheckerColors = 'light' | 'medium' | 'dark';
@@ -44,6 +46,11 @@ export interface Prefs {
   pfPrecision: number;
   pfRemoveRedundant: boolean;
   pfRemoveUnpainted: boolean;
+  colorRgb: ProfileRef | null;
+  colorCmyk: ProfileRef | null;
+  colorIntent: 0 | 1 | 2 | 3;
+  colorBpc: boolean;
+  colorEmbedded: boolean;
 }
 
 export type AnchorSize = 'small' | 'medium' | 'large' | 'xlarge';
@@ -66,12 +73,17 @@ export const DEFAULT_PREFS: Prefs = {
   guideColor: '', gridColor: '', checkerSize: 'medium', checkerColors: 'light', narrowCollapse: true, newMaskClip: true, newMaskInvert: false,
   showGenerative: true, anchorSize: 'small', snapAngleSet: 'a45', smartLabels: true, smartMeasure: true, smartHighlight: true, smartSpacing: true, scaleCorners: true, helpBar: false, taskBar: true, pasteOnArtboards: false, autoSpell: false,
   pfPrecision: 0.028, pfRemoveRedundant: false, pfRemoveUnpainted: false,
+  colorRgb: null, colorCmyk: null, colorIntent: 1, colorBpc: true, colorEmbedded: true,
 };
 
 const KEY = 'formpath.prefs';
 const num = (v: unknown, lo: number, hi: number, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
 const color = (v: unknown): string => (typeof v === 'string' && /^(#[0-9a-f]{6})?$/i.test(v) ? v : '');
+const profileRef = (v: unknown): ProfileRef | null => {
+  const r = v as { id?: unknown; name?: unknown } | null;
+  return r && typeof r === 'object' && typeof r.id === 'string' && r.id && typeof r.name === 'string' ? { id: r.id.slice(0, 200), name: r.name.slice(0, 200) } : null;
+};
 
 export function loadPrefs(): Prefs {
   try {
@@ -116,6 +128,11 @@ export function loadPrefs(): Prefs {
       pfPrecision: num(r.pfPrecision, 0.001, 100, DEFAULT_PREFS.pfPrecision),
       pfRemoveRedundant: bool(r.pfRemoveRedundant, false),
       pfRemoveUnpainted: bool(r.pfRemoveUnpainted, false),
+      colorRgb: profileRef(r.colorRgb),
+      colorCmyk: profileRef(r.colorCmyk),
+      colorIntent: r.colorIntent === 0 || r.colorIntent === 2 || r.colorIntent === 3 ? r.colorIntent : 1,
+      colorBpc: bool(r.colorBpc, true),
+      colorEmbedded: bool(r.colorEmbedded, true),
     };
   } catch { return { ...DEFAULT_PREFS }; }
 }
@@ -127,6 +144,8 @@ export function applyPrefs(engine: Engine, p: Prefs): void {
   engine.setView({ scaleStrokes: p.scaleStrokes, previewBounds: p.previewBounds, scaleCorners: p.scaleCorners });
   engine.maskDefaults = { clip: p.newMaskClip, invert: p.newMaskInvert };
   engine.setPathfinderOptions({ precision: p.pfPrecision, removeRedundant: p.pfRemoveRedundant, removeUnpainted: p.pfRemoveUnpainted });
+  engine.colorDefaults = { ...(p.colorRgb ? { rgb: p.colorRgb } : {}), ...(p.colorCmyk ? { cmyk: p.colorCmyk } : {}), ...(p.colorIntent !== 1 ? { intent: p.colorIntent } : {}), ...(p.colorBpc ? {} : { bpc: false }) };
+  useEmbeddedProfiles(p.colorEmbedded);
   engine.emit('options', null);
   engine.emit('overlay', null);
 }
