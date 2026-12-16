@@ -20,8 +20,19 @@ def status() -> dict:
 
 
 @router.post("/settings")
-def settings(base_url: str = Form(...), model: str = Form(...), key: str | None = Form(None), forget_key: bool = Form(False), vision: bool | None = Form(None)) -> dict:
-    return _run(llm.save, base_url, model, key, forget_key, vision)
+def settings(model: str = Form(""), base_url: str | None = Form(None), key: str | None = Form(None), forget_key: bool = Form(False), vision: bool | None = Form(None),
+             provider: str | None = Form(None), name: str | None = Form(None), activate: bool = Form(True), assistant: bool | None = Form(None)) -> dict:
+    return _run(lambda: llm.save(provider, base_url, model, key, forget_key, vision, name, activate, assistant))
+
+
+@router.post("/providers")
+def add_provider(name: str = Form(""), base_url: str = Form(...), model: str = Form(""), key: str | None = Form(None)) -> dict:
+    return _run(llm.add_custom, name, base_url, model, key)
+
+
+@router.delete("/providers/{pid}")
+def remove_provider(pid: str) -> dict:
+    return _run(llm.remove, pid)
 
 
 @router.post("/generate")
@@ -36,8 +47,8 @@ async def generate(request: Request) -> dict:
 
 
 @router.get("/models")
-async def models() -> dict:
-    return {"models": await run_in_threadpool(_run, llm.models)}
+async def models(provider: str | None = None) -> dict:
+    return {"models": await run_in_threadpool(_run, llm.models, provider)}
 
 
 @router.post("/chat")

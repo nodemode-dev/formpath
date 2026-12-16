@@ -5,7 +5,8 @@ import secrets
 from pathlib import Path
 
 FILE_NAME = "mcp-agent.key"
-_STATE: dict = {"digest": None, "path": None}
+ADDRESS_NAME = "mcp-address"
+_STATE: dict = {"digest": None, "path": None, "address": None, "published": None}
 
 
 def _digest(value: str) -> bytes:
@@ -53,7 +54,25 @@ def read(data: Path) -> str | None:
     return token or None
 
 
+def publish_address(data: Path, base: str) -> Path:
+    target = Path(data) / ADDRESS_NAME
+    temp = target.with_name(f".{ADDRESS_NAME}.{secrets.token_hex(6)}")
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(base.rstrip("/") + "/mcp\n")
+    os.replace(temp, target)
+    _STATE.update(address=target, published=base.rstrip("/") + "/mcp")
+    return target
+
+
 def withdraw() -> None:
+    address, published = _STATE.get("address"), _STATE.get("published")
+    _STATE.update(address=None, published=None)
+    try:
+        if address is not None and Path(address).read_text(encoding="utf-8").strip() == published:
+            Path(address).unlink()
+    except OSError:
+        pass
     target, digest = _STATE["path"], _STATE["digest"]
     _STATE.update(digest=None, path=None)
     if target is None or digest is None:

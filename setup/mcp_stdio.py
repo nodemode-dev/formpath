@@ -10,6 +10,7 @@ import urllib.request
 
 URL = os.environ.get("FORMPATH_MCP_URL", "http://127.0.0.1:8230/mcp")
 AGENT_KEY_FILE = "mcp-agent.key"
+ADDRESS_FILE = "mcp-address"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _started = False
 ATTACH = os.environ.get("FORMPATH_MCP_ATTACH", "0") == "1"
@@ -24,6 +25,18 @@ PING_ONLY = [{"name": "ping", "description": "Reports whether formpath is runnin
 def data_dir() -> str:
     raw = os.environ.get("FORMPATH_DATA_DIR", "").strip()
     return os.path.expanduser(raw) if raw else os.path.join(os.path.expanduser("~"), "Formpath")
+
+
+def engine_url() -> str:
+    given = os.environ.get("FORMPATH_MCP_URL", "").strip()
+    if given:
+        return given
+    try:
+        with open(os.path.join(data_dir(), ADDRESS_FILE), encoding="utf-8") as handle:
+            said = handle.read().strip()
+    except OSError:
+        said = ""
+    return said if said.startswith("http://127.0.0.1:") and said.endswith("/mcp") else "http://127.0.0.1:8230/mcp"
 
 
 def agent_key() -> str:
@@ -57,7 +70,9 @@ def forward(line: str) -> str | None:
         return json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
     params = msg.get("params") or {}
     version = (params.get("_meta") or {}).get("io.modelcontextprotocol/protocolVersion") or params.get("protocolVersion") or "2025-11-25"
-    global _client
+    global _client, URL
+    if ATTACH:
+        URL = engine_url()
     if msg.get("method") == "initialize":
         _client = "".join(ch for ch in str((params.get("clientInfo") or {}).get("name") or "") if " " <= ch <= "~")[:80]
     req = urllib.request.Request(URL, data=line.encode(), method="POST", headers={"Content-Type": "application/json", "Accept": "application/json", "MCP-Protocol-Version": version,

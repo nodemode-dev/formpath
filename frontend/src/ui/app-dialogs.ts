@@ -1,6 +1,6 @@
 import { VERSION } from '../version';
 import type { Engine, Units } from '../engine';
-import { api, type Capabilities, type LibraryItem } from '../io/api';
+import { api, type Capabilities, type LibraryItem, type LlmProvider, type LlmStatus, type ProgramPlace } from '../io/api';
 import { comboOf, formatKeys, type Commands } from './commands';
 import { confirmAction, Dialog } from './dialogs';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setStyleVar, setText, setValue } from './dom';
@@ -176,14 +176,20 @@ export class SettingsDialog extends Dialog {
   private readonly libNow = el('<p class="cv-note" role="status"></p>');
   private readonly libPath = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" aria-label="Library folder">');
   private readonly libMove = el<HTMLInputElement>('<input type="checkbox" checked aria-label="Move my projects there">');
-  private readonly llmUrl = el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" placeholder="http://localhost:11434/v1" aria-label="Language model address">');
+  private readonly llmPick = el<HTMLSelectElement>('<select class="cv-select" aria-label="Provider"><option value="__new__">Add your own...</option></select>');
+  private readonly llmName = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" placeholder="My provider" aria-label="Provider name">');
+  private readonly llmNameRow = row('Name', this.llmName);
+  private readonly llmAssistant = el<HTMLInputElement>('<input type="checkbox" aria-label="Use the Assistant">');
+  private readonly llmRemove = el<HTMLButtonElement>('<button type="button" class="cv-btn cv-btn-ghost">Remove</button>');
+  private llmRows: LlmProvider[] = [];
+  private readonly llmUrl = el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" placeholder="https://example.com/v1" aria-label="Language model address">');
   private readonly llmModel = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" list="cv-llm-models" placeholder="llama3.2" aria-label="Language model">');
   private readonly llmModels = el('<datalist id="cv-llm-models"></datalist>');
   private readonly llmVision = el<HTMLInputElement>('<input type="checkbox" aria-label="The model reads images">');
   private readonly llmKey = el<HTMLInputElement>('<input class="cv-input" type="password" autocomplete="off" aria-label="Language model key">');
-  private readonly llmNote = el('<p class="cv-note" role="status">Any OpenAI-compatible service: Ollama (http://localhost:11434/v1) or LM Studio (http://localhost:1234/v1) on this computer, or OpenAI, OpenRouter and others with a key. The engine keeps the key in your system password store and never shows it.</p>');
+  private readonly llmNote = el('<p class="cv-note" role="status">Pick a provider, or add your own OpenAI-compatible service. Ollama and LM Studio answer on this computer or at the address you give; the others need a key. The engine keeps each key in the system keychain, or without one in an encrypted file only you can read, and never shows it.</p>');
   private readonly mcpNote = el('<p class="cv-note" role="status"></p>');
-  private readonly places = new Map<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', HTMLInputElement>();
+  private readonly places = new Map<ProgramPlace, HTMLInputElement>();
   private readonly placeNote = el('<p class="cv-note" role="status"></p>');
   private readonly menuEntry = el<HTMLInputElement>('<input type="checkbox" aria-label="Add to the applications menu (AppImage)">');
   private readonly menuEntryRow = row('Add to the applications menu (AppImage)', this.menuEntry);
@@ -274,12 +280,15 @@ export class SettingsDialog extends Dialog {
     save.addEventListener('click', () => void this.saveLlm(false));
     forget.addEventListener('click', () => void this.saveLlm(true));
     chk.addEventListener('click', () => void this.checkLlm());
+    this.llmRemove.addEventListener('click', () => void this.removeLlm());
+    this.llmPick.addEventListener('change', () => this.showProvider(this.llmPick.value));
+    this.llmAssistant.addEventListener('change', () => void this.saveAssistant());
     const llmButtons = el('<div class="cv-improve"></div>');
-    llmButtons.append(save, chk, forget);
+    llmButtons.append(save, chk, forget, this.llmRemove);
     const nm = el<HTMLInputElement>('<input class="cv-input" type="url" spellcheck="false" aria-label="NodeMode address">');
     nm.addEventListener('change', () => { if (/^https?:\/\/./.test(nm.value.trim())) this.change({ nodemodeUrl: nm.value.trim() }); });
     this.ctl.nodemodeUrl = nm;
-    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity'], ['grokBin', 'Grok']] as const).map(([key, label]) => {
+    const placeRows = ([['claudeBin', 'Claude Code'], ['codexBin', 'Codex'], ['opencodeBin', 'OpenCode'], ['grokBin', 'Grok Build'], ['cursorBin', 'Cursor'], ['antigravityBin', 'Antigravity'], ['ollamaBin', 'Ollama']] as const).map(([key, label]) => {
       const c = el<HTMLInputElement>('<input class="cv-input" type="text" spellcheck="false" autocomplete="off">');
       c.setAttribute('aria-label', label);
       c.addEventListener('change', () => void api.claudePrefs({ [key]: c.value.trim() }).then(() => this.loadPlaces(), () => this.loadPlaces()));
@@ -288,7 +297,7 @@ export class SettingsDialog extends Dialog {
     });
     add('Plugins',
       grp('Connected Apps', row('NodeMode address', nm)),
-      grp('Prompts', row('Address', this.llmUrl), row('Model', this.llmModel, this.llmModels), row('API key', this.llmKey), row('The model reads images', this.llmVision), llmButtons, this.llmNote),
+      grp('Prompts', row('Use the Assistant', this.llmAssistant), row('Provider', this.llmPick), this.llmNameRow, row('Address', this.llmUrl), row('Model', this.llmModel, this.llmModels), row('API key', this.llmKey), row('The model reads images', this.llmVision), llmButtons, this.llmNote),
       grp('Outside Agents', row('Outside agents (MCP)', agents), nt('Ask each time and Allowed: a question in the window names the agent, the tool and everything it asked; Always covers that one tool until formpath restarts, and file writes, replaces and folders outside the Agent folder and Exports ask every time. Blocked: no agent can change anything, the Claude Code tab and Chat included.'), this.mcpNote),
       grp('Agent Programs', ...placeRows, this.placeNote));
     const wrap = el('<div class="cv-prefs"></div>');
@@ -478,21 +487,70 @@ export class SettingsDialog extends Dialog {
   private async loadLlm(): Promise<void> {
     const s = await api.llmStatus();
     if (!s) { setText(this.llmNote, 'The formpath engine is offline: the Assistant needs it.'); return; }
-    if (document.activeElement !== this.llmUrl) this.llmUrl.value = s.baseUrl;
-    if (document.activeElement !== this.llmModel) this.llmModel.value = s.model;
-    this.llmKey.value = '';
-    this.llmKey.placeholder = s.hasKey ? 'Saved (type to replace)' : 'Optional for a service on this computer';
-    this.llmVision.checked = !!s.vision;
+    this.paintLlm(s, s.active);
   }
 
-  private async saveLlm(forget: boolean): Promise<void> {
-    try { const s = await api.llmSave(this.llmUrl.value.trim(), this.llmModel.value.trim(), forget ? null : this.llmKey.value.trim() || null, forget, this.llmVision.checked); this.llmKey.value = ''; setText(this.llmNote, forget ? 'Key forgotten.' : `Saved: ${s.model} at ${s.baseUrl}.`); }
+  private paintLlm(s: LlmStatus, pick: string): void {
+    this.llmRows = s.providers;
+    const shown = Array.from(this.llmPick.options).filter((o) => o.value !== '__new__');
+    s.providers.forEach((p, i) => {
+      let o = shown[i];
+      if (!o) { o = document.createElement('option'); this.llmPick.insertBefore(o, this.llmPick.lastElementChild); }
+      if (o.value !== p.id) o.value = p.id;
+      const label = p.id === s.active ? `${p.name} (in use)` : p.name;
+      if (o.textContent !== label) o.textContent = label;
+    });
+    for (const o of shown.slice(s.providers.length)) o.remove();
+    setChecked(this.llmAssistant, s.assistant);
+    this.llmVision.checked = !!s.vision;
+    this.showProvider(s.providers.some((p) => p.id === pick) ? pick : s.active);
+    if (s.keyError) setText(this.llmNote, s.keyError);
+  }
+
+  private showProvider(id: string): void {
+    setValue(this.llmPick, id);
+    const p = this.llmRows.find((r) => r.id === id);
+    setHidden(this.llmNameRow, !!p && p.kind !== 'custom');
+    setHidden(this.llmRemove, p?.kind !== 'custom');
+    this.llmName.value = p?.kind === 'custom' ? p.name : '';
+    this.llmUrl.value = p?.base_url ?? '';
+    this.llmUrl.readOnly = !!p && !p.editable;
+    this.llmModel.value = p?.model ?? '';
+    this.llmModels.replaceChildren();
+    this.llmKey.value = '';
+    this.llmKey.placeholder = p?.hasKey ? 'Saved (type to replace)' : p?.editable ? 'Optional for a service on this computer' : 'Needed for this provider';
+  }
+
+  private async saveLlm(forget: boolean): Promise<LlmStatus | null> {
+    const id = this.llmPick.value, key = forget ? null : this.llmKey.value.trim() || null;
+    try {
+      const s = id === '__new__'
+        ? await api.llmAddProvider(this.llmName.value.trim(), this.llmUrl.value.trim(), this.llmModel.value.trim(), key)
+        : await api.llmSave({ provider: id, baseUrl: this.llmUrl.readOnly ? '' : this.llmUrl.value.trim(), model: this.llmModel.value.trim(), key, forgetKey: forget, vision: this.llmVision.checked, name: this.llmName.value.trim() });
+      this.paintLlm(s, s.active);
+      setText(this.llmNote, forget ? 'Key forgotten.' : s.model ? `Saved: the Assistant and prompts use ${s.model} on ${s.providers.find((p) => p.id === s.active)?.name ?? s.baseUrl}.` : 'Saved. Name the model to use, or press Check to list them.');
+      return s;
+    } catch (err) { setText(this.llmNote, err instanceof Error ? err.message : 'Could not save.'); return null; }
+  }
+
+  private async saveAssistant(): Promise<void> {
+    const s = await api.llmStatus();
+    if (!s) return;
+    try { const now = await api.llmSave({ provider: s.active, model: s.model, assistant: this.llmAssistant.checked }); setChecked(this.llmAssistant, now.assistant); setText(this.llmNote, now.assistant ? 'The Assistant is on.' : 'The Assistant is off.'); }
     catch (err) { setText(this.llmNote, err instanceof Error ? err.message : 'Could not save.'); }
   }
 
+  private async removeLlm(): Promise<void> {
+    const p = this.llmRows.find((r) => r.id === this.llmPick.value);
+    if (!p || p.kind !== 'custom') return;
+    try { this.paintLlm(await api.llmRemoveProvider(p.id), ''); setText(this.llmNote, `${p.name} was removed, with its key.`); }
+    catch (err) { setText(this.llmNote, err instanceof Error ? err.message : 'Could not remove it.'); }
+  }
+
   private async checkLlm(): Promise<void> {
-    await this.saveLlm(false);
-    try { const models = await api.llmModels(); this.llmModels.replaceChildren(...models.map((m) => { const o = document.createElement('option'); o.value = m; return o; })); setText(this.llmNote, `Answering, with ${models.length} model${models.length === 1 ? '' : 's'}.`); }
+    const s = await this.saveLlm(false);
+    if (!s) return;
+    try { const models = await api.llmModels(s.active); this.llmModels.replaceChildren(...models.map((m) => { const o = document.createElement('option'); o.value = m; return o; })); setText(this.llmNote, `Answering, with ${models.length} model${models.length === 1 ? '' : 's'}.`); }
     catch (err) { setText(this.llmNote, err instanceof Error ? err.message : 'Could not reach the service.'); }
   }
 }

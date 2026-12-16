@@ -7,14 +7,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.core import agent_key, config, window_key
+from app.core import agent_key, config, form_secrets, window_key
 from app.core.local_guard import LocalGuard
 from app.core.window_key import WindowKeyGuard
 import asyncio
+import logging
 import os
 
 from app.routers import batch, claude_code, color, commands, fonts, io, llm, mcp, nodemode, outlines, plugins, projects, spell, system, terminal
 from app.services import claude_code as claude_service, sessions
+from app.services import llm as llm_service
 from app.services import terminal as terminals
 
 mimetypes.add_type("text/javascript", ".js")
@@ -24,7 +26,12 @@ mimetypes.add_type("text/css", ".css")
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    try:
+        llm_service.open_keys()
+    except form_secrets.SecretsError as exc:
+        logging.getLogger("formpath").error("saved keys: %s", exc)
     agent_key.issue(config.data_dir())
+    agent_key.publish_address(config.data_dir(), f"http://127.0.0.1:{config.port()}")
     window_key.restore(config.data_dir())
     window_key.announce(os.environ.get("FORMPATH_WINDOW_URL", "").strip().rstrip("/") or f"http://127.0.0.1:{config.port()}")
     sessions.prune()

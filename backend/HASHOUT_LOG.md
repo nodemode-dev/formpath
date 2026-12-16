@@ -6,7 +6,9 @@ Living context log for `backend/`. In-code comments are near zero; the explanati
 
 ```text
 backend/
-├── formpath_engine.py           PyInstaller entry for the desktop sidecar, --selfcheck
+├── formpath_engine.py           PyInstaller entry for the desktop sidecar, --selfcheck, mcp (the stdio bridge)
+├── formpath_android.py          Chaquopy entry for the Android app: start(home, key), stop, wait
+├── requirements_android.txt     the engine's packages for Android (Chaquopy)
 ├── boot_backend(.bat)          dev launcher: uvicorn with reload on 127.0.0.1:8230
 ├── oc_install(.bat)            venv and requirements
 ├── requirements.txt            engine dependencies (pinned)
@@ -20,7 +22,8 @@ backend/
     ├── core/
     │   ├── config.py           ports, limits, data and library folders, .env loading
     │   ├── window_key.py       window key guard, launcher claim, signed element addresses
-    │   ├── agent_key.py        per-launch agent key file for /mcp
+    │   ├── agent_key.py        per-launch agent key file for /mcp, and the mcp-address file
+    │   ├── form_secrets.py     the Form family's shared key store (copied unchanged)
     │   └── local_guard.py      middleware: loopback Host and window Origin only
     ├── routers/
     │   ├── system.py           health, version, capabilities
@@ -1212,3 +1215,40 @@ The family's module, copied whole. `DESKTOP` names `ai.nodemode.formpath`, FormP
 - logged: v0.71.1 · 2026-12-11
 
 A Claude Code tab starts with `--mcp-config` pointing at a one-use file: `is_inapp` deletes it (`_forget_file`) the first time the tab's token reaches `/mcp`. Restart this tab started the same words again, so after the first tool call a restarted tab pointed at a file that was gone and started without formpath's tools, or stopped on the missing file. A `Session` now has an optional `renew` hook that `restart` calls before it stops the old program; `open_tab` sets it to `_renew`, which issues a fresh token and file, builds the words again with `launch` (the same first message, resume id and folder, and on Windows the same short names and note file), revokes the spent token and returns what to type once the program is ready when the message could not be passed as a word. If the new file cannot be written, the running program is left alone and the restart answers 500 with the reason (`ValueError` is now caught there too). Shell tabs and the other agent programs have no hook: their token is an environment value and their tab entry stays until the tab closes, so the same words still work. Checked with a stand-in program that reports whether its `--mcp-config` file exists: on main a restart after the first use reports it missing; now it reports a new file, the old token is refused and the new one accepted. `pytest backend/tests` passes (525).
+
+## 0.72.0 · the Form suite sprint (Android, providers, agents, MCP)
+
+### app/core/form_secrets.py, app/services/llm.py · the family's shared key store
+- refers-to: app/core/form_secrets.py (copied unchanged from the sprint's shared folder); app/services/llm.py :: keys, open_keys, _key, _keep_key; app/main.py :: lifespan; app/services/secrets.py (removed)
+- kind: decision
+- logged: v0.72.0 · 2026-12-15
+
+`services/secrets.py` fell back to the plain `key` field of `llm.json` whenever no keychain answered, so on Linux without a Secret Service the model key sat in a readable JSON file. Every Form app now uses one shared store with one rule: the keychain through `keyring` first; only without one, an AES-GCM sealed `secrets.sealed` (0600) in the data folder whose 32-byte key lives in the user config folder (`~/.config/formpath/secrets.key` on Linux), never beside it; on Android a data key wrapped by the Android Keystore, handed in by the app. A store that cannot be opened raises `SecretsError`, which the window shows as the key's problem and never as "no key", and a failed write changes nothing. `open_keys` runs once at engine start: a plain key in `llm.json` is sealed with `migrate_plain` and leaves the file only after that returned; if sealing fails the plain copy stays and the reason is logged without the value. The keychain service is `formpath`, the same as before, so a key the old code put in the keychain is still found. `cryptography` is a required dependency. Do not edit `form_secrets.py`: fixes go to the shared folder first.
+
+### app/services/providers.py, app/services/llm.py, app/routers/llm.py · the providers (C2)
+- refers-to: app/services/providers.py :: PRESETS, normalised, from_address, wire, address, headers; app/services/llm.py :: _migrated, settings, status, save, add_custom, remove, _call, _wire, _to_anthropic, _to_responses, _complete, models; app/routers/llm.py :: settings, add_provider, remove_provider, models
+- kind: feat
+- logged: v0.72.0 · 2026-12-15
+
+`llm.json` holds `providers` (the active id and the list) and `assistant` (`enabled`), the shape every Form app stores, plus `vision`. Every preset is always in the list with its own address; only the local ones (Ollama, LM Studio) and custom entries keep an address the person gave, because on Android Ollama is anywhere on the network. OpenCode uses `https://opencode.ai/inference/openai/v1`, its model list at `/inference/v1/models` and Anthropic-native models at `/inference/anthropic/v1/messages`; a stored `/zen/v1` keeps working. The endpoint is chosen per model: Anthropic always on Messages; OpenCode's `gpt-` models on Responses and the models its list marks Anthropic-compatible on Messages; everything else on chat completions. The Assistant's conversation stays in chat-completions form everywhere and is translated at the edge (`_to_anthropic` merges consecutive tool results into one user turn; `_to_responses` turns tool calls into `function_call` and `function_call_output` items), so the window and the MCP tool schema did not change. The single address and model of earlier versions become the provider they name, made active, and its key moves from `llm` to `provider:[id]`; the Assistant stays on for them and is off for everyone else. Checked: migration of an Ollama address with a plain key, add and remove of a custom entry, OpenCode's live model list (129 models, the Anthropic-compatible ones found), the three conversions on a tool-call round trip.
+
+### app/services/agent_programs.py, app/services/claude_code.py · OpenCode and Ollama in the dock (C3)
+- refers-to: app/services/agent_programs.py :: PROGRAMS, TABS, OWN_FOLDER, status, _ollama_provider, _answers, ollama_args, _tab_file, _tab_entry, _tab_servers, _tab_table, open_terminal; app/services/claude_code.py :: OVERRIDES, SETTINGS, the two agent_lookup.register calls; app/routers/terminal.py :: AgentBody; app/routers/claude_code.py :: PrefsBody
+- kind: feat
+- logged: v0.72.0 · 2026-12-15
+
+`agent_lookup.py` is the shared finder, hash-locked at 1.2.0, so OpenCode and Ollama are registered at import time from `claude_code.py` and Grok's title is set to Grok Build there; the file itself is unchanged. An OpenCode tab gets its own folder and `formpath_tab` under `mcp.servers` in that folder's `opencode.json` (`type: remote`, `oauth: false`, the tab token as a header), taken out when the tab closes, as Antigravity and Grok do with their files. An Ollama tab runs `ollama run` with the Ollama provider's model, or the first model `ollama list` prints; with none it says how to pull one. When the program is missing but a server answers at the Ollama provider's address (two-second probe), the status carries a note that sends the person to Preferences, Plugins. The three tests pinned to the old program list and the place names expect the new ones.
+
+### app/core/agent_key.py, ../setup/mcp_stdio.py, formpath_engine.py · the installed app's MCP server
+- refers-to: app/core/agent_key.py :: ADDRESS_NAME, publish_address, withdraw; app/main.py :: lifespan; ../setup/mcp_stdio.py :: engine_url, forward; formpath_engine.py :: mcp, selfcheck; ../setup/freeze_backend(.bat) :: --add-data mcp_stdio.py
+- kind: fix
+- logged: v0.72.0 · 2026-12-15
+
+`form-app.json` says formpath has an MCP server, but the frozen engine only served HTTP, and the desktop engine picks a free port, so nothing installed could reach it over stdio. `formpath-engine mcp` now runs the bridge frozen beside the engine in attach mode. The engine writes `mcp-address` (0600, `http://127.0.0.1:[port]/mcp`) beside `mcp-agent.key` at start and removes it at shutdown only if it still holds its own address; the bridge reads it on every request when no `FORMPATH_MCP_URL` is set and answers ping-only while nothing runs. Checked: with the engine on a free port, `formpath_engine.py mcp` in attach mode answered `initialize` (protocol 2025-11-25, server formpath) and `tools/list` (93 tools); both files were gone after the engine stopped.
+
+### formpath_android.py, app/core/config.py, app/services/terminal.py · the engine on Android
+- refers-to: formpath_android.py :: start, stop, wait; app/core/config.py :: ANDROID, notices_path; app/services/terminal.py :: ANDROID_NOTE, open_session; requirements_android.txt
+- kind: feat
+- logged: v0.72.0 · 2026-12-15
+
+Chaquopy imports `formpath_android` and calls `start(home, key)`. It sets the environment before any `app` import (so `config.ANDROID` is read correctly), configures the key store with the Android data key and nothing else, seals any legacy key, and serves uvicorn on a free loopback port in a thread with `h11` and `wsproto` (no compiled extras). A store that cannot be opened stops the start with its message. Terminals, Claude Code tabs, agent programs and installers all pass through `terminal.open_session`, which refuses on Android with one sentence that points to Termux and the Assistant. `ptyprocess` stays in the Android requirements only so `terminal.py` imports. Checked on this computer: `start` served `/api/version`, keys went to `secrets.sealed` with the Android backend named, and a terminal request was refused with the sentence.

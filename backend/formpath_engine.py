@@ -24,7 +24,7 @@ def resource_dir() -> str:
 
 def selfcheck() -> int:
     info = {"python": sys.version.split()[0]}
-    for name in ("fastapi", "uvicorn", "keyring", "multipart"):
+    for name in ("fastapi", "uvicorn", "keyring", "cryptography", "multipart"):
         try:
             module = __import__(name)
             info[name.lower()] = getattr(module, "__version__", "ok")
@@ -37,6 +37,7 @@ def selfcheck() -> int:
     info["mcp_tools"] = len(TOOLS)
     info["dist_bundled"] = os.path.isdir(os.path.join(resource_dir(), "frontend_dist"))
     info["notices_bundled"] = os.path.isfile(os.path.join(resource_dir(), "THIRD-PARTY-NOTICES.txt"))
+    info["mcp_bridge_bundled"] = os.path.isfile(os.path.join(resource_dir(), "mcp_stdio.py"))
     print(json.dumps(info))
     return 0
 
@@ -117,10 +118,25 @@ def serve() -> int:
     return 0 if server.started else 3
 
 
+def mcp(rest: list[str]) -> int:
+    import runpy
+
+    bridge = os.path.join(resource_dir(), "mcp_stdio.py")
+    if not os.path.isfile(bridge):
+        bridge = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "setup", "mcp_stdio.py")
+    if getattr(sys, "frozen", False):
+        os.environ["FORMPATH_MCP_ATTACH"] = "1"
+    sys.argv = [bridge, *rest]
+    runpy.run_path(bridge, run_name="__main__")
+    return 0
+
+
 def main() -> int:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     if "--selfcheck" in sys.argv:
         return selfcheck()
+    if sys.argv[1:2] == ["mcp"]:
+        return mcp(sys.argv[2:])
     try:
         return serve()
     except Exception:

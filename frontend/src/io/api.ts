@@ -11,7 +11,9 @@ export interface ColorProfileInfo { id: string; name: string; space: string; cla
 export interface SpellHit { word: string; suggestions: string[] }
 export interface SimilarFont { id: string; family: string; style: string; score: number }
 export interface FontOutlines { key: string; upm: number; whole: boolean; glyphs: Record<string, Array<string | number>>; chars?: Record<string, string> }
-export interface LlmStatus { configured: boolean; baseUrl: string; model: string; hasKey: boolean; store: 'system' | 'file'; vision?: boolean }
+export interface LlmProvider { id: string; kind: 'preset' | 'custom'; name: string; base_url: string; model: string; hasKey: boolean; editable: boolean }
+export interface LlmStatus { configured: boolean; active: string; baseUrl: string; model: string; hasKey: boolean; keyError: string; store: 'system' | 'file'; vision?: boolean; assistant: boolean; providers: LlmProvider[] }
+export interface LlmChange { provider: string; baseUrl?: string; model: string; key?: string | null; forgetKey?: boolean; vision?: boolean; name?: string; assistant?: boolean }
 export interface BridgeItem { id: string; name: string; arguments: Record<string, unknown>; inapp?: boolean; once?: boolean }
 export const asksEachTime = (item: BridgeItem): boolean => item.name === '__consent__' && item.arguments?.each === true;
 export function consentOffers(item: BridgeItem): Array<'deny' | 'once' | 'always'> {
@@ -151,13 +153,18 @@ export const api = {
     return json(await request('/llm/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages, tools }) }));
   },
   async llmStatus(): Promise<LlmStatus | null> { try { return await json<LlmStatus>(await request('/llm/status')); } catch { return null; } },
-  async llmSave(baseUrl: string, model: string, key: string | null, forgetKey = false, vision?: boolean): Promise<LlmStatus> {
-    return json(await request('/llm/settings', { method: 'POST', body: form({ base_url: baseUrl, model, ...(key ? { key } : {}), ...(forgetKey ? { forget_key: 'true' } : {}), ...(vision !== undefined ? { vision: String(vision) } : {}) }) }));
+  async llmSave(c: LlmChange): Promise<LlmStatus> {
+    return json(await request('/llm/settings', { method: 'POST', body: form({ provider: c.provider, model: c.model, ...(c.baseUrl ? { base_url: c.baseUrl } : {}), ...(c.key ? { key: c.key } : {}), ...(c.forgetKey ? { forget_key: 'true' } : {}),
+      ...(c.vision !== undefined ? { vision: String(c.vision) } : {}), ...(c.name ? { name: c.name } : {}), ...(c.assistant !== undefined ? { assistant: String(c.assistant) } : {}) }) }));
   },
+  async llmAddProvider(name: string, baseUrl: string, model: string, key: string | null): Promise<LlmStatus> {
+    return json(await request('/llm/providers', { method: 'POST', body: form({ name, base_url: baseUrl, model, ...(key ? { key } : {}) }) }));
+  },
+  async llmRemoveProvider(id: string): Promise<LlmStatus> { return json(await request(`/llm/providers/${encodeURIComponent(id)}`, { method: 'DELETE' })); },
   async llmGenerate(system: string, prompt: string, o: { image?: string; temperature?: number; maxTokens?: number } = {}): Promise<{ text: string; model: string }> {
     return json(await request('/llm/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system, prompt, image: o.image ?? null, temperature: o.temperature ?? 0.8, max_tokens: o.maxTokens ?? 6000 }) }));
   },
-  async llmModels(): Promise<string[]> { return (await json<{ models: string[] }>(await request('/llm/models'))).models; },
+  async llmModels(provider?: string): Promise<string[]> { return (await json<{ models: string[] }>(await request(`/llm/models${provider ? `?provider=${encodeURIComponent(provider)}` : ''}`))).models; },
 
   async nodemodeStatus(target: string): Promise<{ running: boolean; receiver: boolean; detail?: string } | null> {
     try { return await json(await request(`/nodemode/status?target=${encodeURIComponent(target)}`)); } catch { return null; }
@@ -182,12 +189,12 @@ export const api = {
   async readTerminal(id: string, chars = 4000): Promise<{ id: string; alive: boolean; text: string }> { return json(await request(`/terminal/${encodeURIComponent(id)}/read?chars=${chars}`)); },
   async restartTerminal(id: string): Promise<TerminalInfo> { return json(await request(`/terminal/${encodeURIComponent(id)}/restart`, { method: 'POST' })); },
   async closeTerminal(id: string): Promise<void> { await request(`/terminal/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
-  async openAgent(kind: 'codex' | 'cursor' | 'antigravity' | 'grok', cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/agent', post({ kind, cols, rows }))); },
+  async openAgent(kind: AgentProgram, cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/agent', post({ kind, cols, rows }))); },
   async installAgent(kind: string, cols: number, rows: number): Promise<TerminalInfo> { return json(await request('/terminal/install', post({ kind, cols, rows }))); },
-  async agentPrograms(): Promise<Partial<Record<'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok', { installed: boolean; version: string | null; install: string; signedIn: boolean | null; finding?: string; said?: string }>> | null> { try { return await json(await request('/terminal/agents')); } catch { return null; } },
+  async agentPrograms(): Promise<Partial<Record<'claude' | AgentProgram, { installed: boolean; version: string | null; install: string; signedIn: boolean | null; finding?: string; said?: string; label?: string; note?: string }>> | null> { try { return await json(await request('/terminal/agents')); } catch { return null; } },
   async claudeStatus(): Promise<ClaudeStatus> { return json(await request('/claude/status')); },
-  async claudePrefs(values: Partial<Record<'claudeBin' | 'claudeFolder' | 'claudeFirstMessage' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', string>>): Promise<Record<string, string>> { return json(await request('/claude/prefs', post(values))); },
-  async programPlaces(): Promise<Record<'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin', string> & { sealBroken: boolean } | null> { try { return await json(await request('/claude/prefs')); } catch { return null; } },
+  async claudePrefs(values: Partial<Record<'claudeFolder' | 'claudeFirstMessage' | ProgramPlace, string>>): Promise<Record<string, string>> { return json(await request('/claude/prefs', post(values))); },
+  async programPlaces(): Promise<Record<ProgramPlace, string> & { sealBroken: boolean } | null> { try { return await json(await request('/claude/prefs')); } catch { return null; } },
   async claudeOpen(body: { prompt?: string; cols?: number; rows?: number; fresh?: boolean; resume?: string }): Promise<TerminalInfo> { return json(await request('/claude/open', post(body))); },
   async chatState<T>(): Promise<T> { return json(await request('/claude/chat')); },
   async chatSend(text: string, context = '', note = ''): Promise<void> { await request('/claude/chat/send', post({ text, context, note })); },
@@ -198,7 +205,9 @@ export const api = {
   chatImage(name: string): string { return signedUrl(`/api/claude/chat/image/${encodeURIComponent(name)}`); },
 };
 
-export interface TerminalInfo { id: string; title: string; cwd: string; alive: boolean; kind: 'shell' | 'claude' | 'codex' | 'cursor' | 'antigravity' | 'grok' }
+export type AgentProgram = 'codex' | 'cursor' | 'antigravity' | 'grok' | 'opencode' | 'ollama';
+export type ProgramPlace = 'claudeBin' | 'codexBin' | 'cursorBin' | 'antigravityBin' | 'grokBin' | 'opencodeBin' | 'ollamaBin';
+export interface TerminalInfo { id: string; title: string; cwd: string; alive: boolean; kind: 'shell' | 'claude' | AgentProgram }
 export interface ClaudeStatus { installed: boolean; path: string | null; version: string | null; install: string; folder: string; terminal: TerminalInfo | null; binNote: string; firstMessage: string }
 
 function post(body: unknown): RequestInit {
