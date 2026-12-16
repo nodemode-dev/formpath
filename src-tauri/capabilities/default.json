@@ -17,6 +17,7 @@
     "allow-ui-scale-set",
     "allow-titlebar-get",
     "allow-titlebar-set",
+    "allow-window-store-set",
     "core:window:allow-start-resize-dragging",
     "core:webview:allow-set-webview-zoom",
     "core:window:allow-minimize",
