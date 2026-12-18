@@ -5833,3 +5833,10 @@ Issue #41 also said opening is slow. Every PDF and `.ai` was first decoded whole
 - logged: v0.73.0 · 2026-12-15
 
 The shell starts the engine with `FORMPATH_PORT=0`, so the window's address, and with it its browser storage, was new at every start: `formpath.prefs` (where the default colour profiles of issue #41 live), the theme, the panels and every other saved choice went back to their defaults in the desktop app. FormCel's issue #21 was the same. `window_store::script` is the main window's first initialization script: on the engine's origin it puts the saved entries (`window-store.json` in the config folder) back into `localStorage` before any page script, then copies every later change back through `window_store_set` a quarter second after it. The interface size was already kept by the shell (`ui_scale.rs`) and is unchanged.
+
+### package.json, package-lock.json · Vite 8.3.8 for GHSA-p4f5-76q4-ffq7
+- refers-to: package.json :: devDependencies.vite; package-lock.json
+- kind: fix
+- logged: after v0.73.0 · 2026-12-17 · no version change
+
+GHSA-p4f5-76q4-ffq7 (critical): Vite 8.3.0 to 8.3.6 lets a dev server exposed to the network run code sent to it, and `npm audit` failed CI on 8.3.3. Vite moves to 8.3.8, still an exact pin (`npm install --save-exact vite@8.3.8`); 8.3.8 is the newest 8.3 release, so the window stays on the minor it was built and checked with. The dev server was never exposed (`server.host` is false) and Vite does not ship in the app. The lockfile is npm's output; it also moves rolldown 1.2.12 to 1.2.19 and @rolldown/pluginutils 1.0.1 to 1.1.2. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm run build`, `python setup/notices.py --check`.
