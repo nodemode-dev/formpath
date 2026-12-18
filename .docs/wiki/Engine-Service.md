@@ -12,5 +12,11 @@
 | `llm` | the assistant's language model (Ollama or an OpenAI-compatible endpoint), keys in the system keyring |
 | `plugins` | installed plugin scripts |
 | `nodemode` | sending artwork to a NodeMode canvas |
+| `terminal`, `claude_code` | the terminal dock's processes and the Claude Code and Chat tabs (see [[Terminal]]) |
+| `commands`, `batch` | the command catalogue the window posts and the CLI reads, and the action sets (list, save, delete) that Actions and Batch use |
+| `color` | ICC profiles for color management |
+| `outlines`, `spell` | glyph outlines for Create Outlines, and spelling |
 
-`backend/.env` (never committed; `.env.example` is the template) sets `FORMPATH_HOST`, `FORMPATH_PORT`, `FORMPATH_DATA_DIR`, `FORMPATH_CORS_ORIGINS` and `FORMPATH_DIST`.
+Each router is in `backend/app/routers/`, with its work in `backend/app/services/` and the keys and guards in `backend/app/core/`. On Android the same engine runs inside the app (`backend/formpath_android.py`); see [[Android]].
+
+A .env file in `backend/` (never committed; `backend/.env.example` is the template) sets `FORMPATH_HOST`, `FORMPATH_PORT`, `FORMPATH_DATA_DIR`, `FORMPATH_CORS_ORIGINS` and `FORMPATH_DIST`.

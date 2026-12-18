@@ -12,12 +12,12 @@ Ctrl stands for Command on a Mac. Help > Keyboard Shortcuts in the app lists eve
 | Rotate, Reflect, Scale, Free Transform, Pin Warp, Width, Warp | R, O, S, E, J, Shift+W, Shift+R |
 | Dimension | Shift+I |
 | Column Graph (the graph tools' slot) | Shift+G |
-| Shaper, Intertwine | Shift+N, Shift+J |
+| Shaper, Interlace | Shift+N, Shift+J |
 | Perspective Grid, Perspective Selection | Shift+P, Shift+V |
 | Left, horizontal, right or no active perspective plane (grid shown) | 1, 2, 3, 4 |
 | Eyedropper, Gradient, Mesh, Fill Regions Bucket, Fill Regions Selection, Shape Crafter, Blend | I, G, U, K, Shift+L, Shift+M, W |
 | Symbol Sprayer, Artboard | Shift+S, Shift+O |
-| Type, Touch Type | T, Shift+T |
+| Type, Glyph Touch | T, Shift+T |
 | Hand, Rotate View, Zoom | H (or hold Space), Shift+H, Z |
 
 | Commands | Key |
@@ -38,3 +38,17 @@ Ctrl stands for Command on a Mac. Help > Keyboard Shortcuts in the app lists eve
 | Colour, Gradient, None | comma, period, slash |
 | Screen mode, hide panels | F, Tab |
 | Help | F1 |
+| Save As, Download Project | Shift+Ctrl+S, Alt+Ctrl+S |
+| Place, Document Setup, Print | Shift+Ctrl+P, Alt+Ctrl+P, Ctrl+P |
+| Export As, Export for Screens | Ctrl+E, Alt+Ctrl+E |
+| Paste in Front, Paste in Back, Paste in Place | Ctrl+F, Ctrl+B, Shift+Ctrl+V |
+| Deselect, All on Active Artboard | Shift+Ctrl+A, Alt+Ctrl+A |
+| Character, Paragraph | Ctrl+T, Alt+Ctrl+T |
+| Check Spelling | Ctrl+I |
+| Preferences, Keyboard Shortcuts | Ctrl+K, Alt+Shift+Ctrl+K |
+| Make Blend, Release Blend | Alt+Ctrl+B, Alt+Shift+Ctrl+B |
+| New Symbol | F8 |
+| Assistant, Chat with Claude, Claude Code, Terminal | Alt+Ctrl+I, Alt+Shift+Ctrl+H, Alt+Shift+Ctrl+C, Alt+Shift+Ctrl+T |
+| Open from Disk, Create Outlines | Shift+Ctrl+O for both: the key runs Create Outlines (see [[Troubleshooting]]) |
+
+The full menu list with every key is on [[Manual-Menus]].

@@ -1,0 +1,54 @@
+# Manual: drawing and editing
+
+Selecting, drawing, reshaping and measuring. The long form is "Selecting", "Drawing", "Transforming", "Measuring and dimensions", "Perspective drawing" and "Graphs" in `docs/MANUAL.md`. Tool names below are the ones the rail shows.
+
+## Selecting
+
+| Tool | Key | What it does |
+|---|---|---|
+| Selection Tool | V | Click, Shift-click to add or remove, drag a marquee. The bounding box scales (Shift keeps proportions, Alt from the centre) and rotates from just outside a corner. Alt-drag copies; arrows nudge, Shift ten times as far. Ctrl-click again on the same spot selects the object behind. |
+| Direct Selection Tool | A | Anchors, handles and segments; drag a segment to reshape the curve |
+| Group Selection Tool | | A group inside a group with each click |
+| Magic Wand Tool | Y | Everything close to the clicked object by Fill Color, Stroke Color, Stroke Weight, Opacity or Blending Mode, with tolerances |
+| Lasso Tool | Q | Anchors inside a freehand loop |
+
+Double-click a group to isolate it; Escape leaves. The Select menu has **All** (Ctrl+A), **All on Active Artboard** (Alt+Ctrl+A), **Deselect** (Shift+Ctrl+A), **Inverse**, **Next Object Above** and **Below**, **Same** (by fill, stroke, weight, opacity, blending mode, appearance, graphic style, shape, font and more) and **Object** (all paths, text, images, clipping masks, stray points, brush strokes, symbol instances).
+
+## Shapes and lines
+
+Rectangle (M), Rounded Rectangle, Ellipse (L), Polygon, Star, Flare, Line Segment (\\), Arc, Spiral, Rectangular Grid and Polar Grid. Drag to draw (Shift constrains, Alt from the centre), or click for a dialog with exact sizes; arrow keys while dragging change sides, points or grid lines. Rectangles, rounded rectangles, ellipses, polygons and stars stay **live**: Properties, Shape edits their size, corner radius and type (round, inverted, chamfer), pie angles, sides and points, and the corner widgets round them on the canvas. Object, **Shape**, Expand Shape makes them ordinary paths.
+
+## Pen, Curvature and freehand
+
+- **Pen Tool** (P): click for corners, drag for smooth points, click the first point to close, Enter or Escape to end. Over a selected path it adds and deletes points. **Add Anchor Point Tool** (=), **Delete Anchor Point Tool** (-), **Anchor Point Tool** (Shift+C).
+- **Curvature Tool** (Shift+~): click points and the curve passes through them; Alt-click for a corner.
+- **Pencil Tool** (N) draws a fitted path; **Smooth Tool**, **Path Eraser Tool** and **Join Tool** share its slot.
+- **Shaper Tool** (Shift+N): rough gestures become live shapes (rectangle, circle, ellipse, triangle, polygon, line). A scribble over shapes merges, punches or deletes (Operation in the options bar; Alt punches, Shift deletes) and makes a Shaper Group that keeps the shapes.
+- **Paintbrush Tool** (B) draws with the current brush; **Blob Brush Tool** (Shift+B) draws filled shapes that merge with the same fill.
+- **Eraser Tool** (Shift+E) cuts shapes away (`[` and `]` change its size, Alt-drag erases a rectangle); **Scissors Tool** (C) splits a path where you click; **Knife** cuts along a freehand line.
+
+## Transforming
+
+- Rotate (R), Reflect (O), Scale (S) and Shear: click for the origin and drag; Alt-drag copies; double-click the tool for a dialog.
+- **Free Transform Tool** (E) with a widget for Free Transform, Perspective Distort and Free Distort, and Constrain.
+- **Pin Warp Tool** (J): pins over the art; drag one and the art bends while the others hold. Shift-click selects several pins, Alt-drag twists, Delete removes pins. Show Mesh and Select All Pins are in the options bar.
+- **Width Tool** (Shift+W) drags variable stroke widths; Warp (Shift+R), Twirl, Pucker, Bloat and the others reshape under a brush.
+- **Reshape Tool** moves selected points with their neighbours.
+- Object, **Transform**: Transform Again (Ctrl+D), Move, Rotate, Reflect, Scale, Shear, Transform Each (Alt+Shift+Ctrl+D), Scale Corners and Reset Bounding Box. The Transform panel and Properties take exact values and arithmetic (100/3).
+- Object, **Align** and the Align panel align to the selection, a key object or the artboard, and distribute objects or spacing.
+- Object, **Object on Path** spreads objects along a path.
+- **Smart Guides** (Ctrl+U) show alignment, equal spacing, angles, path points and intersections.
+
+## Measuring and dimensions
+
+The **Measure Tool** (in the Eyedropper's slot) drags a distance and angle. The **Dimension Tool** (Shift+I) adds linear, angular and radial dimension objects that keep measuring as the art changes; the options bar sets the type, units and scale.
+
+## Perspective drawing
+
+View, **Perspective Grid** shows a one, two or three point grid (Show Grid, Shift+Ctrl+I). The **Perspective Grid Tool** (Shift+P) drags its widgets; keys 1, 2, 3 and 4 pick the left, horizontal, right or no plane. Shapes drawn while a plane is active land on it. The **Perspective Selection Tool** (Shift+V) brings art onto a plane and moves it there. Object, **Perspective**: Attach to Active Plane, Release with Perspective, Move Plane to Match Object and Edit Text.
+
+## Graphs
+
+The graph tools share one slot (Shift+G): Column, Stacked Column, Bar, Stacked Bar, Line, Area, Scatter, Pie and Radar. Object, **Graph**, **Data...** (Alt+Shift+Ctrl+G) is a spreadsheet; **Type...** switches the type and sets options; **Design**, **Column** and **Marker** use your own art. A graph stays live when moved, scaled or rotated.
+
+Related: [[User-Manual]] · [[Manual-Paths-Color-and-Effects]] · [[Tools]]

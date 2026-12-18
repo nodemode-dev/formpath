@@ -1,16 +1,40 @@
 **formpath**
 
-- [Home](Home)
-- [Getting Started](Getting-Started)
-- [Engine](Engine)
-- [Tools](Tools)
-- [UI Shell](UI-Shell)
-- [Files and Formats](Project-Format)
-- [Agents and MCP](Agents-and-MCP)
-- [Terminal](Terminal)
-- [Engine Service](Engine-Service)
-- [Desktop](Desktop)
-- [Releasing](Releasing)
-- [Keyboard Shortcuts](Keyboard-Shortcuts)
-- [Parity](Parity)
-- [Verification](Verification)
+- [[Home]]
+- [[Getting-Started]]
+- [[Architecture]]
+
+**User Manual**
+
+- [[User-Manual]]
+- [[Manual-Workspace]]
+- [[Manual-Drawing-and-Editing]]
+- [[Manual-Paths-Color-and-Effects]]
+- [[Manual-Type]]
+- [[Manual-Layers-and-Live-Objects]]
+- [[Manual-Files-and-Export]]
+- [[Manual-Menus]]
+- [[Keyboard-Shortcuts]]
+- [[Manual-Preferences]]
+- [[Manual-Assistant-and-Agents]]
+- [[Manual-Desktop-and-Android]]
+
+**Subsystems**
+
+- [[Engine]]
+- [[Tools]]
+- [[UI-Shell]]
+- [[Engine-Service]]
+- [[Project-Format]]
+- [[Agents-and-MCP]]
+- [[Terminal]]
+- [[Desktop]]
+- [[Android]]
+
+**Operations**
+
+- [[Development-Workflow]]
+- [[Verification]]
+- [[Releasing]]
+- [[Parity]]
+- [[Troubleshooting]]

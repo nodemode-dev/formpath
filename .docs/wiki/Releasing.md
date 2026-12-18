@@ -1,6 +1,6 @@
 # Releasing
 
-formpath's own repository builds no release; its GitHub Actions only run the checks. Desktop releases are built by formcompiler (`nodemode-dev/formcompiler`), the release pipeline for every form* app: macOS (Apple silicon and Intel), Linux (AppImage, deb, rpm) and Windows (MSI, NSIS). formcompiler collects the bundles into a draft release named `formpath-vX.Y.Z` on its own release page. Publishing the draft there makes it the one the updater feed (`formpath-updates/latest.json` on formcompiler) points at.
+formpath's own repository builds no release; its GitHub Actions only run the checks. Desktop releases are built by formcompiler (nodemode-dev/formcompiler), the release pipeline for every form app: macOS (Apple silicon and Intel), Linux (AppImage, deb, rpm) and Windows (MSI, NSIS), plus the experimental Android APK. formcompiler collects the bundles into a draft release named `formpath-vX.Y.Z` on its own release page. Publishing the draft there makes it the one the updater feed (latest.json under formpath-updates on formcompiler) points at, once the updater key is set (below). formcompiler also holds the Android release key (`FORMAI_ANDROID_*`).
 
 ## One-time setup: signing secrets in formcompiler
 
@@ -29,7 +29,21 @@ Put the private key in formcompiler's `TAURI_SIGNING_PRIVATE_KEY` secret and the
 
 ## Cutting a release
 
-1. Bump the version in `frontend/package.json` (and its lock file), `frontend/src/version.ts`, `backend/app/__init__.py`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, the README version badge and the README status badge (`Live - vX.Y.Z`); commit on main.
-2. Push a branch named `compile_vX.Y.Z` from that commit, for example `git push origin HEAD:compile_v0.51.1`. CI runs on it. The name must match the version in `src-tauri/tauri.conf.json`, or formcompiler refuses it and says why.
-3. formcompiler finds the branch on its next watch run (every 8 hours), or at once when its watch is run by hand. Once CI has passed on that commit, it builds the four targets and writes `latest.json` from the updater signatures.
-4. Check the draft release's assets on formcompiler's release page, then publish it there.
+1. **The work.** Work branches land on `main` through pull requests merged with a merge commit, never squashed.
+2. **The release commit.** The last commit of a series is `chore(release): X.Y.Z`. The v0.73.0 release commit (`git show --stat aa58917`) changed these, and every release changes the same set:
+
+   | File | What changes |
+   | --- | --- |
+   | `src-tauri/tauri.conf.json` | `version` (formcompiler and `setup/build_android` read it here) |
+   | `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock` | The shell crate's version |
+   | `frontend/package.json`, `frontend/package-lock.json` | `version` |
+   | `frontend/src/version.ts` | `VERSION` |
+   | `backend/app/__init__.py` | The engine's version |
+   | `README.md` | The version badge and the `Status: Live - vX.Y.Z` badge |
+   | `CHANGELOG.md` | The release's section, `## X.Y.Z · YYYY-MM-DD` (US Eastern), with Added, Improved, Changed, Fixed and Security as needed, written for the person using the app |
+
+3. **The pull request.** The owner's `fpush` (or `formpr`) signs the commits, pushes, opens the pull request and merges it when CI passes.
+4. **The build.** The owner runs `formai-build`. It offers formpath when the version on `main` is new and, once confirmed, creates or moves `compile_vX.Y.Z` to main's head and starts formcompiler. Nobody pushes a `compile_v*` branch by hand. CI runs on `compile_v*` pushes and is never cancelled there.
+5. **The gate.** formcompiler checks the branch name against the version in `src-tauri/tauri.conf.json` and waits for `ci.yml` to pass on that exact commit.
+6. **The builds.** macOS arm64 and x64, Linux x64 and Windows x64, plus the experimental `android` extra, `setup/build_android "$FORMCOMPILER_VERSION"` (see [[Android]]). A failed experimental extra does not block the release.
+7. **Publish.** Check the draft release `formpath-vX.Y.Z` on formcompiler's release page, then publish it there; formcompiler tags the built commit `vX.Y.Z`.
