@@ -47,8 +47,8 @@ def pin() -> dict:
     version, asset, digest = record.get("version"), record.get("asset"), str(record.get("sha256", "")).lower()
     if not version or not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise SystemExit(f"[formvector] {RECORD.relative_to(REPO)} has no version like 0.1.0")
-    if asset != f"formvector-{version}.tar.gz":
-        raise SystemExit(f"[formvector] {RECORD.relative_to(REPO)} names the archive {asset!r}, not formvector-{version}.tar.gz")
+    if asset != f"formvector-{version}.tar":
+        raise SystemExit(f"[formvector] {RECORD.relative_to(REPO)} names the archive {asset!r}, not formvector-{version}.tar")
     if not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise SystemExit(f"[formvector] {RECORD.relative_to(REPO)} has no sha256")
     return {"version": version, "asset": asset, "sha256": digest}
@@ -95,7 +95,7 @@ def unpack(data: bytes, record: dict) -> None:
     VENDOR.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=".formvector-", dir=VENDOR))
     try:
-        with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
+        with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as archive:
             roots = {Path(member.name).parts[0] for member in archive.getmembers() if Path(member.name).parts}
             if roots != {top}:
                 raise SystemExit(f"[formvector] the archive should hold one folder {top}/, it holds {sorted(roots)}")

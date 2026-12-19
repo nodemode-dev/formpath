@@ -1,10 +1,10 @@
 # formvector
 
-formvector is the vector library formpath shares with the other form apps: the document engine, the tools, their icons, option bars and strings. Its source lives in formai-binaries (`formvector/`), and each release publishes `formvector-<version>.tar.gz` and `SHA256SUMS` on the tag `formvector-<version>`. formpath does not keep a copy in git. It pins one archive by hash and builds it with the window.
+formvector is the vector library formpath shares with the other form apps: the document engine, the tools, their icons, option bars and strings. Its source lives in formai-binaries (`formvector/`), and each release publishes `formvector-<version>.tar` (uncompressed, so its hash does not depend on a zlib) and `SHA256SUMS` on the tag `formvector-<version>`. formpath does not keep a copy in git. It pins one archive by hash and builds it with the window.
 
 | File | What it does |
 | --- | --- |
-| `frontend/formvector.json` | The pin: `version`, `asset` (`formvector-<version>.tar.gz`), `sha256`, and the record's other fields copied from formai-binaries |
+| `frontend/formvector.json` | The pin: `version`, `asset` (`formvector-<version>.tar`), `sha256`, and the record's other fields copied from formai-binaries |
 | `setup/formvector.py` | Fetches the pinned archive, checks its sha256, unpacks it into `frontend/vendor/formvector/` |
 | `frontend/vendor/formvector/` | The unpacked library, gitignored, with a `.formvector-sha256` stamp |
 | `frontend/vite.config.ts`, `frontend/vite.demo.config.ts`, `frontend/tsconfig.json` | Resolve `@formai/vector` and `@formai/vector/<path>` into the vendor folder |
@@ -17,7 +17,7 @@ formvector is the vector library formpath shares with the other form apps: the d
 The script:
 
 1. Reads the pin. A copy already unpacked from the same sha256 is left as it is and nothing is fetched.
-2. Fetches `https://github.com/nodemode-dev/formai-binaries/releases/download/formvector-<version>/formvector-<version>.tar.gz`, or reads the file `FORMVECTOR_ARCHIVE` names.
+2. Fetches `https://github.com/nodemode-dev/formai-binaries/releases/download/formvector-<version>/formvector-<version>.tar`, or reads the file `FORMVECTOR_ARCHIVE` names.
 3. Checks the archive's sha256 against the pin. If they differ it says so, installs nothing and exits 1.
 4. Unpacks the archive's one top folder, `formvector-<version>/`, into `frontend/vendor/formvector/`, replacing what was there.
 
@@ -38,7 +38,7 @@ To build against a formvector that is not published yet, pack it locally in a fo
 
 ```bash
 python3 formvector/pack.py                       # in formai-binaries; prints the archive path and its sha256
-FORMVECTOR_ARCHIVE=/path/to/formvector-<version>.tar.gz python3 setup/formvector.py
+FORMVECTOR_ARCHIVE=/path/to/formvector-<version>.tar python3 setup/formvector.py
 ```
 
 The pin must already hold that archive's sha256, so put it in `frontend/formvector.json` first. CI fetches from the release, so CI fails until the tag `formvector-<version>` is published with exactly that archive. A published formvector tag is never replaced; a changed library is a new version.
