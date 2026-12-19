@@ -9,7 +9,9 @@ frontend/
 ├── index.html                  shell document, pre-paint theme boot, stylesheet order
 ├── package.json                dependencies, scripts (build = tsc + vite build)
 ├── vite.config.ts              port 5230, host false, strict, /api proxy to 8230
-├── tsconfig.json               strict, bundler resolution, src only
+├── tsconfig.json               strict, bundler resolution, src only, @formai/vector paths
+├── formvector.json             the formvector pin: version, archive, sha256
+├── vendor/formvector/          formvector unpacked by setup/formvector.py, gitignored
 ├── boot_frontend(.bat)         dev server launcher
 ├── oc_install(.bat)            npm install
 ├── public/
@@ -270,6 +272,13 @@ Runs before any stylesheet so the saved theme profile and accent are on the root
 `frame-src 'none'; object-src 'none'` and nothing more. A frame's own policy cannot stop the frame navigating itself, so a plugin could have sent the document out as `location.href = 'https://host/?' + svg`; the parent's `frame-src` is what governs navigations inside its frames, and `'none'` refuses every one while `srcdoc` plugin frames still load (checked in Chromium: the navigation is refused, the frame runs). formpath has no other frames or plugins, so nothing else is affected. A fuller app policy (script, style, connect) was left out: Vite's dev client, inline styles set from code and the theme boot script would each need allowances, and the threat it would guard against is already covered by the plugin frames' own policy. The Tauri `security.csp` stays `null` for the reason in backend/HASHOUT_LOG.md (tauri origins left out of the bridge).
 
 ## vite.config.ts
+
+### vite.config.ts · the @formai/vector alias and the formvector pin
+- refers-to: vite.config.ts, vite.demo.config.ts :: resolve.alias; tsconfig.json :: paths; package.json :: scripts formvector, predev, prebuild, pretypecheck, pretest, predemo; formvector.json; ../setup/formvector.py; ../.github/workflows/ci.yml :: frontend, test and window jobs
+- kind: rationale
+- logged: v0.74.0 · 2026-12-19
+
+The vector engine, tools, tool icons, option bars and tool strings are formvector, the family library formai-binaries publishes as `formvector-<version>.tar.gz` on its `formvector-<version>` release, so formpath and FormMorpheus run the same code instead of two copies drifting apart (the owner's decision: the library lives in formai-binaries). `formvector.json` pins the version, the archive name and its sha256; `setup/formvector.py` fetches the archive, refuses it when the hash differs (nothing is installed then), and unpacks its one top folder to `vendor/formvector/`, which git ignores, with a `.formvector-sha256` stamp so a matching copy is not fetched again. `FORMVECTOR_ARCHIVE` reads a local archive instead, still checked against the pin; that is how a branch builds before the release is tagged. The alias is a regex, `^@formai/vector(?=/|$)`, so the bare name and every subpath resolve into the vendor folder and `@formai/vectorx` would not. The npm `pre*` hooks run the script through `node -e` so the same line works on Windows (`py -3`) and elsewhere (`python3`) without a shell; CI also runs it as its own step so a hash mismatch fails with its own name. formcompiler's desktop builds and `setup/build_android` reach it through `npm run build`'s `prebuild`. The archive is source, not a binary: Vite builds it with the rest of the window.
 
 ### vite.config.ts · server
 - refers-to: vite.config.ts :: defineConfig server and preview

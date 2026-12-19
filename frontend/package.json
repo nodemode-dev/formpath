@@ -9,11 +9,17 @@
     "node": ">=20.19"
   },
   "scripts": {
+    "formvector": "node -e \"const w=process.platform==='win32';const r=require('node:child_process').spawnSync(w?'py':'python3',[...(w?['-3']:[]),'../setup/formvector.py'],{stdio:'inherit'});process.exit(r.status===null?1:r.status)\"",
+    "predev": "npm run formvector --silent",
     "dev": "vite",
+    "prebuild": "npm run formvector --silent",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "pretypecheck": "npm run formvector --silent",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run formvector --silent",
     "test": "vitest run",
+    "predemo": "npm run formvector --silent",
     "demo": "vite build --config vite.demo.config.ts --mode poster && vite build --config vite.demo.config.ts --mode icons && vite build --config vite.demo.config.ts --mode pattern",
     "tauri": "tauri"
   },
