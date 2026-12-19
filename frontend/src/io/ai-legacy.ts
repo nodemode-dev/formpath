@@ -1,15 +1,15 @@
-import { makeLayer, newDoc, newId } from '../engine/doc';
-import { geomBounds } from '../engine/bounds';
-import { cmToRgb } from '../engine/color-management';
-import { anchor, mul, translate } from '../engine/geometry';
-import { expandAppearance } from '../engine/ops/expand';
-import { transformNode } from '../engine/transform';
-import { fill as fillItem, linearGradient, radialGradient, solid, stop, stroke as strokeItem } from '../engine/paint';
-import { DEFAULT_CHAR, DEFAULT_PARA } from '../engine/text';
+import { makeLayer, newDoc, newId } from '@formai/vector/engine/doc';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { cmToRgb } from '@formai/vector/engine/color-management';
+import { anchor, mul, translate } from '@formai/vector/engine/geometry';
+import { expandAppearance } from '@formai/vector/engine/ops/expand';
+import { transformNode } from '@formai/vector/engine/transform';
+import { fill as fillItem, linearGradient, radialGradient, solid, stop, stroke as strokeItem } from '@formai/vector/engine/paint';
+import { DEFAULT_CHAR, DEFAULT_PARA } from '@formai/vector/engine/text';
 import { zstdDecompress } from './ai-zstd';
 import { parseStyles, resolveStyle, type PaintRead, type StyleHost, type StyleResult } from './ai-styles';
 import { csOf, psDecode, psUni } from './text-decode';
-import type { Anchor, Appearance, BlendMode, BrushDef, Color, CompoundNode, Doc, GradientStop, ImageNode, LayerNode, Mat, Paint, PathData, PathNode, PatternDef, Span, SubPath, SymbolDef, TextNode, Units, VNode } from '../engine';
+import type { Anchor, Appearance, BlendMode, BrushDef, Color, CompoundNode, Doc, GradientStop, ImageNode, LayerNode, Mat, Paint, PathData, PathNode, PatternDef, Span, SubPath, SymbolDef, TextNode, Units, VNode } from '@formai/vector/engine';
 
 export interface AiRead { doc: Doc; assets: Map<string, Blob>; skipped: string[]; unknown: string[]; version: string; kept: string[] }
 

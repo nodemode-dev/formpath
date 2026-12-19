@@ -1,7 +1,7 @@
-import { updateNodes } from '../../engine/doc';
-import { effectDef, effectDefaults, isItemEffect } from '../../engine/effects';
-import { effect } from '../../engine/paint';
-import type { Doc, Effect, Engine } from '../../engine';
+import { updateNodes } from '@formai/vector/engine/doc';
+import { effectDef, effectDefaults, isItemEffect } from '@formai/vector/engine/effects';
+import { effect } from '@formai/vector/engine/paint';
+import type { Doc, Effect, Engine } from '@formai/vector/engine';
 import { askForm, formHooks, type Field, type FieldValue } from '../form-dialog';
 import { THREE_D_WINDOW, threeDDialog } from './three-d-dialog';
 

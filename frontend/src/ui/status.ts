@@ -1,6 +1,6 @@
-import { allNodes, nodeLabel, ownLabel } from '../engine/doc';
-import type { Engine, Pt } from '../engine';
-import { getTool } from '../extensions/registry';
+import { allNodes, nodeLabel, ownLabel } from '@formai/vector/engine/doc';
+import type { Engine, Pt } from '@formai/vector/engine';
+import { getTool } from '@formai/vector/tools/registry';
 import { el, pendingClass, q, setClass, setDisabled, setOwnText, setText, setTitle, setValue, type Disposer } from './dom';
 import { t } from '../i18n';
 import { icon } from './icons';

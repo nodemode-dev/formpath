@@ -1,4 +1,4 @@
-import type { Engine, PatternDef } from '../engine';
+import type { Engine, PatternDef } from '@formai/vector/engine';
 import { renderRegion } from '../io/raster';
 
 const done = new WeakMap<PatternDef, string>();

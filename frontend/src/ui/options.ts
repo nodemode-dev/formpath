@@ -1,5 +1,5 @@
-import type { Engine, ToolId } from '../engine';
-import { toolList, type OptionSpec, type Tool } from '../extensions/registry';
+import type { Engine, ToolId } from '@formai/vector/engine';
+import { toolList, type OptionSpec, type Tool } from '@formai/vector/tools/registry';
 import { el, q, setChecked, setClass, setHidden, setText, setValue } from './dom';
 import { icon } from './icons';
 import { enhanceSelect } from './dropdown';

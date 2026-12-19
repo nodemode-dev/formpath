@@ -1,5 +1,5 @@
-import type { Engine } from '../../engine';
-import type { FontUse } from '../../engine/ops/text-styles';
+import type { Engine } from '@formai/vector/engine';
+import type { FontUse } from '@formai/vector/engine/ops/text-styles';
 import { ensureFace, families, stylesOf } from '../../io/fonts';
 import { Dialog } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setText } from '../dom';

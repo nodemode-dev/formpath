@@ -1,10 +1,10 @@
 import type { Font, PathCommand } from 'opentype.js';
-import { geomBounds } from '../engine/bounds';
-import { childrenOf, newId } from '../engine/doc';
-import { pathBounds, tracePath } from '../engine/geometry';
-import { firstFill, resolvePaint, rgb, solid } from '../engine/paint';
-import { DEFAULT_CHAR, DEFAULT_PARA } from '../engine/text';
-import type { Color, Doc, Project, Rect, SubPath, TextNode, VNode } from '../engine';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { childrenOf, newId } from '@formai/vector/engine/doc';
+import { pathBounds, tracePath } from '@formai/vector/engine/geometry';
+import { firstFill, resolvePaint, rgb, solid } from '@formai/vector/engine/paint';
+import { DEFAULT_CHAR, DEFAULT_PARA } from '@formai/vector/engine/text';
+import type { Color, Doc, Project, Rect, SubPath, TextNode, VNode } from '@formai/vector/engine';
 import type { FontInfo } from './api';
 import { BUNDLED_FAMILIES, fontFor, systemFonts } from './fonts';
 import { renderRegion } from './raster';

@@ -1,6 +1,6 @@
-import type { Project } from '../engine';
-import { profileList, refreshProfiles } from '../engine/color-management';
-import { platesOf } from '../engine/inks';
+import type { Project } from '@formai/vector/engine';
+import { profileList, refreshProfiles } from '@formai/vector/engine/color-management';
+import { platesOf } from '@formai/vector/engine/inks';
 import { bleedFor, DEFAULT_MARKS, pageGeometry, type Bleed, type PdfMarks } from '../io/pdf-marks';
 import { managed } from '../io/print';
 import { DEFAULT_PRINT, MAX_SHEETS, PAPERS, scaleFor, sheetFor, tilesFor, type PaperId, type PrintSettings } from '../io/print-layout';

@@ -1,8 +1,8 @@
 import { api, type SpellHit } from '../../io/api';
-import type { Engine } from '../../engine';
-import type { TextNode } from '../../engine/types';
-import { walk } from '../../engine/doc';
-import { deleteText, insertText, plainText } from '../../engine/text';
+import type { Engine } from '@formai/vector/engine';
+import type { TextNode } from '@formai/vector/engine/types';
+import { walk } from '@formai/vector/engine/doc';
+import { deleteText, insertText, plainText } from '@formai/vector/engine/text';
 import { Dialog } from '../dialogs';
 import { el, patchList, q, setDisabled, setText } from '../dom';
 import { language } from '../../i18n';

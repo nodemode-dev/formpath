@@ -1,4 +1,4 @@
-import type { Engine } from '../../engine';
+import type { Engine } from '@formai/vector/engine';
 import { api, ApiError } from '../../io/api';
 import type { AgentBridge, McpResult } from '../../automation/agent-bridge';
 import { el, setHidden, setText } from '../dom';

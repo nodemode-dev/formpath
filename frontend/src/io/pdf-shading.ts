@@ -1,6 +1,6 @@
-import { patchColor, patchEval } from '../engine/mesh';
-import { freeformSampler, toCmyk, toRgb } from '../engine/paint';
-import type { Color, Gradient, MeshNode, Pt, Rect } from '../engine';
+import { patchColor, patchEval } from '@formai/vector/engine/mesh';
+import { freeformSampler, toCmyk, toRgb } from '@formai/vector/engine/paint';
+import type { Color, Gradient, MeshNode, Pt, Rect } from '@formai/vector/engine';
 import type { PlatePaint } from './pdf-plate-map';
 
 export interface ShadingData { dict: string; stream: Uint8Array }

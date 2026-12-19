@@ -1,5 +1,5 @@
-import type { Color, Engine } from '../../engine';
-import { hex, parseColor } from '../../engine/paint';
+import type { Color, Engine } from '@formai/vector/engine';
+import { hex, parseColor } from '@formai/vector/engine/paint';
 import { describeRef, GEN_EFFECTS, GEN_STYLES, GEN_TONES, MAX_PALETTE, resolvePalette, styleReference, type GenCommon, type StyleRef } from '../../io/gen-options';
 import { el, patchList, setClass, setDisabled, setStyleVar, setText } from '../dom';
 import { check, row, section, selectCtl, slider } from './kit';

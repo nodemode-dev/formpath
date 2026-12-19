@@ -1,7 +1,7 @@
-import { cmykLuts, genericCmyk, profileList, refOf, refreshProfiles, resolveProfile, resolveSettings, withSettings } from '../engine/color-management';
-import { convertDoc, throughCmykFn, toRgbFn } from '../engine/ops/profile-convert';
-import type { Project } from '../engine';
-import type { Doc } from '../engine/types';
+import { cmykLuts, genericCmyk, profileList, refOf, refreshProfiles, resolveProfile, resolveSettings, withSettings } from '@formai/vector/engine/color-management';
+import { convertDoc, throughCmykFn, toRgbFn } from '@formai/vector/engine/ops/profile-convert';
+import type { Project } from '@formai/vector/engine';
+import type { Doc } from '@formai/vector/engine/types';
 import { exportPdf } from './pdf';
 import { exportPlates } from './pdf-plates';
 import type { PrintSettings } from './print-layout';

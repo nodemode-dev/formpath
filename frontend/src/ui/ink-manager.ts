@@ -1,6 +1,6 @@
-import type { Engine } from '../engine';
-import { inkRows, setInkAlias, setInkPrint, setInkProcess, spotSwatches, withInks, type InkRow } from '../engine/inks';
-import { cssColor } from '../engine/paint';
+import type { Engine } from '@formai/vector/engine';
+import { inkRows, setInkAlias, setInkPrint, setInkProcess, spotSwatches, withInks, type InkRow } from '@formai/vector/engine/inks';
+import { cssColor } from '@formai/vector/engine/paint';
 import { Dialog } from './dialogs';
 import { el, patchList, q, setChecked, setClass, setDisabled, setStyleVar, setText } from './dom';
 

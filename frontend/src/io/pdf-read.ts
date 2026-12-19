@@ -1,8 +1,8 @@
-import { makeLayer, newDoc, newId } from '../engine/doc';
-import { apply, IDENTITY, mul, transformPath } from '../engine/geometry';
-import { cmyk, fill, gray, rgb, solid, stroke as strokeItem, NONE, stop } from '../engine/paint';
-import { cssFont, DEFAULT_CHAR, DEFAULT_PARA, layoutText } from '../engine/text';
-import type { Anchor, BlendMode, Cap, CharStyle, Color, Doc, Gradient, GroupNode, ImageAsset, ImageNode, Join, LayerNode, Mat, MeshNode, Paint, PathData, PathNode, PatternDef, Pt, Span, SubPath, TextNode, VNode } from '../engine';
+import { makeLayer, newDoc, newId } from '@formai/vector/engine/doc';
+import { apply, IDENTITY, mul, transformPath } from '@formai/vector/engine/geometry';
+import { cmyk, fill, gray, rgb, solid, stroke as strokeItem, NONE, stop } from '@formai/vector/engine/paint';
+import { cssFont, DEFAULT_CHAR, DEFAULT_PARA, layoutText } from '@formai/vector/engine/text';
+import type { Anchor, BlendMode, Cap, CharStyle, Color, Doc, Gradient, GroupNode, ImageAsset, ImageNode, Join, LayerNode, Mat, MeshNode, Paint, PathData, PathNode, PatternDef, Pt, Span, SubPath, TextNode, VNode } from '@formai/vector/engine';
 import { families, systemFonts } from './fonts';
 import { api, type FontInfo as InstalledFont } from './api';
 import { openCrypt, type CryptMethod, type CryptParams, type PdfCrypt } from './pdf-crypt';

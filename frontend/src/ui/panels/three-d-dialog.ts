@@ -1,10 +1,10 @@
-import { updateNodes } from '../../engine/doc';
-import { effectDef, effectDefaults } from '../../engine/effects';
-import { effect } from '../../engine/paint';
-import { renderNode } from '../../engine/render';
-import { geomBounds } from '../../engine/bounds';
-import { LIGHTING_PRESETS, lightingPreset, lightsToParam, rotator, ROTATION_PRESETS, SURFACE_CHOICES, surfaceSpecs, surfacesToParam, type SurfSpec } from '../../engine/threed';
-import type { Effect, Engine } from '../../engine';
+import { updateNodes } from '@formai/vector/engine/doc';
+import { effectDef, effectDefaults } from '@formai/vector/engine/effects';
+import { effect } from '@formai/vector/engine/paint';
+import { renderNode } from '@formai/vector/engine/render';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { LIGHTING_PRESETS, lightingPreset, lightsToParam, rotator, ROTATION_PRESETS, SURFACE_CHOICES, surfaceSpecs, surfacesToParam, type SurfSpec } from '@formai/vector/engine/threed';
+import type { Effect, Engine } from '@formai/vector/engine';
 import { Dialog } from '../dialogs';
 import { formHooks, type FieldValue } from '../form-dialog';
 import { el, q, setClass, setHidden, setText } from '../dom';

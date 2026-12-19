@@ -1,6 +1,6 @@
-import { cmyk, gray, rgb, solid, toRgb } from '../engine/paint';
-import type { Color } from '../engine';
-import type { LibGroup, SwatchLibrary } from '../engine/swatch-libraries';
+import { cmyk, gray, rgb, solid, toRgb } from '@formai/vector/engine/paint';
+import type { Color } from '@formai/vector/engine';
+import type { LibGroup, SwatchLibrary } from '@formai/vector/engine/swatch-libraries';
 
 const GROUP_START = 0xc001, GROUP_END = 0xc002, ENTRY = 0x0001;
 const TYPES = ['global', 'spot', 'process'] as const;

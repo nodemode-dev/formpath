@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Engine } from '../src/engine';
-import { ellipsePath, rectPath } from '../src/engine/geometry';
-import { basicAppearance, rgb, solid } from '../src/engine/paint';
-import { Project } from '../src/engine/project';
-import type { GroupNode, PathNode } from '../src/engine/types';
+import { Engine } from '@formai/vector/engine';
+import { ellipsePath, rectPath } from '@formai/vector/engine/geometry';
+import { basicAppearance, rgb, solid } from '@formai/vector/engine/paint';
+import { Project } from '@formai/vector/engine/project';
+import type { GroupNode, PathNode } from '@formai/vector/engine/types';
 import { docFromManifest, FORMAT, FORMAT_VERSION, serialize } from '../src/io/project-io';
 
 function built(): Project {

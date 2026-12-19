@@ -1,6 +1,6 @@
-import { findNode } from '../engine/doc';
-import { firstStroke } from '../engine/paint';
-import type { Engine } from '../engine';
+import { findNode } from '@formai/vector/engine/doc';
+import { firstStroke } from '@formai/vector/engine/paint';
+import type { Engine } from '@formai/vector/engine';
 import { askForm } from './form-dialog';
 
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;

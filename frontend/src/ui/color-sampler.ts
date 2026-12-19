@@ -1,4 +1,4 @@
-import type { RGB } from '../engine';
+import type { RGB } from '@formai/vector/engine';
 import { el, setHidden, setStyleVar, setText } from './dom';
 
 const hex2 = (n: number): string => Math.round(n).toString(16).padStart(2, '0');

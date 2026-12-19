@@ -1,6 +1,6 @@
-import type { Engine, Project, Rect, VNode } from '../../engine';
-import { geomBounds } from '../../engine/bounds';
-import { clip } from '../../engine/doc';
+import type { Engine, Project, Rect, VNode } from '@formai/vector/engine';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { clip } from '@formai/vector/engine/doc';
 import { clipToShape, artParts, modelState, PATTERN_LAYOUTS, patternVariations, shapeFillVariations, strengthMode, type ModelState, type PatternLayout, type PatternVariation, type Variation } from '../../io/generative';
 import { reportText } from '../../io/gen-repair';
 import { GenOptionsUi } from './gen-options';

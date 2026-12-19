@@ -1,6 +1,6 @@
-import { allNodes, newId } from '../engine/doc';
-import { invalidateLayers } from '../engine/render';
-import type { Engine, ImageLink, ImageNode, Project } from '../engine';
+import { allNodes, newId } from '@formai/vector/engine/doc';
+import { invalidateLayers } from '@formai/vector/engine/render';
+import type { Engine, ImageLink, ImageNode, Project } from '@formai/vector/engine';
 import { api } from './api';
 import { displayBlob, placeKind } from './place';
 

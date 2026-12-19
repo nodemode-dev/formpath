@@ -23,75 +23,9 @@ frontend/
     ├── version.ts              VERSION constant
     ├── automation/
     │   └── agent-bridge.ts     runs every MCP tool against the engine
-    ├── engine/                 document engine, no DOM
-    │   ├── types.ts            node, paint, appearance, doc and event types
-    │   ├── doc.ts              node tree helpers, newDoc, ids
-    │   ├── index.ts            Engine: edit, history, selection, every operation
-    │   ├── history.ts          snapshot history with merge
-    │   ├── project.ts          Project: doc, assets, viewport, selection, history
-    │   ├── viewport.ts         zoom, pan, fit, inset for the props column
-    │   ├── events.ts           typed Emitter
-    │   ├── geometry.ts         Bezier math, bounds, affines
-    │   ├── bounds.ts           geometric and visual bounds, cache
-    │   ├── hit.ts              hit testing
-    │   ├── render.ts           Canvas 2D renderer with Path2D cache
-    │   ├── paint.ts            colours, paints, gradients, appearance items, parsing
-    │   ├── effects.ts          effect catalogue and evaluation
-    │   ├── groupfx.ts          vector effects on groups, layers and live type: the effected shadow node
-    │   ├── live.ts             live shapes, blends, repeats, envelopes
-    │   ├── envelope.ts         envelope meshes, homographies, adaptive curve mapping
-    │   ├── mesh.ts             gradient mesh
-    │   ├── brushes.ts          calligraphic, scatter, art, bristle, pattern brushes
-    │   ├── text.ts             type layout, styles, caret and index math
-    │   ├── flow.ts             reflow: text wrap shapes and threaded stories
-    │   ├── hyphen.ts           English hyphenation points, hyphenation and justification defaults
-    │   ├── harmony.ts          colour harmony rules and variations
-    │   ├── symbolism.ts        instance tint, instance art and the symbolism operations
-    │   ├── symbols.ts          dynamic parts, 9-slice warp, registration, symbol editing session
-    │   ├── symbol-libraries.ts built-in symbol libraries, library from a document
-    │   ├── pattern.ts          tile lattices and the pattern editing session
-    │   ├── style-libraries.ts  built-in graphic style libraries
-    │   ├── swatch-libraries.ts built-in swatch libraries, library from a document
-    │   ├── brush-libraries.ts  built-in brush libraries
-    │   ├── stroke-gradient.ts  gradients along and across strokes as clipped pieces, stroke regions
-    │   ├── livepaint.ts        Live Paint faces, gap closing and face paint
-    │   ├── puppet.ts           Puppet Warp mesh and as-rigid-as-possible solve
-    │   ├── dimension.ts        live dimension groups and their labels
-    │   ├── graph.ts            live graph groups: data table, nine graph types, designs, part styles
-    │   ├── variables.ts        variables, data sets and applying a data set to the document
-    │   ├── intertwine.ts       intertwine objects: member areas, overlap faces, zones
-    │   ├── shaper.ts           Shaper gesture recognition, Shaper Group faces and scribbles
-    │   ├── perspective.ts      perspective grid camera, plane homographies, attached art and re-projection
-    │   ├── transform.ts        node transforms
-    │   ├── snap.ts             point, grid and smart guide snapping
-    │   ├── kernel.ts           paper.js adapter: booleans, offset, simplify
-    │   └── ops/
-    │       ├── paths.ts        pathfinder and path commands
-    │       ├── objects.ts      align, arrange, transform
-    │       ├── expand.ts       expand appearance and live objects
-    │       ├── text-styles.ts  character and paragraph styles: apply, redefine, delete
-    │       ├── live-shapes.ts  editing live shapes after drawing
-    │       ├── distort.ts      Free Distort and Perspective Distort of nodes
-    │       └── recolor.ts      colour maps for Recolor and Edit Colors
-    ├── extensions/
-    │   └── registry.ts         Tool, ToolContext, OptionSpec, registerTool, toolHost
-    ├── tools/
-    │   ├── index.ts            imports every tool module
-    │   ├── util.ts             shared overlay and geometry helpers
-    │   ├── select.ts           Selection, Direct, Group Selection, Magic Wand, Lasso
-    │   ├── pen.ts              Pen, Add, Delete, Anchor Point, Curvature
-    │   ├── draw.ts             shape tools and grids
-    │   ├── freehand.ts         Pencil, Smooth, Path Eraser, Join, brushes, Eraser, Scissors, Knife
-    │   ├── transform.ts        Rotate, Reflect, Scale, Shear, Free Transform, Reshape, Width, liquify
-    │   ├── paint.ts            Eyedropper, Gradient, Mesh, Live Paint, Shape Builder, Blend, Sprayer, Measure
-    │   ├── puppet.ts           Puppet Warp
-    │   ├── dimension.ts        Dimension
-    │   ├── graph.ts            the nine graph tools
-    │   ├── shaper.ts           Shaper, Intertwine
-    │   ├── perspective.ts      Perspective Grid, Perspective Selection
-    │   ├── symbolism.ts        Symbol Shifter, Scruncher, Sizer, Spinner, Stainer, Screener, Styler
-    │   ├── type.ts             type tools and their options
-    │   └── view.ts             Hand, Rotate View, Zoom, Artboard
+    ├── (engine/, extensions/registry.ts, tools/, ui/cursors.ts, ui/icons-vector.ts moved to formvector in v0.74.0:
+    │    @formai/vector/engine/*, tools/registry, tools/*, ui/cursors, ui/icons-vector; their map and the
+    │    src/engine, src/extensions and src/tools entries below are kept as history, same file names)
     ├── io/
     │   ├── api.ts              engine service client
     │   ├── ase.ts              Adobe Swatch Exchange read and write
@@ -288,6 +222,13 @@ The vector engine, tools, tool icons, option bars and tool strings are formvecto
 Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside formvis (5190, 8190). `host: false` keeps the dev server on localhost only; `strictPort` fails loudly instead of drifting.
 
 ## src/app.ts
+
+### src/app.ts · the vector engine and tools come from formvector
+- refers-to: src/app.ts :: startApp setFontSource, the imports; src/ui/text-editor.ts :: typing; every module that imported src/engine, src/tools, src/extensions/registry, src/ui/cursors or src/ui/icons-vector; tests/*.ts imports; ../demo/tsconfig.json :: paths; ../setup/i18n.py :: harvest
+- kind: rationale
+- logged: v0.74.0 · 2026-12-19
+
+formvector 0.1.0 is formpath's own engine, tools, registry, cursors and vector icons cut out unchanged (only their imports moved), so every import now names `@formai/vector/<same path>` and the old files are gone from `src/`. The registry is `@formai/vector/tools/registry`. Two seams the library cannot reach on its own: the Type tool needs the text editor and the font list, which are DOM and engine-service code that stay here. `ui/text-editor.ts` hands the library's `typing` object out as its own `typing`, cast to `TextEditor`, so the app and the Type tool hold the same object and `typing.editor = this` set once in `startApp` reaches both; `startApp` calls `setFontSource({ families, stylesOf, aliasesOf })` from `io/fonts.ts` before the tools register. `setup/i18n.py` harvests `frontend/vendor/formvector` as well as `frontend/src`, so `extract` and `prune` keep the tool strings' rows in formpath's tables (the DOM translator still reads only formpath's tables), and it stops with a message when the vendor folder is missing instead of dropping 1388 rows. Checked: the toolbar, Edit Toolbar, every tool's options bar and hint in English and German, and drawing, filling and gradient filling with seven tools render pixel for pixel the same as 0.73.0 headless.
 
 ### src/app.ts · formpath's own names for seven more features
 - refers-to: src/app.ts :: the Symbols panel group tabs, recolor, generate-patterns, text-to-vector, generative-recolor, retype, intertwine-*, the Object > Interlace menu; src/engine/index.ts :: setCharTouch, makeIntertwine, setIntertwine, releaseIntertwine, addPatternSwatches, replaceWithText; src/engine/intertwine.ts; src/io/generative.ts, src/io/retype.ts; src/tools/shaper.ts, src/tools/type.ts; src/ui/panels/generative.ts, src/ui/panels/recolor.ts, src/ui/properties.ts; src/automation/agent-bridge.ts, src/automation/command-meta.ts; backend/app/routers/mcp.py; src/i18n/keys.json and every locale

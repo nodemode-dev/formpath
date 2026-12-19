@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "frontend" / "src"
+VECTOR = ROOT / "frontend" / "vendor" / "formvector"
 I18N = SRC / "i18n"
 KEYS = I18N / "keys.json"
 LOCALES = I18N / "locales"
@@ -157,10 +158,13 @@ def harvest_file(text: str, keys: set[str]) -> None:
 
 def harvest() -> list[str]:
     keys: set[str] = set()
-    for path in sorted(SRC.rglob("*.ts")):
-        if SKIP_DIRS & set(path.relative_to(SRC).parts):
-            continue
-        harvest_file(path.read_text(encoding="utf-8"), keys)
+    if not (VECTOR / "index.ts").is_file():
+        raise SystemExit("frontend/vendor/formvector is missing, so the vector tools' strings cannot be read; run python3 setup/formvector.py")
+    for root in (SRC, VECTOR):
+        for path in sorted(root.rglob("*.ts")):
+            if SKIP_DIRS & set(path.relative_to(root).parts):
+                continue
+            harvest_file(path.read_text(encoding="utf-8"), keys)
     for path in [ROOT / "frontend" / "index.html"]:
         harvest_html(path.read_text(encoding="utf-8"), keys)
     keys -= set(json.loads(IGNORE.read_text(encoding="utf-8"))) if IGNORE.is_file() else set()

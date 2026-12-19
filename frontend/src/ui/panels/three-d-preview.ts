@@ -1,9 +1,9 @@
-import type { Effect, Engine, VNode } from '../../engine';
-import { emptyRect, pathBounds, unionRect } from '../../engine/geometry';
-import { threeDFaces } from '../../engine/effects';
-import { renderNode } from '../../engine/render';
-import { lightSpecs, lightsToParam, setSceneDraft } from '../../engine/threed';
-import { freeRotate, lightFromOffset, lightOffset } from '../../engine/threed-view';
+import type { Effect, Engine, VNode } from '@formai/vector/engine';
+import { emptyRect, pathBounds, unionRect } from '@formai/vector/engine/geometry';
+import { threeDFaces } from '@formai/vector/engine/effects';
+import { renderNode } from '@formai/vector/engine/render';
+import { lightSpecs, lightsToParam, setSceneDraft } from '@formai/vector/engine/threed';
+import { freeRotate, lightFromOffset, lightOffset } from '@formai/vector/engine/threed-view';
 import { el, setHidden } from '../dom';
 import { paint } from '../palette';
 import { t } from '../../i18n';

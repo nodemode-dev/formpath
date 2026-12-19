@@ -1,5 +1,5 @@
-import { fitCurve } from '../engine/geometry';
-import type { Anchor, PathData, Pt, SubPath } from '../engine/types';
+import { fitCurve } from '@formai/vector/engine/geometry';
+import type { Anchor, PathData, Pt, SubPath } from '@formai/vector/engine/types';
 
 export type TracePalette = 'auto' | 'limited' | 'full' | 'library';
 export type TraceMethod = 'abutting' | 'overlapping';

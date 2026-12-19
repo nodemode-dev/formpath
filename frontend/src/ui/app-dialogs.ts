@@ -1,5 +1,5 @@
 import { VERSION } from '../version';
-import type { Engine, Units } from '../engine';
+import type { Engine, Units } from '@formai/vector/engine';
 import { api, type Capabilities, type LibraryItem, type LlmProvider, type LlmStatus, type ProgramPlace } from '../io/api';
 import { comboOf, formatKeys, type Commands } from './commands';
 import { confirmAction, Dialog } from './dialogs';
@@ -14,13 +14,13 @@ import { toast } from './toast';
 import { desktopEntry, setDesktopEntry } from './desktop-entry';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { outsideAgents } from '../dock-adapter';
-import { ARTBOARD_PRESETS } from '../tools/view';
+import { ARTBOARD_PRESETS } from '@formai/vector/tools/view';
 import { DXF_UNITS, type DxfUnit } from '../io/dxf';
 import type { TiffCompression } from '../io/tiff';
 import { parseScale, RASTER_EXTRA, type RasterExtra } from '../io/raster';
 import { DEFAULT_MARKS, type PdfMarks } from '../io/pdf-marks';
-import { INTENTS, profileList, refOf, refreshProfiles, resolveProfile, type ProfileInfo } from '../engine/color-management';
-import type { ProfileRef } from '../engine/types';
+import { INTENTS, profileList, refOf, refreshProfiles, resolveProfile, type ProfileInfo } from '@formai/vector/engine/color-management';
+import type { ProfileRef } from '@formai/vector/engine/types';
 import { seg } from './panels/kit';
 import { DEFAULT_COMPRESSION, DEFAULT_PERMISSIONS, pdfRefusal, securityActive, standardFrom, standardRules, STANDARD_LABELS, STANDARD_NOTES, type PdfChanges, type PdfCompression, type PdfPrinting, type PdfSecurity, type PdfStandard } from '../io/pdf-std';
 

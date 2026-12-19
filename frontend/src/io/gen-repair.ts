@@ -1,10 +1,10 @@
-import { geomBounds } from '../engine/bounds';
-import { cloneNode, newDoc, newId } from '../engine/doc';
-import { isEmptyRect, parseSvgD, pathBounds } from '../engine/geometry';
-import { parseColor } from '../engine/paint';
-import { transformNode } from '../engine/transform';
-import { BLEND_MODES } from '../engine/types';
-import type { Doc, GroupNode, Mat, Paint, PathNode, Project, Rect, StrokeItem, VNode } from '../engine';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { cloneNode, newDoc, newId } from '@formai/vector/engine/doc';
+import { isEmptyRect, parseSvgD, pathBounds } from '@formai/vector/engine/geometry';
+import { parseColor } from '@formai/vector/engine/paint';
+import { transformNode } from '@formai/vector/engine/transform';
+import { BLEND_MODES } from '@formai/vector/engine/types';
+import type { Doc, GroupNode, Mat, Paint, PathNode, Project, Rect, StrokeItem, VNode } from '@formai/vector/engine';
 import { renderRegion } from './raster';
 import type { Limits } from './gen-options';
 

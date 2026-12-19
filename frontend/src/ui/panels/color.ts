@@ -1,14 +1,14 @@
-import { cmyk, cssColor, defaultGradient, gradientAt, gray, hex, hsbToRgb, parseColor, resolvePaint, rgb, rgbToHsb, setGradientBlend, setGradientDither, solid, stop, toCmyk, toGray, toRgb, BLACK, WHITE, NONE } from '../../engine/paint';
-import type { Color, Engine, Gradient, GradientStop, Paint, Swatch } from '../../engine';
+import { cmyk, cssColor, defaultGradient, gradientAt, gray, hex, hsbToRgb, parseColor, resolvePaint, rgb, rgbToHsb, setGradientBlend, setGradientDither, solid, stop, toCmyk, toGray, toRgb, BLACK, WHITE, NONE } from '@formai/vector/engine/paint';
+import type { Color, Engine, Gradient, GradientStop, Paint, Swatch } from '@formai/vector/engine';
 import { el, patchList, q, setClass, setHidden, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { askForm } from '../form-dialog';
 import { paintCss } from '../rail';
 import { onPatternThumb } from '../pattern-thumb';
 import { numField, selectCtl, seg, slider, type Ctl } from './kit';
-import { FF } from '../../tools/paint';
-import { toolHost } from '../../extensions/registry';
-import { collectColors } from '../../engine/ops/recolor';
+import { FF } from '@formai/vector/tools/paint';
+import { toolHost } from '@formai/vector/tools/registry';
+import { collectColors } from '@formai/vector/engine/ops/recolor';
 
 type Model = 'gray' | 'rgb' | 'hsb' | 'cmyk' | 'web';
 const CH: Record<Model, Array<[string, number, number]>> = {

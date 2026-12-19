@@ -1,9 +1,9 @@
-import { geomBounds, visualBounds } from '../engine/bounds';
-import { newId } from '../engine/doc';
-import { ARROWHEADS, arrowGeometry } from '../engine/effects';
-import { anchor, apply, bezTangent, emptyRect, invert, isEmptyRect, mul, pathBounds, rectPath, segments, transformPath, unionRect } from '../engine/geometry';
-import { hex, NONE, solid } from '../engine/paint';
-import type { Anchor, Doc, FillRule, GroupNode, Mat, OpacityMask, Paint, PathData, PathNode, PatternDef, Pt, Rect, StrokeItem, VNode } from '../engine';
+import { geomBounds, visualBounds } from '@formai/vector/engine/bounds';
+import { newId } from '@formai/vector/engine/doc';
+import { ARROWHEADS, arrowGeometry } from '@formai/vector/engine/effects';
+import { anchor, apply, bezTangent, emptyRect, invert, isEmptyRect, mul, pathBounds, rectPath, segments, transformPath, unionRect } from '@formai/vector/engine/geometry';
+import { hex, NONE, solid } from '@formai/vector/engine/paint';
+import type { Anchor, Doc, FillRule, GroupNode, Mat, OpacityMask, Paint, PathData, PathNode, PatternDef, Pt, Rect, StrokeItem, VNode } from '@formai/vector/engine';
 
 export type Style = Record<string, string>;
 

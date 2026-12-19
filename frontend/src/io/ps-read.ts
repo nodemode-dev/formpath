@@ -1,10 +1,10 @@
-import { newDoc, newId } from '../engine/doc';
-import { anchor, arcSegmentPath, mul, transformPath } from '../engine/geometry';
-import { fill as fillItem, linearGradient, radialGradient, stop, stroke as strokeItem, toRgb } from '../engine/paint';
+import { newDoc, newId } from '@formai/vector/engine/doc';
+import { anchor, arcSegmentPath, mul, transformPath } from '@formai/vector/engine/geometry';
+import { fill as fillItem, linearGradient, radialGradient, stop, stroke as strokeItem, toRgb } from '@formai/vector/engine/paint';
 import { bytesStream, filterStream, subStream, toRgba, type PsStream, type Samples } from './ps-filters';
-import { DEFAULT_CHAR, DEFAULT_PARA } from '../engine/text';
+import { DEFAULT_CHAR, DEFAULT_PARA } from '@formai/vector/engine/text';
 import { csOf, psDecode } from './text-decode';
-import type { Anchor, Color, Doc, Mat, Paint, PathData, SubPath, VNode } from '../engine';
+import type { Anchor, Color, Doc, Mat, Paint, PathData, SubPath, VNode } from '@formai/vector/engine';
 
 type PsName = { t: 'name'; v: string; lit: boolean };
 type PsProc = { t: 'proc'; v: PsObj[] };

@@ -1,4 +1,4 @@
-import type { MeshRgb, RawGroup, RawModel } from '../engine/modelmesh';
+import type { MeshRgb, RawGroup, RawModel } from '@formai/vector/engine/modelmesh';
 
 export interface GltfImage { bytes: Uint8Array; mime: string }
 export interface GltfResult { raw: RawModel; images: GltfImage[]; faces: number; skipped: string[] }

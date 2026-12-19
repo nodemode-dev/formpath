@@ -1,7 +1,7 @@
 import { Out } from './psd-write';
-import type { Anchor, Color, FillRule, Gradient, PathData, SubPath } from '../engine/types';
-import { toRgb } from '../engine/paint';
-import { flattenSub } from '../engine/geometry';
+import type { Anchor, Color, FillRule, Gradient, PathData, SubPath } from '@formai/vector/engine/types';
+import { toRgb } from '@formai/vector/engine/paint';
+import { flattenSub } from '@formai/vector/engine/geometry';
 
 // Adobe Photoshop File Formats Specification, https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/
 // Sections used: Additional Layer Information (lsct, TySh, SoCo, GdFl, vmsk, vstk), Descriptor structure, Path record, Fixed-point.

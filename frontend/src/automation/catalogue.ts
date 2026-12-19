@@ -1,7 +1,7 @@
-import type { Engine } from '../engine';
+import type { Engine } from '@formai/vector/engine';
 import { COMMAND_META } from './command-meta';
 import { keyHeaders } from '../io/window-key';
-import { toolList } from '../extensions/registry';
+import { toolList } from '@formai/vector/tools/registry';
 import type { Command, CommandParam, Commands } from '../ui/commands';
 import type { MenuDef, MenuItem } from '../ui/menu';
 

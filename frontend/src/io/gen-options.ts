@@ -1,9 +1,9 @@
-import { geomBounds } from '../engine/bounds';
-import { effectDefaults } from '../engine/effects';
-import { clip } from '../engine/doc';
-import { collectColors, fitRowsToPalette, mapNodeColors, nearestFn, oklab, reduceRows, rowsFn, samplePalette } from '../engine/ops/recolor';
-import { hex, parseColor } from '../engine/paint';
-import type { Color, Doc, Effect, ImageNode, Project, Rect, VNode } from '../engine';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { effectDefaults } from '@formai/vector/engine/effects';
+import { clip } from '@formai/vector/engine/doc';
+import { collectColors, fitRowsToPalette, mapNodeColors, nearestFn, oklab, reduceRows, rowsFn, samplePalette } from '@formai/vector/engine/ops/recolor';
+import { hex, parseColor } from '@formai/vector/engine/paint';
+import type { Color, Doc, Effect, ImageNode, Project, Rect, VNode } from '@formai/vector/engine';
 import { renderRegion } from './raster';
 
 export const MAX_PALETTE = 8;

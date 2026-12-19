@@ -1,4 +1,4 @@
-import type { Engine } from '../engine';
+import type { Engine } from '@formai/vector/engine';
 import { api } from '../io/api';
 import type { AgentBridge } from '../automation/agent-bridge';
 import type { Commands } from '../ui/commands';

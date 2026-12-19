@@ -1,6 +1,6 @@
-import { cssColor, resolvePaint } from '../engine/paint';
-import type { Engine, Paint } from '../engine';
-import type { Tool } from '../extensions/registry';
+import { cssColor, resolvePaint } from '@formai/vector/engine/paint';
+import type { Engine, Paint } from '@formai/vector/engine';
+import type { Tool } from '@formai/vector/tools/registry';
 import { el, q, setClass, setHidden, setHtml, setStyleVar, setText, setTitle } from './dom';
 import { Dialog } from './dialogs';
 import { icon } from './icons';

@@ -1,4 +1,4 @@
-import type { VNode } from '../engine/types';
+import type { VNode } from '@formai/vector/engine/types';
 
 export type AntiAlias = 'art' | 'none' | 'type';
 

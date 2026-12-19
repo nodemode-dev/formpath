@@ -1,5 +1,5 @@
 import type { McpResult } from '../automation/agent-bridge';
-import type { Engine } from '../engine';
+import type { Engine } from '@formai/vector/engine';
 import { buildIconsDemo } from './icons';
 import { buildPatternDemo } from './pattern';
 import { buildPosterDemo } from './poster';

@@ -1,4 +1,4 @@
-import { VECTOR_ICONS } from './icons-vector';
+import { VECTOR_ICONS } from '@formai/vector/ui/icons-vector';
 
 export const ICONS: Record<string, string> = {
   cursor: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2l12 11.2-5.8.5 3.3 7.3-2.2 1-3.2-7.4L7 18.5V2z"/></svg>`,

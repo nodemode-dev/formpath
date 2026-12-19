@@ -1,11 +1,11 @@
-import { visualBounds } from '../engine/bounds';
-import { cornered } from '../engine/corners';
-import { childrenOf, withChildren } from '../engine/doc';
-import { isLineSeg, segments } from '../engine/geometry';
-import { mixOklab, resolvePaint, toCmyk, toRgb } from '../engine/paint';
-import { gradientGeom } from '../engine/render';
-import { instanceArt } from '../engine/symbolism';
-import type { Artboard, BlendMode, Color, Doc, Gradient, ImageNode, LayerNode, Mat, Paint, PathData, Project, Rect, StrokeItem, Swatch, VNode } from '../engine';
+import { visualBounds } from '@formai/vector/engine/bounds';
+import { cornered } from '@formai/vector/engine/corners';
+import { childrenOf, withChildren } from '@formai/vector/engine/doc';
+import { isLineSeg, segments } from '@formai/vector/engine/geometry';
+import { mixOklab, resolvePaint, toCmyk, toRgb } from '@formai/vector/engine/paint';
+import { gradientGeom } from '@formai/vector/engine/render';
+import { instanceArt } from '@formai/vector/engine/symbolism';
+import type { Artboard, BlendMode, Color, Doc, Gradient, ImageNode, LayerNode, Mat, Paint, PathData, Project, Rect, StrokeItem, Swatch, VNode } from '@formai/vector/engine';
 import { pixelsOf } from './pdf-image';
 
 /** The 256 colour palette Illustrator writes ahead of the 8 bit %AI7_Thumbnail pixels; the same bytes in every file. */

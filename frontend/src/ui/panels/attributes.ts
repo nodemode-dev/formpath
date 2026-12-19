@@ -1,4 +1,4 @@
-import type { Engine, FillRule } from '../../engine';
+import type { Engine, FillRule } from '@formai/vector/engine';
 import { el, setDisabled, setText, setValue } from '../dom';
 import { check, iconButton, row, section, seg, type Ctl } from './kit';
 

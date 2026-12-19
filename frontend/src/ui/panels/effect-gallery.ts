@@ -1,9 +1,9 @@
-import { visualBounds } from '../../engine/bounds';
-import { EFFECTS, effectDefaults, type EffectDef } from '../../engine/effects';
-import { emptyRect, isEmptyRect, unionRect } from '../../engine/geometry';
-import { effect } from '../../engine/paint';
-import { renderNode, type RenderContext } from '../../engine/render';
-import type { Effect, Engine, Rect, VNode } from '../../engine';
+import { visualBounds } from '@formai/vector/engine/bounds';
+import { EFFECTS, effectDefaults, type EffectDef } from '@formai/vector/engine/effects';
+import { emptyRect, isEmptyRect, unionRect } from '@formai/vector/engine/geometry';
+import { effect } from '@formai/vector/engine/paint';
+import { renderNode, type RenderContext } from '@formai/vector/engine/render';
+import type { Effect, Engine, Rect, VNode } from '@formai/vector/engine';
 import { Dialog } from '../dialogs';
 import { el, q, setClass, setHidden, setText } from '../dom';
 import { enhanceSelect } from '../dropdown';

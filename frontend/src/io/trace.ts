@@ -1,7 +1,7 @@
-import { transformPath } from '../engine/geometry';
-import { rgb, solid, fill, stroke } from '../engine/paint';
-import { newId } from '../engine/doc';
-import type { Mat, TraceView, VNode } from '../engine';
+import { transformPath } from '@formai/vector/engine/geometry';
+import { rgb, solid, fill, stroke } from '@formai/vector/engine/paint';
+import { newId } from '@formai/vector/engine/doc';
+import type { Mat, TraceView, VNode } from '@formai/vector/engine';
 import { traceCore, type RGB3, type TraceOpts, type TraceOut } from './trace-core';
 export type { TraceOpts } from './trace-core';
 

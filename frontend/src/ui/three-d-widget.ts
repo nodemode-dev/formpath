@@ -1,7 +1,7 @@
-import { geomBounds } from '../engine/bounds';
-import type { Engine, Pt, VNode } from '../engine';
-import { rotator, setSceneDraft } from '../engine/threed';
-import { deltaAngle, freeRotate, ringAngle, ringBases, ringPoint, roundDeg, snapDeg, wrapDeg, type Ring } from '../engine/threed-view';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import type { Engine, Pt, VNode } from '@formai/vector/engine';
+import { rotator, setSceneDraft } from '@formai/vector/engine/threed';
+import { deltaAngle, freeRotate, ringAngle, ringBases, ringPoint, roundDeg, snapDeg, wrapDeg, type Ring } from '@formai/vector/engine/threed-view';
 import type { Stage } from './stage';
 
 type Rot = [number, number, number];

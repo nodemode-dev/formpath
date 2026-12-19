@@ -1,5 +1,5 @@
-import { COMBINABLE, GRAPH_DEFAULTS, GRAPH_TYPES } from '../../engine/graph';
-import type { Engine, GraphColumnDesign, GraphSeriesType, GraphSpec, GraphType } from '../../engine';
+import { COMBINABLE, GRAPH_DEFAULTS, GRAPH_TYPES } from '@formai/vector/engine/graph';
+import type { Engine, GraphColumnDesign, GraphSeriesType, GraphSpec, GraphType } from '@formai/vector/engine';
 import { families } from '../../io/fonts';
 import { Dialog, promptName } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setText } from '../dom';

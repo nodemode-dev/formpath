@@ -1,5 +1,5 @@
-import type { Engine } from '../../engine';
-import { UNIT_PT, type Units } from '../../engine/types';
+import type { Engine } from '@formai/vector/engine';
+import { UNIT_PT, type Units } from '@formai/vector/engine/types';
 import { el, q, setChecked, setClass, setDisabled, setText, setValue } from '../dom';
 import { enhanceSelect } from '../dropdown';
 import { icon } from '../icons';

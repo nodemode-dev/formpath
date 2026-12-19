@@ -1,6 +1,6 @@
-import { findNode } from '../../engine/doc';
-import { boundLabel, kindFits, parseDataFile, VARIABLE_KINDS } from '../../engine/variables';
-import type { Engine, Variable, VariableKind } from '../../engine';
+import { findNode } from '@formai/vector/engine/doc';
+import { boundLabel, kindFits, parseDataFile, VARIABLE_KINDS } from '@formai/vector/engine/variables';
+import type { Engine, Variable, VariableKind } from '@formai/vector/engine';
 import { exportDataSets, showDataSet } from '../../io/data-merge';
 import { fileText } from '../../io/text-decode';
 import { promptName } from '../dialogs';

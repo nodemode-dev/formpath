@@ -1,8 +1,8 @@
-import type { Effect, Engine, VNode } from '../../engine';
-import { LIGHT_LIMIT, LIGHTING_PRESETS, impliedSurface, lightingPreset, lightSpecs, lightsToParam, ROTATION_PRESETS, SURFACE_CHOICES, surfaceOf, surfaceSpecs, surfacesToParam, type LightSpec, type SurfSpec } from '../../engine/threed';
-import { getMesh, isMeshMime } from '../../engine/modelmesh';
-import { allNodes, newId } from '../../engine/doc';
-import { imageAverage, textureAverage, textureName } from '../../engine/texture';
+import type { Effect, Engine, VNode } from '@formai/vector/engine';
+import { LIGHT_LIMIT, LIGHTING_PRESETS, impliedSurface, lightingPreset, lightSpecs, lightsToParam, ROTATION_PRESETS, SURFACE_CHOICES, surfaceOf, surfaceSpecs, surfacesToParam, type LightSpec, type SurfSpec } from '@formai/vector/engine/threed';
+import { getMesh, isMeshMime } from '@formai/vector/engine/modelmesh';
+import { allNodes, newId } from '@formai/vector/engine/doc';
+import { imageAverage, textureAverage, textureName } from '@formai/vector/engine/texture';
 import { el, q, setClass, setDisabled, setHidden, setText, setValue } from '../dom';
 import { icon } from '../icons';
 import { check, empty, page, row, section, seg, selectCtl, slider } from './kit';

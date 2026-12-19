@@ -1,4 +1,4 @@
-import type { Paint } from '../extensions/registry';
+import type { Paint } from '@formai/vector/tools/registry';
 
 export interface StagePaint extends Paint { checkerA: string; checkerB: string; grid: string; edge: string; rulerBg: string; rulerText: string; rulerLine: string; pasteboard: string; artboard: string; artboardEdge: string; guide: string; danger: string }
 

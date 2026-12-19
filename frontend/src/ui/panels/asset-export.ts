@@ -1,8 +1,8 @@
-import { selectionBounds } from '../../engine/bounds';
-import { findNode } from '../../engine/doc';
-import { isEmptyRect } from '../../engine/geometry';
-import { renderNode } from '../../engine/render';
-import type { Engine, ExportAsset, ExportAssetItem, VNode } from '../../engine';
+import { selectionBounds } from '@formai/vector/engine/bounds';
+import { findNode } from '@formai/vector/engine/doc';
+import { isEmptyRect } from '@formai/vector/engine/geometry';
+import { renderNode } from '@formai/vector/engine/render';
+import type { Engine, ExportAsset, ExportAssetItem, VNode } from '@formai/vector/engine';
 import { parseScale, type AssetItem } from '../../io/raster';
 import { el, patchList, q, setClass, setDisabled, setHidden, setText, setTitle } from '../dom';
 import { enhanceSelect } from '../dropdown';

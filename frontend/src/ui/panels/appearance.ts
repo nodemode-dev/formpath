@@ -1,9 +1,9 @@
-import { nodeLabel, ownLabel } from '../../engine/doc';
-import { effectDef } from '../../engine/effects';
-import { basicAppearance, emptyAppearance, fill, NONE, solid, stroke, BLACK, WHITE } from '../../engine/paint';
-import { renderNode } from '../../engine/render';
-import type { Appearance, Color, Effect, Engine, GraphicStyle, Paint, VNode } from '../../engine';
-import { STYLE_LIBRARIES } from '../../engine/style-libraries';
+import { nodeLabel, ownLabel } from '@formai/vector/engine/doc';
+import { effectDef } from '@formai/vector/engine/effects';
+import { basicAppearance, emptyAppearance, fill, NONE, solid, stroke, BLACK, WHITE } from '@formai/vector/engine/paint';
+import { renderNode } from '@formai/vector/engine/render';
+import type { Appearance, Color, Effect, Engine, GraphicStyle, Paint, VNode } from '@formai/vector/engine';
+import { STYLE_LIBRARIES } from '@formai/vector/engine/style-libraries';
 import { el, patchList, q, setClass, setDisabled, setHidden, setOwnText, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { askForm } from '../form-dialog';

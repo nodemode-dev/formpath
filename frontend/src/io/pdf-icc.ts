@@ -1,5 +1,5 @@
-import { refOf, withSettings, type ProfileInfo } from '../engine/color-management';
-import type { Doc } from '../engine/types';
+import { refOf, withSettings, type ProfileInfo } from '@formai/vector/engine/color-management';
+import type { Doc } from '@formai/vector/engine/types';
 import { uploadProfile } from './color-ops';
 
 export interface PdfProfile { bytes: Uint8Array; space: 'CMYK' | 'RGB' | 'GRAY'; name: string }

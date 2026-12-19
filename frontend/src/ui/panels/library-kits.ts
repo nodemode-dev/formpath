@@ -1,8 +1,8 @@
-import { selectionBounds } from '../../engine/bounds';
-import { renderNode } from '../../engine/render';
-import { cssColor } from '../../engine/paint';
-import { CHAR_STYLE_KEYS, type BrushDef, type CharStyle, type Doc, type Engine, type Paint, type SymbolDef, type TextNode, type VNode } from '../../engine';
-import type { ClipboardData } from '../../engine/index';
+import { selectionBounds } from '@formai/vector/engine/bounds';
+import { renderNode } from '@formai/vector/engine/render';
+import { cssColor } from '@formai/vector/engine/paint';
+import { CHAR_STYLE_KEYS, type BrushDef, type CharStyle, type Doc, type Engine, type Paint, type SymbolDef, type TextNode, type VNode } from '@formai/vector/engine';
+import type { ClipboardData } from '@formai/vector/engine/index';
 import { el, patchList, q, setHidden, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { t } from '../../i18n';

@@ -1,8 +1,8 @@
-import { newId } from '../engine/doc';
-import { reflow } from '../engine/flow';
-import { Project } from '../engine/project';
-import { applyDataSetDoc, fileStem, type ResolvedImage } from '../engine/variables';
-import type { Engine } from '../engine';
+import { newId } from '@formai/vector/engine/doc';
+import { reflow } from '@formai/vector/engine/flow';
+import { Project } from '@formai/vector/engine/project';
+import { applyDataSetDoc, fileStem, type ResolvedImage } from '@formai/vector/engine/variables';
+import type { Engine } from '@formai/vector/engine';
 import { api } from './api';
 import { exportPdf } from './pdf';
 import { serialize } from './project-io';

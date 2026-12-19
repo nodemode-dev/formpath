@@ -1,5 +1,5 @@
-import type { Engine } from '../../engine';
-import { platesOf } from '../../engine/inks';
+import type { Engine } from '@formai/vector/engine';
+import { platesOf } from '@formai/vector/engine/inks';
 import { Dialog } from '../dialogs';
 import { el, patchList, q, setClass, setText } from '../dom';
 

@@ -1,6 +1,6 @@
-import { hex, parseColor } from '../../engine/paint';
-import { gridOf, presetGrid, PRESET_NAMES, reprojectDoc, sanitizeGrid } from '../../engine/perspective';
-import type { Doc, Engine, PerspGrid } from '../../engine';
+import { hex, parseColor } from '@formai/vector/engine/paint';
+import { gridOf, presetGrid, PRESET_NAMES, reprojectDoc, sanitizeGrid } from '@formai/vector/engine/perspective';
+import type { Doc, Engine, PerspGrid } from '@formai/vector/engine';
 import { askForm, type Field, type FieldValue } from '../form-dialog';
 import { previewEdit } from './preview-edit';
 

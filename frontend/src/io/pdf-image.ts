@@ -1,4 +1,4 @@
-import { toCmyk } from '../engine/paint';
+import { toCmyk } from '@formai/vector/engine/paint';
 import type { PdfCompression } from './pdf-std';
 
 export interface Pixels { width: number; height: number; data: Uint8ClampedArray }

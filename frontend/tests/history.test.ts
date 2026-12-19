@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { Engine } from '../src/engine';
-import { findNode } from '../src/engine/doc';
-import { History } from '../src/engine/history';
-import { rectPath } from '../src/engine/geometry';
-import { basicAppearance, rgb, solid } from '../src/engine/paint';
-import type { Doc, PathNode, VNode } from '../src/engine/types';
+import { Engine } from '@formai/vector/engine';
+import { findNode } from '@formai/vector/engine/doc';
+import { History } from '@formai/vector/engine/history';
+import { rectPath } from '@formai/vector/engine/geometry';
+import { basicAppearance, rgb, solid } from '@formai/vector/engine/paint';
+import type { Doc, PathNode, VNode } from '@formai/vector/engine/types';
 
 const LIMIT = History.limit;
 afterEach(() => { History.limit = LIMIT; });

@@ -1,8 +1,9 @@
-import { findNode } from '../engine/doc';
-import { apply, invert, rectContains, inflate } from '../engine/geometry';
-import { caretAt, cssFont, DEFAULT_CHAR, deleteText, indexAt, insertText, layoutText, plainText, selectionQuads, stepLine, stepVisual, styleAt } from '../engine/text';
-import type { CharStyle, Engine, PathData, Pt, TextNode } from '../engine';
-import type { Paint, ToolContext } from '../extensions/registry';
+import { findNode } from '@formai/vector/engine/doc';
+import { apply, invert, rectContains, inflate } from '@formai/vector/engine/geometry';
+import { caretAt, cssFont, DEFAULT_CHAR, deleteText, indexAt, insertText, layoutText, plainText, selectionQuads, stepLine, stepVisual, styleAt } from '@formai/vector/engine/text';
+import type { CharStyle, Engine, PathData, Pt, TextNode } from '@formai/vector/engine';
+import type { Paint, ToolContext } from '@formai/vector/tools/registry';
+import { typing as vectorTyping } from '@formai/vector/tools/host';
 import { el } from './dom';
 import type { TypeRequest } from './stage';
 
@@ -310,4 +311,4 @@ function prevPoint(t: string, i: number): number { const s = i > 0 ? GRAPHEMES?.
 function nextPoint(t: string, i: number): number { const s = GRAPHEMES?.segment(t).containing(i); return s ? s.index + s.segment.length : i + 2 <= t.length && /[\uD800-\uDBFF]/.test(t[i]) && /[\uDC00-\uDFFF]/.test(t[i + 1]) ? i + 2 : i + 1; }
 function backPoint(t: string, i: number): number { const s = i > 0 ? GRAPHEMES?.segment(t).containing(i - 1) : undefined; return s && JOINED.test(s.segment) ? s.index : pointBack(t, i); }
 
-export const typing: { editor: TextEditor | null } = { editor: null };
+export const typing = vectorTyping as { editor: TextEditor | null };

@@ -1,4 +1,4 @@
-import type { Engine, Project } from '../engine';
+import type { Engine, Project } from '@formai/vector/engine';
 import { el, patchList, q, setClass, setStyleVar, setText, setTitle } from './dom';
 import { icon } from './icons';
 
