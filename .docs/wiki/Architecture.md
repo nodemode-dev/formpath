@@ -6,8 +6,9 @@ formpath is three programs that share one document model. The **window** (vanill
 
 | Folder | What lives there |
 |---|---|
-| `frontend/src/engine/` | The document engine, no DOM: the model (`frontend/src/engine/types.ts`, `frontend/src/engine/doc.ts`), history, hit testing, geometry, Pathfinder, effects, symbols, live objects (blends, repeats, envelopes, interlace, Fill Regions, Shaper), perspective, graphs, 3D, color management, rendering; see [[Engine]] |
-| `frontend/src/tools/` | One module per tool family, registered through `frontend/src/extensions/registry.ts`; see [[Tools]] |
+| `frontend/vendor/formvector/` (gitignored) | formvector, the vector library formpath shares with the other form apps, installed by `setup/formvector.py` from the archive pinned in `frontend/formvector.json` and imported as `@formai/vector`; its source is in formai-binaries (`formvector/`); see [[Formvector]] |
+| formvector `engine/` (`@formai/vector/engine`) | The document engine, no DOM: the model (`engine/types.ts`, `engine/doc.ts`), history, hit testing, geometry, Pathfinder, effects, symbols, live objects (blends, repeats, envelopes, interlace, Fill Regions, Shaper), perspective, graphs, 3D, color management, rendering; see [[Engine]] |
+| formvector `tools/` (`@formai/vector/tools`) | One module per tool family, registered through `tools/registry.ts`; see [[Tools]] |
 | `frontend/src/ui/` | The shell: the stage, rail, options bar, Properties, panels (`frontend/src/ui/panels/`), menus, dialogs, Home, the title bar; see [[UI-Shell]] |
 | `frontend/src/io/` | File formats and the engine client: SVG, PDF, `.ai`, EPS, DXF, DWG, PSD, TIFF, raster, `.fpth`, fonts, trace, print, package; `frontend/src/io/api.ts` is the only way the page reaches the engine; see [[Project-Format]] |
 | `frontend/src/automation/` | The command catalogue and the window side of the agent bridge |
@@ -28,7 +29,7 @@ formpath is three programs that share one document model. The **window** (vanill
 ## How an action flows
 
 1. A click, key or menu item runs a command from the one `Commands` registry (`frontend/src/ui/commands.ts`), filled by `frontend/src/app.ts` and each tool.
-2. The command changes the document through the engine in `frontend/src/engine/`; history records one undo step.
+2. The command changes the document through the engine (`@formai/vector/engine`); history records one undo step.
 3. The stage redraws the scene canvas and the overlay; panels patch their rows in place (`patchList` in `frontend/src/ui/dom.ts`), so nothing rebuilds.
 4. Save sends the `.fpth` to `backend/app/routers/projects.py`, which writes it into the library (conflict copies when a newer one is there).
 5. An export is encoded in the window and handed to the platform: a download in a browser, a native save on the desktop, Android's save sheet (ACTION_CREATE_DOCUMENT) on Android.
@@ -36,7 +37,7 @@ formpath is three programs that share one document model. The **window** (vanill
 
 ## The rules that hold it together
 
-- The engine in `frontend/src/engine/` never touches the DOM; tools and the UI drive it.
+- The engine (formvector's `engine/`) never touches the DOM; tools and the UI drive it. formpath changes the engine and the tools only by moving its formvector pin.
 - One command catalogue serves the menus, keys, Search commands, the CLI, the Assistant, plugins and MCP.
 - Processes belong to the engine or the Tauri shell, never to page code.
 - Only formpath's own window holds the window key; agents use the agent key, which opens `/mcp` and nothing else.
