@@ -25,8 +25,14 @@ The script:
 
 ## Updating the pin
 
+The window never downloads formvector: the build fetches the pinned archive and Vite compiles it into the app, so an installed formpath, desktop or Android, has the library it was tested with from the first launch and works offline. A new formvector reaches users only in a formpath release.
+
+**Automatic:** the `formvector update` workflow runs once a day (and from the Actions tab). When formai-binaries has a newer `formvector-<version>` release, `setup/formvector_update.py --apply` downloads its archive, record and `SHA256SUMS` and goes on only when all three agree. It moves `frontend/formvector.json` and the version in `NOTICE.md` and `THIRD-PARTY-NOTICES.txt`, then the workflow runs the typecheck, build and unit tests with the new library. It opens a pull request `build(formvector): pin formvector <version>` on the branch `formvector/update-<version>` with the result in its body, committed through the GitHub API so GitHub signs it. GitHub does not start CI for a pull request a workflow opens, so close and reopen it (or push to it) to run CI before merging. If the tests failed, the pin on main stays where it was. The repository setting "Allow GitHub Actions to create and approve pull requests" (Settings, Actions, General) must be on for the pull request to open.
+
+**By hand**, for example to try a version before the workflow runs:
+
 1. In formai-binaries, the formvector release you want must be published: the tag `formvector-<version>` with its archive and `SHA256SUMS`. Its record is `formvector/records/formvector-<version>.json`.
-2. Copy that record into `frontend/formvector.json` by hand. The `version`, `asset` and `sha256` must be the release's.
+2. Run `python3 setup/formvector_update.py --apply`, which does what the workflow does up to the build, or copy that record into `frontend/formvector.json` by hand. The `version`, `asset` and `sha256` must be the release's.
 3. Run `python3 setup/formvector.py`. It must print `installed formvector <version>`. A sha256 mismatch means the pin and the archive disagree: check the release's `SHA256SUMS`, do not edit the hash to whatever was downloaded.
 4. Change the formvector row's version in `NOTICE.md` and the `library: formvector` section in `THIRD-PARTY-NOTICES.txt`; `python3 setup/notices.py --check` fails until both match the pin.
 5. Run `./formpath check`, `npm test` and the window smoke, and look at the tools in the window. A new formvector can change what the tools do; the formvector release notes say what.
