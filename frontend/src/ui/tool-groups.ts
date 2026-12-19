@@ -1,5 +1,5 @@
-import type { Engine, ToolId } from '../engine';
-import { toolList, type Tool } from '../extensions/registry';
+import type { Engine, ToolId } from '@formai/vector/engine';
+import { toolList, type Tool } from '@formai/vector/tools/registry';
 
 export interface ToolGroup { key: string; tools: Tool[] }
 const STORE = 'formpath.toolGroups.last';

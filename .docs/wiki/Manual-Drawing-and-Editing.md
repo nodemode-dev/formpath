@@ -25,6 +25,7 @@ Rectangle (M), Rounded Rectangle, Ellipse (L), Polygon, Star, Flare, Line Segmen
 - **Pencil Tool** (N) draws a fitted path; **Smooth Tool**, **Path Eraser Tool** and **Join Tool** share its slot.
 - **Shaper Tool** (Shift+N): rough gestures become live shapes (rectangle, circle, ellipse, triangle, polygon, line). A scribble over shapes merges, punches or deletes (Operation in the options bar; Alt punches, Shift deletes) and makes a Shaper Group that keeps the shapes.
 - **Paintbrush Tool** (B) draws with the current brush; **Blob Brush Tool** (Shift+B) draws filled shapes that merge with the same fill.
+- **Vector Brush Tool** (Shift+F, in the Paintbrush slot) draws a brush stroke that stays a stroke: width from the pen or the mouse's speed, tapered ends, Smooth or Rope steadying. Any tool can move, scale or turn it and it stays a stroke; **Convert to Path** in the options bar, or Draw as Paths, makes one smooth closed path.
 - **Eraser Tool** (Shift+E) cuts shapes away (`[` and `]` change its size, Alt-drag erases a rectangle); **Scissors Tool** (C) splits a path where you click; **Knife** cuts along a freehand line.
 
 ## Transforming
@@ -33,6 +34,7 @@ Rectangle (M), Rounded Rectangle, Ellipse (L), Polygon, Star, Flare, Line Segmen
 - **Free Transform Tool** (E) with a widget for Free Transform, Perspective Distort and Free Distort, and Constrain.
 - **Pin Warp Tool** (J): pins over the art; drag one and the art bends while the others hold. Shift-click selects several pins, Alt-drag twists, Delete removes pins. Show Mesh and Select All Pins are in the options bar.
 - **Width Tool** (Shift+W) drags variable stroke widths; Warp (Shift+R), Twirl, Pucker, Bloat and the others reshape under a brush.
+- **Magnet Tool** (Shift+K, in the Warp slot) pulls the anchors inside its circle with their handles, most at the centre and none at the edge, and adds no points. `[` and `]`, Alt-drag or the Radius field change the radius; each drag is one undo step.
 - **Reshape Tool** moves selected points with their neighbours.
 - Object, **Transform**: Transform Again (Ctrl+D), Move, Rotate, Reflect, Scale, Shear, Transform Each (Alt+Shift+Ctrl+D), Scale Corners and Reset Bounding Box. The Transform panel and Properties take exact values and arithmetic (100/3).
 - Object, **Align** and the Align panel align to the selection, a key object or the artboard, and distribute objects or spacing.

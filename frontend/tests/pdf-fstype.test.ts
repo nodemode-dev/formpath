@@ -1,9 +1,9 @@
 import { inflateSync } from 'node:zlib';
 import { Font, Glyph, Path, parse } from 'opentype.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { Engine } from '../src/engine';
-import { textNode } from '../src/engine/text';
-import type { TextNode } from '../src/engine/types';
+import { Engine } from '@formai/vector/engine';
+import { textNode } from '@formai/vector/engine/text';
+import type { TextNode } from '@formai/vector/engine/types';
 import { api } from '../src/io/api';
 import { exportPdf } from '../src/io/pdf';
 import { restricted } from '../src/io/pdf-text';

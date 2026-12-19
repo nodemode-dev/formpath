@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Engine } from '../src/engine';
-import { findNode } from '../src/engine/doc';
-import { pathBounds } from '../src/engine/geometry';
-import { textNode } from '../src/engine/text';
+import { Engine } from '@formai/vector/engine';
+import { findNode } from '@formai/vector/engine/doc';
+import { pathBounds } from '@formai/vector/engine/geometry';
+import { textNode } from '@formai/vector/engine/text';
 import { outlineText } from '../src/io/fonts';
-import type { PathData, TextNode } from '../src/engine/types';
+import type { PathData, TextNode } from '@formai/vector/engine/types';
 import { useBundledFonts } from './helpers';
 
 beforeAll(useBundledFonts);

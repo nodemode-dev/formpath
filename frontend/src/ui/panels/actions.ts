@@ -1,7 +1,7 @@
-import type { Engine, RecordedOp } from '../../engine';
-import { clip, newId } from '../../engine/doc';
-import { reflow } from '../../engine/flow';
-import { applyDataSetDoc, fileStem } from '../../engine/variables';
+import type { Engine, RecordedOp } from '@formai/vector/engine';
+import { clip, newId } from '@formai/vector/engine/doc';
+import { reflow } from '@formai/vector/engine/flow';
+import { applyDataSetDoc, fileStem } from '@formai/vector/engine/variables';
 import { api, engineStatus } from '../../io/api';
 import { projectBlob, renderAs, resolveImages } from '../../io/data-merge';
 import { claimFileName } from '../../io/file-names';

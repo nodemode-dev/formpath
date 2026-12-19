@@ -39,7 +39,7 @@ ask it questions.
 - Each tool's options are in the bar along the top.
 - Properties (the column beside the stage) shows what matters for the selection: transform, fill, stroke, opacity
   and quick actions; with nothing selected it shows the document's units, artboards, rulers and grids.
-- Panels dock on the right in groups: Color, Swatches, Gradient, Color Guide, Swatch Library; Stroke, Transparency, Brushes, Attributes, Brush Library; Appearance, Graphic
+- Panels dock on the right in groups: Color, Swatches, Gradient, Color Guide, Swatch Library, Linked Palette; Stroke, Transparency, Brushes, Attributes, Brush Library; Appearance, Graphic
   Styles; Symbols, Artboards, Links, Image Trace; Navigator, Info, History, Actions, Variables; Layers; Properties, Transform,
   Align, Pathfinder, Pattern Options; Character, Paragraph, Glyphs. Drag a tab into another group or between groups; Window lists every
   panel and Window > Reset Panels puts them back. Workspaces in the title bar arrange the panels for a kind of work.
@@ -106,7 +106,10 @@ ask it questions.
   tool and the Shape section of Properties edit it too), and the faces recompute. Expand (options bar, Properties,
   or Object > Shape > Expand Shaper Group) turns the group into plain paths; Ungroup gives the shapes back.
 - Paintbrush (B) draws strokes with the current brush. Blob Brush (Shift+B) draws filled shapes that merge with
-  overlapping shapes of the same fill. Eraser (Shift+E) cuts shapes away, open paths included ([ and ] change its size,
+  overlapping shapes of the same fill. Vector Brush (Shift+F, in the Paintbrush slot) draws a brush stroke that stays
+  a stroke: its width follows the pen (or the mouse's speed), the ends taper, Smooth or Rope steadies the line, and a
+  stroke that ends where it began closes. Moving, scaling or turning it with any tool keeps it a stroke; Convert to
+  Path in the options bar (or Draw as Paths) turns it into one smooth closed path. Eraser (Shift+E) cuts shapes away, open paths included ([ and ] change its size,
   Alt-drag erases a rectangle); Scissors (C) splits a path at any point you click on it; Knife cuts shapes along a
   freehand line (Alt for a straight cut, Shift+Alt at 45 degrees), only the selected ones when something is selected.
 - Smart guides (Ctrl+U) show alignment to other objects' edges and centres, equal spacing between neighbours (the
@@ -134,6 +137,9 @@ ask it questions.
 - Width (Shift+W) drags out variable stroke widths at any point along a stroke; Warp (Shift+R), Twirl, Pucker,
   Bloat, Scallop (curved details), Crystallize (spiky details) and Wrinkle reshape art under the brush; [ and ] change
   the brush size, and Intensity and Detail sit in the options bar.
+- Magnet (Shift+K, in the Warp slot) pulls the points of paths: press and drag, and every anchor inside the circle
+  follows, most at the centre and none at the edge, with its handles. It adds no points, so the path keeps exactly
+  the anchors it had; each drag is one undo step. [ and ], an Alt-drag or the Radius field change the radius.
 - Object > Transform > Scale Corners decides whether scaling also scales corner radii. Transform Each can scale to
   absolute sizes (Scale mode: Absolute) as well as by percent.
 - Object > Object on Path > Attach to Path spreads the other selected objects along the topmost selected path, evenly
@@ -295,6 +301,11 @@ ask it questions.
   button) to group them, or make a group from the selected artwork's colours; drag swatches onto a folder or onto a
   swatch in a group to move them in, onto empty space to take them out; double-click a folder to rename or ungroup it,
   and Delete with a folder picked removes the group and its swatches.
+- Linked Palette (Window > Linked Palette, Alt+Ctrl+L, a tab in the Color group) uses a colour group of global
+  swatches as a palette. Palette from Selection makes a group from the selection's colours and links the objects to
+  it; Link Fill and Link Stroke link more; editing an entry's Color repaints every linked object; Select Linked picks
+  them; Delete Entry lets the objects keep their colour or move to another entry. Custom Styles in the same panel
+  keep brush profiles, stamps and tiles in the document; editing one redraws every stroke and fill that uses it.
 - Swatch libraries: Window > Swatch Libraries (or the books button in the Swatches panel) opens Color Themes (Brights,
   Pastels, Retro), Skin Tones, Earth Tones, Metals, Web, Grayscale, Gradients (Spectrums, Sky and Water, Fades),
   Patterns (Basic Lines, Dots and Grids), Nature (Seasons), Color Books (Spot Inks) and User Defined in the Swatch

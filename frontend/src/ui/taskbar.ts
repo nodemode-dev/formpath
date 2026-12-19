@@ -1,4 +1,4 @@
-import type { Engine } from '../engine';
+import type { Engine } from '@formai/vector/engine';
 import type { Commands } from './commands';
 import { el, setDisabled, setHidden, setText } from './dom';
 

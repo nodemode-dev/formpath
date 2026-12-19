@@ -1,5 +1,5 @@
-import type { Doc, PathData, TextNode } from '../engine';
-import { textNode } from '../engine/text';
+import type { Doc, PathData, TextNode } from '@formai/vector/engine';
+import { textNode } from '@formai/vector/engine/text';
 import { outlineText } from './fonts';
 
 export interface PdfMarks {

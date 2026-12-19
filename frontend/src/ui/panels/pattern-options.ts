@@ -1,5 +1,5 @@
-import type { Engine } from '../../engine';
-import type { PatternSession, PatternType } from '../../engine/pattern';
+import type { Engine } from '@formai/vector/engine';
+import type { PatternSession, PatternType } from '@formai/vector/engine/pattern';
 import { el, setHidden, setText, setValue } from '../dom';
 import { check, empty, numField, page, row, section, seg, selectCtl, slider } from './kit';
 

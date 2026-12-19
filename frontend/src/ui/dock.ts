@@ -20,7 +20,7 @@ export const SIDE_PANELS: readonly DockPanel[] = [
 ];
 
 export const TAB_ICONS: Record<string, string> = {
-  properties: 'panelProps', layers: 'layers', libraries: 'library', color: 'pColor', swatches: 'swatchGrid', gradient: 'pGradient', 'color-guide': 'pGuide', 'swatch-library': 'pSwatchLib',
+  properties: 'panelProps', layers: 'layers', libraries: 'library', color: 'pColor', swatches: 'swatchGrid', gradient: 'pGradient', 'color-guide': 'pGuide', 'swatch-library': 'pSwatchLib', 'linked-palette': 'xPalette',
   stroke: 'pStroke', transparency: 'pTransparency', brushes: 'pBrushes', attributes: 'pAttributes', 'brush-library': 'pBrushLib',
   appearance: 'pAppearance', 'graphic-styles': 'pStyles', 'three-d': 'p3d', symbols: 'pSymbols', artboards: 'pArtboards', links: 'pLinks', 'image-trace': 'pTrace', 'symbol-library': 'pSymbolLib',
   'shape-fill': 'pGenerate', 'generate-patterns': 'pGenerate', 'text-to-vector': 'pGenerate', navigator: 'panelNav', info: 'pInfo', history: 'history', actions: 'pActions', variables: 'pVariables', 'asset-export': 'pAssets',

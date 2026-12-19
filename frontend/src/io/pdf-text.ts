@@ -1,9 +1,9 @@
 import type { Font } from 'opentype.js';
-import { has3d } from '../engine/effects';
-import { mul } from '../engine/geometry';
-import { resolvePaint } from '../engine/paint';
-import { axesKey, glyphMat, hasAxes, layoutText, type Glyph } from '../engine/text';
-import type { CharStyle, Doc, Mat, Paint, TextNode } from '../engine';
+import { has3d } from '@formai/vector/engine/effects';
+import { mul } from '@formai/vector/engine/geometry';
+import { resolvePaint } from '@formai/vector/engine/paint';
+import { axesKey, glyphMat, hasAxes, layoutText, type Glyph } from '@formai/vector/engine/text';
+import type { CharStyle, Doc, Mat, Paint, TextNode } from '@formai/vector/engine';
 import { api } from './api';
 import { exportFace, faceGlyph, fontFor, fontSource, glyphAdvance, glyphOrFallback } from './fonts';
 

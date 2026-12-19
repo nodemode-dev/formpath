@@ -1,10 +1,10 @@
-import { ancestors, childrenOf, findNode, isContainer, nodeLabel } from '../engine/doc';
-import type { Engine, LayerNode, VNode } from '../engine';
+import { ancestors, childrenOf, findNode, isContainer, nodeLabel } from '@formai/vector/engine/doc';
+import type { Engine, LayerNode, VNode } from '@formai/vector/engine';
 import type { PopupMenu } from './menu';
 import { el, patchList, q, setClass, setHtml, setStyleVar, setText, setTitle } from './dom';
 import { icon } from './icons';
 import { askForm } from './form-dialog';
-import { LAYER_COLORS } from '../engine/doc';
+import { LAYER_COLORS } from '@formai/vector/engine/doc';
 
 interface Row { node: VNode; depth: number; layer: LayerNode; container: boolean; open: boolean; y: number }
 

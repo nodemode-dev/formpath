@@ -1,7 +1,7 @@
-import { allNodes, updateNodes } from '../../engine/doc';
-import { DEFAULT_CHAR, fontHasFeature, plainText, styleAt } from '../../engine/text';
-import { DEFAULT_HYPH, DEFAULT_JUST } from '../../engine/hyphen';
-import type { AreaOptions, CharStyle, Engine, FirstBaseline, Justification, ListFormat, ListStyle, ParaStyle, PathAlign, PathEffect, TabAlign, TabStop, TextNode } from '../../engine';
+import { allNodes, updateNodes } from '@formai/vector/engine/doc';
+import { DEFAULT_CHAR, fontHasFeature, plainText, styleAt } from '@formai/vector/engine/text';
+import { DEFAULT_HYPH, DEFAULT_JUST } from '@formai/vector/engine/hyphen';
+import type { AreaOptions, CharStyle, Engine, FirstBaseline, Justification, ListFormat, ListStyle, ParaStyle, PathAlign, PathEffect, TabAlign, TabStop, TextNode } from '@formai/vector/engine';
 import { el, patchList, q, setClass, setDisabled, setHidden, setHtml, setStyleVar, setText, setTitle, setValue } from '../dom';
 import { icon } from '../icons';
 import { askForm, type Field } from '../form-dialog';
@@ -9,7 +9,7 @@ import { previewEdit } from './preview-edit';
 import { openSimilarFonts } from './similar-fonts';
 import { typing } from '../text-editor';
 import { aliasesOf, families, glyphAlternates, glyphList, isVariableFamily, stylesOf, ensureFace, variationOf, type VariationAxis, type VariationInfo } from '../../io/fonts';
-import { typeDefaults } from '../../tools/type';
+import { typeDefaults } from '@formai/vector/tools/type';
 import { check, numField, row, section, seg, selectCtl, slider, type Ctl } from './kit';
 
 function texts(e: Engine): TextNode[] { return e.selected().filter((n): n is TextNode => n.kind === 'text'); }

@@ -1,4 +1,4 @@
-import type { Engine, GroupNode, ImageNode, TraceView } from '../../engine';
+import type { Engine, GroupNode, ImageNode, TraceView } from '@formai/vector/engine';
 import { DEFAULT_TRACE, TRACE_PALETTES, TRACE_PRESETS, TRACE_VIEWS, type TraceOpts } from '../../io/trace';
 import { el, setDisabled, setHidden, setText } from '../dom';
 import { check, empty, page, row, section, seg, selectCtl, slider } from './kit';

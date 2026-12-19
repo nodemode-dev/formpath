@@ -1,4 +1,4 @@
-import { rgbToCmyk } from '../engine/paint';
+import { rgbToCmyk } from '@formai/vector/engine/paint';
 
 export type TiffCompression = 'none' | 'packbits' | 'lzw' | 'deflate';
 export interface TiffOpts { ppi: number; alpha: boolean; cmyk?: boolean; compression?: TiffCompression; title?: string; icc?: Uint8Array | null; convert?: (r: number, g: number, b: number, out: Uint8Array, at: number) => void }

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { newDoc } from '../src/engine/doc';
-import { ellipsePath, pathBounds, rectPath } from '../src/engine/geometry';
-import { area, contains } from '../src/engine/kernel';
-import { pathfinder } from '../src/engine/ops/paths';
-import { anchorCount } from '../src/engine/ops/illustrator';
-import { geometryOf } from '../src/engine/pathfinder';
-import { childrenOf } from '../src/engine/doc';
-import { emptyAppearance } from '../src/engine/paint';
-import type { Doc, PathData, PathNode, VNode } from '../src/engine/types';
+import { newDoc } from '@formai/vector/engine/doc';
+import { ellipsePath, pathBounds, rectPath } from '@formai/vector/engine/geometry';
+import { area, contains } from '@formai/vector/engine/kernel';
+import { pathfinder } from '@formai/vector/engine/ops/paths';
+import { anchorCount } from '@formai/vector/engine/ops/illustrator';
+import { geometryOf } from '@formai/vector/engine/pathfinder';
+import { childrenOf } from '@formai/vector/engine/doc';
+import { emptyAppearance } from '@formai/vector/engine/paint';
+import type { Doc, PathData, PathNode, VNode } from '@formai/vector/engine/types';
 
 function shape(id: string, d: PathData): PathNode {
   return { id, kind: 'path', d, rule: 'nonzero', opacity: 1, blend: 'normal', ap: emptyAppearance() };

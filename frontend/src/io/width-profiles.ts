@@ -1,6 +1,6 @@
-import { CUSTOM_WIDTH_PROFILES, normalizeWidthPoints, WIDTH_PROFILES } from '../engine/effects';
-import { clip } from '../engine/doc';
-import type { WidthPoint } from '../engine/types';
+import { CUSTOM_WIDTH_PROFILES, normalizeWidthPoints, WIDTH_PROFILES } from '@formai/vector/engine/effects';
+import { clip } from '@formai/vector/engine/doc';
+import type { WidthPoint } from '@formai/vector/engine/types';
 
 const KEY = 'formpath.widthProfiles';
 const listeners = new Set<() => void>();

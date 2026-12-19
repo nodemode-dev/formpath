@@ -634,6 +634,13 @@
 .cv-opt .cv-seg { padding: 2px; }
 .cv-opt .cv-dd-btn.cv-opt-select { width: 128px; flex: none; }
 .cv-opt .cv-seg button { height: 22px; padding: 0 8px; }
+.cv-xpanel { padding: var(--space-3) var(--space-4); }
+.cv-xpanel .cv-opt-group { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+.cv-xpanel .cv-opt-group > * { flex: none; }
+.cv-xpanel .cv-opt { display: flex; justify-content: space-between; min-height: 26px; }
+.cv-xpanel .cv-btn { justify-content: flex-start; }
+.cv-xpanel .cv-opt-heading { align-self: flex-start; margin-top: var(--space-2); }
+.cv-xpanel [hidden] { display: none; }
 .cv-btn-label:empty { display: none; }
 .cv-search-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-dd-list { display: flex; flex-direction: column; gap: 1px; }

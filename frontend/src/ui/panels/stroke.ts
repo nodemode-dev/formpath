@@ -1,10 +1,10 @@
-import { ARROWHEADS, brushGeometry, CUSTOM_WIDTH_PROFILES, WIDTH_PROFILES } from '../../engine/effects';
+import { ARROWHEADS, brushGeometry, CUSTOM_WIDTH_PROFILES, WIDTH_PROFILES } from '@formai/vector/engine/effects';
 import { customProfileNames, deleteWidthProfile, isCustomProfile, onWidthProfiles, resetWidthProfiles, saveWidthProfile } from '../../io/width-profiles';
-import { geomBounds } from '../../engine/bounds';
-import { anchor, toPath2D } from '../../engine/geometry';
-import { cssColor, firstStroke, parseColor, rgb, solid, stroke as makeStroke } from '../../engine/paint';
-import { BLEND_MODES, type BlendMode, type BrushDef, type Engine, type PathData, type StrokeItem } from '../../engine';
-import { BRISTLE_SHAPES } from '../../engine/types';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { anchor, toPath2D } from '@formai/vector/engine/geometry';
+import { cssColor, firstStroke, parseColor, rgb, solid, stroke as makeStroke } from '@formai/vector/engine/paint';
+import { BLEND_MODES, type BlendMode, type BrushDef, type Engine, type PathData, type StrokeItem } from '@formai/vector/engine';
+import { BRISTLE_SHAPES } from '@formai/vector/engine/types';
 import { askForm, type Field } from '../form-dialog';
 import { el, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setTitle } from '../dom';
 import { icon } from '../icons';

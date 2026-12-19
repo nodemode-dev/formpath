@@ -1,5 +1,5 @@
-import { hex, hsbToRgb, parseColor, rgb, rgbToHsb, toCmyk, toRgb, cmyk } from '../../engine/paint';
-import type { Color } from '../../engine';
+import { hex, hsbToRgb, parseColor, rgb, rgbToHsb, toCmyk, toRgb, cmyk } from '@formai/vector/engine/paint';
+import type { Color } from '@formai/vector/engine';
 import { Dialog } from '../dialogs';
 import { el, q, setStyleVar, setValue } from '../dom';
 

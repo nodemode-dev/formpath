@@ -1,15 +1,15 @@
-import { childrenOf, newDoc, newId } from '../engine/doc';
-import { effectPath, has3d, threeDFaces } from '../engine/effects';
-import { anchor, apply, arcSegmentPath, ellipsePath, flattenSeg, fitCurve, matAngle, matScale, mul, segments, transformPath, isLineSeg, type Seg } from '../engine/geometry';
-import { liveChildren } from '../engine/live';
-import { liveFaceNodes } from '../engine/livepaint';
-import { fxNode } from '../engine/groupfx';
-import { derivedArt } from '../engine/shaper';
-import { isLive } from '../engine/pathfinder';
-import { instanceArt } from '../engine/symbolism';
-import { fill as fillItem, gradientAt, linearGradient, resolvePaint, stop, stroke as strokeItem, toRgb } from '../engine/paint';
-import { DEFAULT_CHAR, DEFAULT_PARA, layoutText } from '../engine/text';
-import type { Anchor, Color, Doc, LayerNode, Mat, PathData, Pt, Project, Rect, SubPath, TextNode, VNode } from '../engine';
+import { childrenOf, newDoc, newId } from '@formai/vector/engine/doc';
+import { effectPath, has3d, threeDFaces } from '@formai/vector/engine/effects';
+import { anchor, apply, arcSegmentPath, ellipsePath, flattenSeg, fitCurve, matAngle, matScale, mul, segments, transformPath, isLineSeg, type Seg } from '@formai/vector/engine/geometry';
+import { liveChildren } from '@formai/vector/engine/live';
+import { liveFaceNodes } from '@formai/vector/engine/livepaint';
+import { fxNode } from '@formai/vector/engine/groupfx';
+import { derivedArt } from '@formai/vector/engine/shaper';
+import { isLive } from '@formai/vector/engine/pathfinder';
+import { instanceArt } from '@formai/vector/engine/symbolism';
+import { fill as fillItem, gradientAt, linearGradient, resolvePaint, stop, stroke as strokeItem, toRgb } from '@formai/vector/engine/paint';
+import { DEFAULT_CHAR, DEFAULT_PARA, layoutText } from '@formai/vector/engine/text';
+import type { Anchor, Color, Doc, LayerNode, Mat, PathData, Pt, Project, Rect, SubPath, TextNode, VNode } from '@formai/vector/engine';
 import { cadEscapes, decodeText } from './text-decode';
 
 export type DxfUnit = 'unitless' | 'in' | 'ft' | 'yd' | 'mi' | 'mm' | 'cm' | 'm' | 'km' | 'pt' | 'px';

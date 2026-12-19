@@ -1,5 +1,5 @@
-import { allNodes } from '../engine/doc';
-import { documentInfo, documentInfoText, type Project } from '../engine';
+import { allNodes } from '@formai/vector/engine/doc';
+import { documentInfo, documentInfoText, type Project } from '@formai/vector/engine';
 import { api, type FilePart } from './api';
 import { bundledFontFile } from './fonts';
 import { serialize } from './project-io';

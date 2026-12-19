@@ -11,8 +11,8 @@ Route every formpath code task through this file first. It maps the subsystems, 
 
 | Subsystem | Root | Specialist |
 | --- | --- | --- |
-| Document engine | `frontend/src/engine/` | `sub-skills/engine-core/SUB-SKILL.md` |
-| Tools | `frontend/src/tools/`, `frontend/src/extensions/registry.ts` | `sub-skills/tool-author/SUB-SKILL.md` |
+| Document engine | formvector (`@formai/vector/engine`, source in formai-binaries `formvector/engine/`) | `sub-skills/engine-core/SUB-SKILL.md` |
+| Tools | formvector (`@formai/vector/tools`, `@formai/vector/tools/registry`, source in formai-binaries `formvector/tools/`) | `sub-skills/tool-author/SUB-SKILL.md` |
 | UI shell | `frontend/src/app.ts`, `frontend/src/ui/`, `frontend/src/styles/` | `sub-skills/ui-shell/SUB-SKILL.md` |
 | File formats | `frontend/src/io/` (project, SVG, PDF, raster, trace, fonts) | `sub-skills/file-formats/SUB-SKILL.md` |
 | Engine service | `backend/app/`, `backend/formpath_engine.py` | `sub-skills/engine-service/SUB-SKILL.md` |
@@ -32,13 +32,13 @@ plugins        -> agent bridge (file tools blocked)
 desktop shell  -> frozen engine service (sidecar) -> serves the built frontend
 ```
 
-The engine imports nothing from `ui`, `io`, `tools` or `automation`. Tools import only the engine, the registry and `ui/cursors.ts` and `ui/text-editor.ts` for the type tools. The frontend reaches the engine service only through `frontend/src/io/api.ts`.
+The engine imports nothing from `ui`, `io`, `tools` or `automation`. Tools import only the engine, the registry, the library's `ui/cursors` and its `tools/host` seams, which formpath fills at boot (the text editor and the font list). The engine and tools are formvector, pinned in `frontend/formvector.json` and installed into the gitignored `frontend/vendor/formvector/`; change them in formai-binaries and move the pin (`.docs/wiki/Formvector.md`). The frontend reaches the engine service only through `frontend/src/io/api.ts`.
 
 ## Laws for every change
 
 1. SEDO: single-region hand edits. Never patch, diff, sed or codemod a tracked file.
 2. Zero DOM flash, flicker or re-render: render once, then patch in place with `patchList` and the guarded setters in `ui/dom.ts`; reserve space before content arrives. Every UI change passes `ui-verification`.
-3. Colours and z-index come from tokens in `styles/tokens.css`; icons come from `ui/icons.ts` and `ui/icons-vector.ts` as hand-drawn `currentColor` SVG; no icon libraries.
+3. Colours and z-index come from tokens in `styles/tokens.css`; icons come from `ui/icons.ts` and formvector's `ui/icons-vector` as hand-drawn `currentColor` SVG; no icon libraries.
 4. No emoji, no U+2014 em dash (use the interpunct), near-zero comments. Decisions and removed code go in `frontend/HASHOUT_LOG.md` or `backend/HASHOUT_LOG.md` in the same turn.
 5. Versions are `v*.*.*` with dots and are bumped together, see `.docs/BRANCHING.md`. Commits are Conventional Commits as `nodemode-ai`.
 6. Tests only as the family plan names them. `backend/tests` (pytest) and `frontend/tests` (vitest, pure logic) hold the suite FAMILY_TEST_PLAN names, and CI runs it; add no other test code. `TEST_PLAN.md` in the planning sidecar says what is covered and what is manual.

@@ -1,15 +1,15 @@
-import { nodeLabel, ownLabel } from '../engine/doc';
-import { firstFill, firstStroke } from '../engine/paint';
-import type { Engine, Rect, ShapeMode, Units } from '../engine';
+import { nodeLabel, ownLabel } from '@formai/vector/engine/doc';
+import { firstFill, firstStroke } from '@formai/vector/engine/paint';
+import type { Engine, Rect, ShapeMode, Units } from '@formai/vector/engine';
 import { PanelGroup } from './panel-group';
-import type { AlignAction } from '../engine/ops/objects';
-import type { PathfinderOp } from '../engine/ops/paths';
+import type { AlignAction } from '@formai/vector/engine/ops/objects';
+import type { PathfinderOp } from '@formai/vector/engine/ops/paths';
 import { el, q, setClass, setDisabled, setHidden, setHtml, setOwnText, setStyleVar, setText } from './dom';
 import { icon } from './icons';
 import { paintCss } from './rail';
 import { check, iconButton, numField, row, section, seg, selectCtl, slider } from './panels/kit';
 import { ShapeFields } from './shape-fields';
-import { setPivotFraction } from '../tools/pivot';
+import { setPivotFraction } from '@formai/vector/tools/pivot';
 
 const UNIT: Record<string, number> = { pt: 1, px: 1, mm: 72 / 25.4, cm: 72 / 2.54, in: 72, pc: 12 };
 export const refPoint = { x: 0.5, y: 0.5 };

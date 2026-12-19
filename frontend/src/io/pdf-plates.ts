@@ -1,6 +1,6 @@
-import { childrenOf } from '../engine/doc';
-import { platesOf, type Plate } from '../engine/inks';
-import type { Mat, PathData, Project, VNode } from '../engine';
+import { childrenOf } from '@formai/vector/engine/doc';
+import { platesOf, type Plate } from '@formai/vector/engine/inks';
+import type { Mat, PathData, Project, VNode } from '@formai/vector/engine';
 import { outlineText } from './fonts';
 import { deflate, Painter, PdfFile, PDF_MAX_SIDE } from './pdf';
 import { bleedFor, marksActive, marksContent, pageGeometry, pageInfoLine, type PdfMarks } from './pdf-marks';

@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Engine } from '../src/engine';
-import { allNodes } from '../src/engine/doc';
-import { pathBounds } from '../src/engine/geometry';
-import { area } from '../src/engine/kernel';
+import { Engine } from '@formai/vector/engine';
+import { allNodes } from '@formai/vector/engine/doc';
+import { pathBounds } from '@formai/vector/engine/geometry';
+import { area } from '@formai/vector/engine/kernel';
 import { exportSvg, importSvg } from '../src/io/svg';
-import type { PathNode, VNode } from '../src/engine/types';
-import { ellipsePath, rectPath } from '../src/engine/geometry';
-import { basicAppearance, solid, rgb } from '../src/engine/paint';
+import type { PathNode, VNode } from '@formai/vector/engine/types';
+import { ellipsePath, rectPath } from '@formai/vector/engine/geometry';
+import { basicAppearance, solid, rgb } from '@formai/vector/engine/paint';
 import { useBundledFonts, useXmlParser } from './helpers';
-import { textNode } from '../src/engine/text';
+import { textNode } from '@formai/vector/engine/text';
 
 beforeAll(() => {
   useXmlParser();

@@ -1,20 +1,21 @@
 import { AgentBridge, regionOf } from './automation/agent-bridge';
-import { CORNER_TYPES } from './engine/corners';
-import { firstCorner, setCornersOp } from './engine/ops/corner-ops';
-import { CONVERT_KINDS } from './engine/ops/live-shapes';
-import { Engine, UNIT_PT, type Color, type CornerSpec, type Doc, type ExportAsset, type ImageNode, type Pt, type Rect, type TraceView, type Units, type VNode } from './engine';
-import { allNodes, findNode, nodeLabel, newId, updateNodes } from './engine/doc';
-import { EFFECTS } from './engine/effects';
-import { reflectAbout, rotateAbout, scaleAbout, shearAbout, translate, mul, rectPath } from './engine/geometry';
-import { transformNodes } from './engine/ops/objects';
-import { anchorCount, mixPathfinder, objectOnPath, trapShapes, type OnPathArgs, type TrapArgs } from './engine/ops/illustrator';
-import { pathOperation } from './engine/ops/paths';
-import { RECOLOR, recolorDoc } from './engine/ops/recolor';
-import { hex, solid, defaultGradient, NONE, toRgb, toCmyk, fill as fillItem, stroke as strokeItem, parseColor } from './engine/paint';
-import { fontsChanged, plainText, textNode } from './engine/text';
-import { toolHost, toolList, type Tool } from './extensions/registry';
+import { CORNER_TYPES } from '@formai/vector/engine/corners';
+import { firstCorner, setCornersOp } from '@formai/vector/engine/ops/corner-ops';
+import { CONVERT_KINDS } from '@formai/vector/engine/ops/live-shapes';
+import { Engine, UNIT_PT, type Color, type CornerSpec, type Doc, type ExportAsset, type ImageNode, type Pt, type Rect, type TraceView, type Units, type VNode } from '@formai/vector/engine';
+import { allNodes, findNode, nodeLabel, newId, updateNodes } from '@formai/vector/engine/doc';
+import { EFFECTS } from '@formai/vector/engine/effects';
+import { reflectAbout, rotateAbout, scaleAbout, shearAbout, translate, mul, rectPath } from '@formai/vector/engine/geometry';
+import { transformNodes } from '@formai/vector/engine/ops/objects';
+import { anchorCount, mixPathfinder, objectOnPath, trapShapes, type OnPathArgs, type TrapArgs } from '@formai/vector/engine/ops/illustrator';
+import { pathOperation } from '@formai/vector/engine/ops/paths';
+import { RECOLOR, recolorDoc } from '@formai/vector/engine/ops/recolor';
+import { hex, solid, defaultGradient, NONE, toRgb, toCmyk, fill as fillItem, stroke as strokeItem, parseColor } from '@formai/vector/engine/paint';
+import { fontsChanged, plainText, textNode } from '@formai/vector/engine/text';
+import { toolHost, toolList, type Tool } from '@formai/vector/tools/registry';
+import { setFontSource } from '@formai/vector/tools/host';
 import { api, type Capabilities, type OpenedProject } from './io/api';
-import { ensureFace, installShaping, onFontsLoaded, outlineText, substituteNotes, systemFonts } from './io/fonts';
+import { aliasesOf, ensureFace, families, installShaping, onFontsLoaded, outlineText, stylesOf, substituteNotes, systemFonts } from './io/fonts';
 import { exportPdf, readPdfNative } from './io/pdf';
 import { buildPrintPdf, printPdf } from './io/print';
 import { PrintDialog } from './ui/print-dialog';
@@ -38,10 +39,10 @@ import { exportRegion, exportSvg, importSvg } from './io/svg';
 import { TRACE_VIEWS, traceImage, traceOptions, type TraceOpts, type TraceRun } from './io/trace';
 import { unzip, zipFiles } from './io/zip';
 import { PluginHost } from './plugins/host';
-import { registerBuiltinTools } from './tools';
-import { pendingShape, shapeAt } from './tools/draw';
-import { typeDefaults } from './tools/type';
-import { toolOrigin } from './tools/transform';
+import { registerBuiltinTools } from '@formai/vector/tools';
+import { pendingShape, shapeAt } from '@formai/vector/tools/draw';
+import { typeDefaults } from '@formai/vector/tools/type';
+import { toolOrigin } from '@formai/vector/tools/transform';
 import { editWidthPoint } from './ui/width-point-dialog';
 import { AboutDialog, ExportDialog, NewDocumentDialog, OpenDialog, ScreensDialog, SettingsDialog, ShortcutsDialog, type ExportChoice } from './ui/app-dialogs';
 import { brandMark } from './ui/brand';
@@ -53,27 +54,29 @@ import { enhanceAllSelects } from './ui/dropdown';
 import { ErrorLog } from './ui/errors';
 import { askForm, type FieldValue } from './ui/form-dialog';
 import { HomeScreen } from './ui/home';
-import { icon } from './ui/icons';
+import { ICONS, icon } from './ui/icons';
+import { EXTRA_PANELS, registerExtras } from '@formai/vector/extras';
+import { getPanel } from '@formai/vector/tools/registry';
 import { LayersPanel } from './ui/layers';
 import { MenuBar, PopupMenu, type MenuDef, type MenuItem } from './ui/menu';
 import { NativeMenus, wantsNativeMenus } from './ui/native-menu';
 import { OptionsBar } from './ui/options';
 import { invalidatePaint, paint as paintOf } from './ui/palette';
-import { smoothPath } from './engine/kernel';
+import { smoothPath } from '@formai/vector/engine/kernel';
 import { PanelGroup } from './ui/panel-group';
 import { AppearancePanel, GraphicStylesPanel } from './ui/panels/appearance';
 import { AttributesPanel } from './ui/panels/attributes';
-import { STYLE_LIBRARIES } from './engine/style-libraries';
-import { envelopeOptions } from './engine/envelope';
+import { STYLE_LIBRARIES } from '@formai/vector/engine/style-libraries';
+import { envelopeOptions } from '@formai/vector/engine/envelope';
 import { AssistantPanel } from './ui/panels/assistant';
 import { ColorPanel, GradientPanel, SwatchesPanel } from './ui/panels/color';
 import { BrushLibraryPanel, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, SwatchLibraryPanel, userBrushLibraries, userSwatchLibraries, userSymbolLibraries } from './ui/panels/libraries';
 import { RecolorDialog } from './ui/panels/recolor';
-import { libraryFromDoc, SWATCH_LIBRARIES, type SwatchLibrary } from './engine/swatch-libraries';
-import { BRUSH_LIBRARIES, type BrushLibrary } from './engine/brush-libraries';
+import { libraryFromDoc, SWATCH_LIBRARIES, type SwatchLibrary } from '@formai/vector/engine/swatch-libraries';
+import { BRUSH_LIBRARIES, type BrushLibrary } from '@formai/vector/engine/brush-libraries';
 import { readAse, writeAse } from './io/ase';
-import { newDoc as blankDoc } from './engine/doc';
-import { Project } from './engine/project';
+import { newDoc as blankDoc } from '@formai/vector/engine/doc';
+import { Project } from '@formai/vector/engine/project';
 import { ColorPicker } from './ui/panels/color-picker';
 import { HelpDialog } from './ui/panels/help';
 import { HistoryPanel, InfoPanel, NavigatorPanel } from './ui/panels/navigator';
@@ -84,8 +87,8 @@ import { EffectGallery } from './ui/panels/effect-gallery';
 import { ThreeDPanel } from './ui/panels/three-d';
 import { BrushesPanel, StrokePanel, TransparencyPanel } from './ui/panels/stroke';
 import { ArtboardsPanel, LinksPanel, SymbolLibraryPanel, SymbolsPanel } from './ui/panels/symbols';
-import { SYMBOL_LIBRARIES, symbolLibraryFromDoc, type SymbolLibrary } from './engine/symbol-libraries';
-import { SYMBOL_REGISTRATIONS, type SymbolRegistration } from './engine/symbols';
+import { SYMBOL_LIBRARIES, symbolLibraryFromDoc, type SymbolLibrary } from '@formai/vector/engine/symbol-libraries';
+import { SYMBOL_REGISTRATIONS, type SymbolRegistration } from '@formai/vector/engine/symbols';
 import { canLinkHandles, dropHandles, IMAGE_KINDS, LinkManager, linkKey, linkOf, pickLinkedFile, pickLinkFolder, pickPlaceFiles, saveLinkedFile, type LinkFile } from './io/links';
 import { displayBlob, placeKind, placeSpecial, type PlaceOptions, type PlaceSpec } from './io/place';
 import { askPlace } from './ui/place-dialog';
@@ -102,12 +105,12 @@ import { AssetExportPanel } from './ui/panels/asset-export';
 import { GraphDataWindow } from './ui/panels/graph-data';
 import { VariablesPanel } from './ui/panels/variables';
 import { GraphDesignDialog, graphColumnDialog, graphMarkerDialog, graphSizeDialog, graphTypeDialog } from './ui/panels/graph-dialogs';
-import { pendingGraph } from './tools/graph';
+import { pendingGraph } from '@formai/vector/tools/graph';
 import { defineGrid, presetById, presetChoices, saveGridPreset } from './ui/panels/perspective-grid';
 import { ANCHOR_SCALE, CHECKER_CELL, CHECKER_PAIR, SNAP_ANGLES, applyPrefs, loadPrefs, savePrefs, type Prefs } from './ui/prefs';
 import { HelpBar } from './ui/helpbar';
 import { TaskBar } from './ui/taskbar';
-import { anchorUi } from './tools/util';
+import { anchorUi } from '@formai/vector/tools/util';
 import { AlignPanel, PathfinderPanel, PropertiesPanel, TransformPanel } from './ui/properties';
 import { Rail } from './ui/rail';
 import { Stage } from './ui/stage';
@@ -136,12 +139,12 @@ import { canChooseSave, chooseSave, writeTo, type SaveTarget } from './io/save-t
 import { toast } from './ui/toast';
 import { announceDesktopEntry } from './ui/desktop-entry';
 import { zoomIn, zoomOut, zoomReset } from './ui/ui-scale';
-import { activateDocument, isProofing, onColorChange, profileList, refreshProfiles, type ProfileInfo } from './engine/color-management';
-import { invalidateLayers } from './engine/render';
+import { activateDocument, isProofing, onColorChange, profileList, refreshProfiles, type ProfileInfo } from '@formai/vector/engine/color-management';
+import { invalidateLayers } from '@formai/vector/engine/render';
 import { installColorBackend } from './io/color-ops';
 import { assignProfileDialog, colorSettingsDialog, convertToProfileDialog, proofPreset, proofPresetOn, proofSetupDialog, toggleProofColors } from './ui/color-settings';
 import { slotTool, toolGroups } from './ui/tool-groups';
-import { Viewport } from './engine/viewport';
+import { Viewport } from '@formai/vector/engine/viewport';
 import { VERSION } from './version';
 import { buildDemo, isDemo } from './demos';
 import { DEMO_CARDS } from './ui/home-demos';
@@ -201,7 +204,9 @@ const SHELL = `<div class="cv-app">
 const TAB_HOMES: Record<string, string> = ESSENTIAL_HOMES;
 
 export function startApp(): void {
+  setFontSource({ families, stylesOf, aliasesOf });
   registerBuiltinTools();
+  registerExtras(ICONS);
   const appHost = document.getElementById('app');
   if (!appHost) return;
   mountOnce(appHost, SHELL);
@@ -297,7 +302,8 @@ export function startApp(): void {
   const variablesP = new VariablesPanel(engine, { deliver: (b, n) => deliver(b, n), version: VERSION, desktop: () => !!caps?.desktop });
   let graphDesign: GraphDesignDialog | null = null;
   void historyP; void navP;
-  new PanelGroup(dockHost, 'color-group', [{ id: 'color', label: 'Color', body: colorP.body }, { id: 'swatches', label: 'Swatches', body: swatchesP.body }, { id: 'gradient', label: 'Gradient', body: gradientP.body }, { id: 'color-guide', label: 'Color Guide', body: new ColorGuidePanel(engine).body }, { id: 'swatch-library', label: 'Swatch Library', body: swatchLibP.body }], 'Color');
+  const extraTabs = EXTRA_PANELS.map((p) => ({ id: p.id, label: p.label, body: el(`<div class="cv-xpanel" data-panel="${p.id}"></div>`), module: p }));
+  new PanelGroup(dockHost, 'color-group', [{ id: 'color', label: 'Color', body: colorP.body }, { id: 'swatches', label: 'Swatches', body: swatchesP.body }, { id: 'gradient', label: 'Gradient', body: gradientP.body }, { id: 'color-guide', label: 'Color Guide', body: new ColorGuidePanel(engine).body }, { id: 'swatch-library', label: 'Swatch Library', body: swatchLibP.body }, ...extraTabs.map(({ id, label, body }) => ({ id, label, body }))], 'Color');
   new PanelGroup(dockHost, 'stroke-group', [{ id: 'stroke', label: 'Stroke', body: strokeP.body }, { id: 'transparency', label: 'Transparency', body: transP.body }, { id: 'brushes', label: 'Brushes', body: brushesP.body }, { id: 'attributes', label: 'Attributes', body: new AttributesPanel(engine).body }, { id: 'brush-library', label: 'Brush Library', body: brushLibP.body }], 'Stroke');
   new PanelGroup(dockHost, 'appearance-group', [{ id: 'appearance', label: 'Appearance', body: appearanceP.body }, { id: 'graphic-styles', label: 'Graphic Styles', body: stylesP.body }, { id: 'three-d', label: '3D and Materials', body: new ThreeDPanel(engine, (c) => { commands.run(c); }).body }], 'Appearance');
   new PanelGroup(dockHost, 'symbols-group', [{ id: 'symbols', label: 'Symbols', body: symbolsP.body }, { id: 'artboards', label: 'Artboards', body: artboardsP.body }, { id: 'links', label: 'Links', body: linksP.body }, { id: 'image-trace', label: 'Trace Image', body: new ImageTracePanel(engine, (id, a) => trace(id, a)).body }, { id: 'symbol-library', label: 'Symbol Library', body: symbolLibP.body }, { id: 'shape-fill', label: 'AI Shape Fill', body: shapeFillP.body }, { id: 'generate-patterns', label: 'AI Patterns', body: patternGenP.body }, { id: 'text-to-vector', label: 'AI Vector from Text', body: textToVectorP.body }], 'Symbols');
@@ -368,7 +374,16 @@ export function startApp(): void {
   narrow.addEventListener('change', fitDock);
   fitDock();
   new Rail(q(root, '.cv-rail'), engine);
-  new OptionsBar(q(root, '.cv-options'), engine);
+  const optionsBar = new OptionsBar(q(root, '.cv-options'), engine);
+  for (const x of extraTabs) {
+    const g = optionsBar.build(x.module.options(engine), null);
+    setHidden(g.node, false);
+    x.body.appendChild(g.node);
+    let frame = 0;
+    const sync = (): void => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; for (const fn of g.sync) fn(); }); };
+    for (const k of ['options', 'doc', 'selection', 'active', 'colors'] as const) engine.on(k, sync);
+    for (const fn of g.sync) fn();
+  }
   const paintMenu = new PaintMenu(engine, pickColor, (a) => openLibMenu(a, swatchLibItems()));
   const strokeMenu = new StrokeMenu(engine);
   const controlBar = new ControlBar(engine, (e) => paintMenu.open(e), (a) => strokeMenu.open(a));
@@ -2029,7 +2044,7 @@ export function startApp(): void {
         .map(([kind, label]) => ({ id: `install-${kind}`, label, run: () => void termDock.install(kind) })),
     ]),
     { id: 'manage-plugins', label: 'Manage Plugins...', run: () => void pluginsDialog.show() },
-    ...Object.keys(TAB_HOMES).map((tab) => ({ id: `panel-${tab}`, label: tab.replace(/-/g, ' ').replace(/(^|\s)\w/g, (c) => c.toUpperCase()), run: () => showPanel(tab) })).filter((c) => !['panel-character', 'panel-paragraph', 'panel-glyphs', 'panel-three-d'].includes(c.id)),
+    ...Object.keys(TAB_HOMES).map((tab) => ({ id: `panel-${tab}`, label: tab.replace(/-/g, ' ').replace(/(^|\s)\w/g, (c) => c.toUpperCase()), keys: getPanel(tab)?.shortcut ? [getPanel(tab)?.shortcut as string] : undefined, run: () => showPanel(tab) })).filter((c) => !['panel-character', 'panel-paragraph', 'panel-glyphs', 'panel-three-d'].includes(c.id)),
     { id: 'panel-properties-col', label: 'Properties Column', checked: () => propsShown(), run: () => { store('formpath.propsCol', propsShown() ? 'hidden' : 'shown'); syncPropsCol(); } },
     ...STYLE_LIBRARIES.map((l) => ({ id: `gs-lib-${l.id}`, label: l.name, run: () => { showPanel('graphic-styles'); stylesP.showLibrary(l.id); } })),
     ...SWATCH_LIBRARIES.map((l) => ({ id: `sw-lib-${l.id}`, label: l.name, run: () => showSwatchLib(l) })),

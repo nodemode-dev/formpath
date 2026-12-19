@@ -1,6 +1,6 @@
-import type { Engine, Units } from '../engine';
-import { History } from '../engine/history';
-import type { ProfileRef } from '../engine/types';
+import type { Engine, Units } from '@formai/vector/engine';
+import { History } from '@formai/vector/engine/history';
+import type { ProfileRef } from '@formai/vector/engine/types';
 import { useEmbeddedProfiles } from '../io/pdf-icc';
 
 export type CheckerSize = 'small' | 'medium' | 'large';

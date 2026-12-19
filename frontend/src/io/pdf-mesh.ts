@@ -1,5 +1,5 @@
-import { toRgb } from '../engine/paint';
-import type { Color, MeshPoint, Pt } from '../engine';
+import { toRgb } from '@formai/vector/engine/paint';
+import type { Color, MeshPoint, Pt } from '@formai/vector/engine';
 
 export interface MeshSpec { type: 4 | 5 | 6 | 7; bpCoord: number; bpComp: number; bpFlag: number; decode: number[]; ncomp: number; perRow: number }
 export interface Vtx { x: number; y: number; c: number[] }

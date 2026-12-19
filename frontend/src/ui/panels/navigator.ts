@@ -1,7 +1,7 @@
-import { docArtBounds, renderDocument } from '../../engine/render';
-import { emptyRect, isEmptyRect, unionRect } from '../../engine/geometry';
-import { firstFill, firstStroke, describePaint } from '../../engine/paint';
-import type { Engine, Pt } from '../../engine';
+import { docArtBounds, renderDocument } from '@formai/vector/engine/render';
+import { emptyRect, isEmptyRect, unionRect } from '@formai/vector/engine/geometry';
+import { firstFill, firstStroke, describePaint } from '@formai/vector/engine/paint';
+import type { Engine, Pt } from '@formai/vector/engine';
 import { el, patchList, q, setClass, setText } from '../dom';
 import { icon } from '../icons';
 

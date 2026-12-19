@@ -1,6 +1,6 @@
 ---
 name: engine-core
-description: The formpath document engine in frontend/src/engine. Use for node kinds, paths and anchors, compound paths, groups and clipping, appearance stacks of fills, strokes and effects, gradients, patterns, symbols, blends, meshes, live shapes, history and undo, selection, hit testing, bounds, Canvas 2D rendering, the paper.js kernel, Pathfinder and path operations.
+description: The formpath document engine, the formvector library's engine (formai-binaries formvector/engine, imported as @formai/vector/engine). Use for node kinds, paths and anchors, compound paths, groups and clipping, appearance stacks of fills, strokes and effects, gradients, patterns, symbols, blends, meshes, live shapes, history and undo, selection, hit testing, bounds, Canvas 2D rendering, the paper.js kernel, Pathfinder and path operations.
 ---
 
 # engine-core

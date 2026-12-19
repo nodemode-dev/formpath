@@ -5,7 +5,7 @@ Vector illustration editor for the web and the desktop in the NodeMode design sy
 ## Repo layout notes
 
 - `assets/` is repo-level art (the README logo and the desktop icon source). It is not app runtime assets: runtime files live in `frontend/public/` and `frontend/src/`.
-- `frontend/src/engine/` is the document engine and never touches the DOM. UI code lives in `frontend/src/ui/`; tools live in `frontend/src/tools/` and register through `frontend/src/extensions/registry.ts`; file formats live in `frontend/src/io/`.
+- The document engine, the tools, their registry, cursors and vector icons are formvector, the library formpath shares with the other form apps. Its source lives in formai-binaries (`formvector/`); `setup/formvector.py` installs the archive pinned in `frontend/formvector.json` into `frontend/vendor/formvector/` (gitignored), and code imports it as `@formai/vector/engine/...`, `@formai/vector/tools/...` (the registry is `@formai/vector/tools/registry`) and `@formai/vector/ui/...`. Change engine or tool behaviour in formai-binaries and move the pin (`.docs/wiki/Formvector.md`); never edit `frontend/vendor/`. UI code lives in `frontend/src/ui/`; file formats live in `frontend/src/io/`.
 - `frontend/src/automation/agent-bridge.ts` runs every MCP tool against the engine; `backend/app/routers/mcp.py` holds the tool catalogue (`TOOLS`).
 - `backend/formpath_engine.py` is the PyInstaller entry for the desktop sidecar, not a dev server. Use `./formpath backend` or `./formpath boot` for development.
 - `src-tauri/binaries/` receives the frozen engine from `setup/freeze_backend`; git ignores it.

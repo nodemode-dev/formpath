@@ -1,5 +1,5 @@
-import { toRgb } from '../engine/paint';
-import type { Appearance, AppearanceItem, BlendMode, Color, Effect, Paint, StrokeItem } from '../engine';
+import { toRgb } from '@formai/vector/engine/paint';
+import type { Appearance, AppearanceItem, BlendMode, Color, Effect, Paint, StrokeItem } from '@formai/vector/engine';
 
 /**
  * Illustrator's art style dictionaries (%AI9_BeginArtStyles). A style is a tree: Chain filters apply their

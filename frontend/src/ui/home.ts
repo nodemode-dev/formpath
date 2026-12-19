@@ -1,4 +1,4 @@
-import type { Engine } from '../engine';
+import type { Engine } from '@formai/vector/engine';
 import { t } from '../i18n';
 import { brandMark } from './brand';
 import { el, setClass, setDisabled, setHidden, setText } from './dom';

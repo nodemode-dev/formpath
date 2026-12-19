@@ -1,9 +1,9 @@
-import { allNodes, newDoc } from '../../engine/doc';
-import { geomBounds } from '../../engine/bounds';
-import { renderNode } from '../../engine/render';
-import { hex as hexOf } from '../../engine/paint';
-import type { Artboard, Doc, Engine, ImageNode, SymbolDef, VNode } from '../../engine';
-import type { SymbolLibrary } from '../../engine/symbol-libraries';
+import { allNodes, newDoc } from '@formai/vector/engine/doc';
+import { geomBounds } from '@formai/vector/engine/bounds';
+import { renderNode } from '@formai/vector/engine/render';
+import { hex as hexOf } from '@formai/vector/engine/paint';
+import type { Artboard, Doc, Engine, ImageNode, SymbolDef, VNode } from '@formai/vector/engine';
+import type { SymbolLibrary } from '@formai/vector/engine/symbol-libraries';
 import { el, patchList, q, setClass, setDisabled, setHtml, setText, setTitle } from '../dom';
 import type { LinkManager, LinkState } from '../../io/links';
 import { icon } from '../icons';

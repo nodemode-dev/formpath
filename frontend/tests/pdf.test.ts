@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Engine } from '../src/engine';
-import { ellipsePath, rectPath } from '../src/engine/geometry';
-import { basicAppearance, rgb, solid } from '../src/engine/paint';
-import type { PathNode } from '../src/engine/types';
+import { Engine } from '@formai/vector/engine';
+import { ellipsePath, rectPath } from '@formai/vector/engine/geometry';
+import { basicAppearance, rgb, solid } from '@formai/vector/engine/paint';
+import type { PathNode } from '@formai/vector/engine/types';
 import { exportPdf } from '../src/io/pdf';
 import { useBundledFonts } from './helpers';
 

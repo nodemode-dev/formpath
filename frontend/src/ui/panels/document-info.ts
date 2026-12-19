@@ -1,4 +1,4 @@
-import { documentInfo, documentInfoText, type Engine } from '../../engine';
+import { documentInfo, documentInfoText, type Engine } from '@formai/vector/engine';
 import { Dialog } from '../dialogs';
 import { el, q, setText } from '../dom';
 

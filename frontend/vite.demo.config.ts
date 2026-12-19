@@ -89,6 +89,7 @@ export default defineConfig(({ mode }) => {
     root: fileURLToPath(new URL('.', import.meta.url)),
     base: './',
     publicDir: false,
+    resolve: { alias: [{ find: /^@formai\/vector(?=\/|$)/, replacement: fileURLToPath(new URL('./vendor/formvector', import.meta.url)) }] },
     worker: { format: 'iife' },
     plugins: [inlineWorkers(), demoPage(id), classicScript(), escapeSymbols(), sharedFonts(id)],
     experimental: { renderBuiltUrl: fontUrl(id, page.out) },

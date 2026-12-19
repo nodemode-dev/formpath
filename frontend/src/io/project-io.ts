@@ -1,5 +1,5 @@
-import { allNodes, newDoc } from '../engine/doc';
-import type { Artboard, Doc, Project } from '../engine';
+import { allNodes, newDoc } from '@formai/vector/engine/doc';
+import type { Artboard, Doc, Project } from '@formai/vector/engine';
 import type { FilePart } from './api';
 
 export const FORMAT = 'com.nodemode.formpath';

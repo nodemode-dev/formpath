@@ -9,7 +9,9 @@ frontend/
 ├── index.html                  shell document, pre-paint theme boot, stylesheet order
 ├── package.json                dependencies, scripts (build = tsc + vite build)
 ├── vite.config.ts              port 5230, host false, strict, /api proxy to 8230
-├── tsconfig.json               strict, bundler resolution, src only
+├── tsconfig.json               strict, bundler resolution, src only, @formai/vector paths
+├── formvector.json             the formvector pin: version, archive, sha256
+├── vendor/formvector/          formvector unpacked by setup/formvector.py, gitignored
 ├── boot_frontend(.bat)         dev server launcher
 ├── oc_install(.bat)            npm install
 ├── public/
@@ -21,75 +23,9 @@ frontend/
     ├── version.ts              VERSION constant
     ├── automation/
     │   └── agent-bridge.ts     runs every MCP tool against the engine
-    ├── engine/                 document engine, no DOM
-    │   ├── types.ts            node, paint, appearance, doc and event types
-    │   ├── doc.ts              node tree helpers, newDoc, ids
-    │   ├── index.ts            Engine: edit, history, selection, every operation
-    │   ├── history.ts          snapshot history with merge
-    │   ├── project.ts          Project: doc, assets, viewport, selection, history
-    │   ├── viewport.ts         zoom, pan, fit, inset for the props column
-    │   ├── events.ts           typed Emitter
-    │   ├── geometry.ts         Bezier math, bounds, affines
-    │   ├── bounds.ts           geometric and visual bounds, cache
-    │   ├── hit.ts              hit testing
-    │   ├── render.ts           Canvas 2D renderer with Path2D cache
-    │   ├── paint.ts            colours, paints, gradients, appearance items, parsing
-    │   ├── effects.ts          effect catalogue and evaluation
-    │   ├── groupfx.ts          vector effects on groups, layers and live type: the effected shadow node
-    │   ├── live.ts             live shapes, blends, repeats, envelopes
-    │   ├── envelope.ts         envelope meshes, homographies, adaptive curve mapping
-    │   ├── mesh.ts             gradient mesh
-    │   ├── brushes.ts          calligraphic, scatter, art, bristle, pattern brushes
-    │   ├── text.ts             type layout, styles, caret and index math
-    │   ├── flow.ts             reflow: text wrap shapes and threaded stories
-    │   ├── hyphen.ts           English hyphenation points, hyphenation and justification defaults
-    │   ├── harmony.ts          colour harmony rules and variations
-    │   ├── symbolism.ts        instance tint, instance art and the symbolism operations
-    │   ├── symbols.ts          dynamic parts, 9-slice warp, registration, symbol editing session
-    │   ├── symbol-libraries.ts built-in symbol libraries, library from a document
-    │   ├── pattern.ts          tile lattices and the pattern editing session
-    │   ├── style-libraries.ts  built-in graphic style libraries
-    │   ├── swatch-libraries.ts built-in swatch libraries, library from a document
-    │   ├── brush-libraries.ts  built-in brush libraries
-    │   ├── stroke-gradient.ts  gradients along and across strokes as clipped pieces, stroke regions
-    │   ├── livepaint.ts        Live Paint faces, gap closing and face paint
-    │   ├── puppet.ts           Puppet Warp mesh and as-rigid-as-possible solve
-    │   ├── dimension.ts        live dimension groups and their labels
-    │   ├── graph.ts            live graph groups: data table, nine graph types, designs, part styles
-    │   ├── variables.ts        variables, data sets and applying a data set to the document
-    │   ├── intertwine.ts       intertwine objects: member areas, overlap faces, zones
-    │   ├── shaper.ts           Shaper gesture recognition, Shaper Group faces and scribbles
-    │   ├── perspective.ts      perspective grid camera, plane homographies, attached art and re-projection
-    │   ├── transform.ts        node transforms
-    │   ├── snap.ts             point, grid and smart guide snapping
-    │   ├── kernel.ts           paper.js adapter: booleans, offset, simplify
-    │   └── ops/
-    │       ├── paths.ts        pathfinder and path commands
-    │       ├── objects.ts      align, arrange, transform
-    │       ├── expand.ts       expand appearance and live objects
-    │       ├── text-styles.ts  character and paragraph styles: apply, redefine, delete
-    │       ├── live-shapes.ts  editing live shapes after drawing
-    │       ├── distort.ts      Free Distort and Perspective Distort of nodes
-    │       └── recolor.ts      colour maps for Recolor and Edit Colors
-    ├── extensions/
-    │   └── registry.ts         Tool, ToolContext, OptionSpec, registerTool, toolHost
-    ├── tools/
-    │   ├── index.ts            imports every tool module
-    │   ├── util.ts             shared overlay and geometry helpers
-    │   ├── select.ts           Selection, Direct, Group Selection, Magic Wand, Lasso
-    │   ├── pen.ts              Pen, Add, Delete, Anchor Point, Curvature
-    │   ├── draw.ts             shape tools and grids
-    │   ├── freehand.ts         Pencil, Smooth, Path Eraser, Join, brushes, Eraser, Scissors, Knife
-    │   ├── transform.ts        Rotate, Reflect, Scale, Shear, Free Transform, Reshape, Width, liquify
-    │   ├── paint.ts            Eyedropper, Gradient, Mesh, Live Paint, Shape Builder, Blend, Sprayer, Measure
-    │   ├── puppet.ts           Puppet Warp
-    │   ├── dimension.ts        Dimension
-    │   ├── graph.ts            the nine graph tools
-    │   ├── shaper.ts           Shaper, Intertwine
-    │   ├── perspective.ts      Perspective Grid, Perspective Selection
-    │   ├── symbolism.ts        Symbol Shifter, Scruncher, Sizer, Spinner, Stainer, Screener, Styler
-    │   ├── type.ts             type tools and their options
-    │   └── view.ts             Hand, Rotate View, Zoom, Artboard
+    ├── (engine/, extensions/registry.ts, tools/, ui/cursors.ts, ui/icons-vector.ts moved to formvector in v0.74.0:
+    │    @formai/vector/engine/*, tools/registry, tools/*, ui/cursors, ui/icons-vector; their map and the
+    │    src/engine, src/extensions and src/tools entries below are kept as history, same file names)
     ├── io/
     │   ├── api.ts              engine service client
     │   ├── ase.ts              Adobe Swatch Exchange read and write
@@ -271,6 +207,20 @@ Runs before any stylesheet so the saved theme profile and accent are on the root
 
 ## vite.config.ts
 
+### vite.config.ts · the @formai/vector alias and the formvector pin
+- refers-to: vite.config.ts, vite.demo.config.ts :: resolve.alias; tsconfig.json :: paths; package.json :: scripts formvector, predev, prebuild, pretypecheck, pretest, predemo; formvector.json; ../setup/formvector.py; ../.github/workflows/ci.yml :: frontend, test and window jobs
+- kind: rationale
+- logged: v0.74.0 · 2026-12-19
+
+The vector engine, tools, tool icons, option bars and tool strings are formvector, the family library formai-binaries publishes as `formvector-<version>.tar` (uncompressed: a `.tar.gz` packed with zlib-ng here and stock zlib on CI gave two hashes for the same files) on its `formvector-<version>` release, so formpath and FormMorpheus run the same code instead of two copies drifting apart (the owner's decision: the library lives in formai-binaries). `formvector.json` pins the version, the archive name and its sha256; `setup/formvector.py` fetches the archive, refuses it when the hash differs (nothing is installed then), and unpacks its one top folder to `vendor/formvector/`, which git ignores, with a `.formvector-sha256` stamp so a matching copy is not fetched again. `FORMVECTOR_ARCHIVE` reads a local archive instead, still checked against the pin; that is how a branch builds before the release is tagged. The alias is a regex, `^@formai/vector(?=/|$)`, so the bare name and every subpath resolve into the vendor folder and `@formai/vectorx` would not. The npm `pre*` hooks run the script through `node -e` so the same line works on Windows (`py -3`) and elsewhere (`python3`) without a shell; CI also runs it as its own step so a hash mismatch fails with its own name. formcompiler's desktop builds and `setup/build_android` reach it through `npm run build`'s `prebuild`. The archive is source, not a binary: Vite builds it with the rest of the window.
+
+### vite.config.ts · formvector updates reach users only through a formpath release
+- refers-to: ../setup/formvector_update.py; ../.github/workflows/formvector-update.yml; formvector.json; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt
+- kind: rationale
+- logged: v0.74.0 · 2026-12-19
+
+The owner asked that formpath have formvector from its first launch and follow new releases, without formpath and FormMorpheus suffering from both depending on the same library. So the window never downloads formvector. It is compiled into every build from the pinned archive, and an installed copy keeps the library it was tested with, offline too. Updates are proposed instead: the daily `formvector update` workflow runs `formvector_update.py`, which takes the newest non-draft `formvector-<x.y.z>` release above the pin. It goes on only when the archive's own SHA-256, its record's `sha256` and its `SHA256SUMS` line agree. It writes the record as the pin and the version in the notices' `library:` header and release link and in the `NOTICE.md` row; each must appear once, or nothing is written. Then it installs the archive through `formvector.py`. The workflow builds and tests with it and opens a pull request through the Git data API (blobs, tree, commit, ref), so the commit is GitHub-signed like the owner's. Each app pins on its own schedule, so a library release that breaks one app stays out of that app until it is fixed, and never touches the other. Downloading engine code into the running window was ruled out: it would run code never built or tested with that formpath release, and one bad library release would break every installed copy of both apps at once. `FORMVECTOR_RELEASES` reads a saved API answer, for a machine whose proxy blocks api.github.com; the assets are still downloaded and verified. It was checked that way against the published formvector 0.1.0 from a fake 0.0.9 pin.
+
 ### vite.config.ts · server
 - refers-to: vite.config.ts :: defineConfig server and preview
 - kind: rationale
@@ -279,6 +229,20 @@ Runs before any stylesheet so the saved theme profile and accent are on the root
 Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside formvis (5190, 8190). `host: false` keeps the dev server on localhost only; `strictPort` fails loudly instead of drifting.
 
 ## src/app.ts
+
+### src/app.ts · the formvector extras: Vector Brush, Magnet, Linked Palette
+- refers-to: src/app.ts :: startApp registerExtras(ICONS), extraTabs, the color-group PanelGroup, the extra panel sync after OptionsBar, the panel-* commands' keys; src/ui/options.ts :: OptionsBar.build, OptionGroup; src/ui/dock.ts :: TAB_ICONS linked-palette; src/ui/titlebar-tools.ts :: COMMON_HOMES linked-palette; src/styles/formpath.css :: .cv-xpanel; src/i18n/keys.json and every locale
+- kind: rationale
+- logged: v0.74.0 · 2026-12-19
+
+The three FormMorpheus features the tester asked for live in formvector's `extras/` so both apps get the same code. `registerExtras(ICONS)` runs right after `registerBuiltinTools()` and before the rail and the options bar read `toolList()`; it adds the five `x*` icons to formpath's `ICONS` so `icon(name)` finds them, and registers the Vector Brush (Shift+F, after Blob Brush in the Paintbrush slot) and the Magnet (Shift+K, after Scallop in the Warp slot, so both slots still show Paintbrush and Warp by default). The Magnet first came with Shift+G, which is the Column Graph tool's here; formvector moved it to Shift+K before the release so Shift+G still picks the graph tools. The Linked Palette is a panel module, not a tool: its `options(engine)` are the same `OptionSpec` rows a tool's options bar has, so `OptionsBar.build(specs, titleIcon)` became public and draws them once into a `.cv-xpanel` tab of the Color group; titles render as text headings when `titleIcon` is null, and the rows re-sync in place on `options`, `doc`, `selection`, `active` and `colors` in one animation frame (no rebuild; checked at 4x CPU throttle: layout shift 0, and the only child-list changes are the option elements a new palette adds). The panel's command comes from `TAB_HOMES` like every tab's, and its keys from the module's `shortcut` (Alt+Mod+L). Its 68 new strings (the 66 extras rows formpath had no row for, the registry's `duplicate panel: {0}` and the generated swatch name `Gradient {0}`) came into all 25 tables through `./formpath i18n import`, from formvector's hand-translated extras tables, with the last two translated by hand here following the existing `duplicate tool: {0}` and `Gradient` rows; `./formpath i18n check` misses the same 162 rows per language as 0.73.0 and no more. Nothing in `io/` changed: a Vector Brush stroke is an ordinary path node with `ext`, and palette styles are under `doc.ext`.
+
+### src/app.ts · the vector engine and tools come from formvector
+- refers-to: src/app.ts :: startApp setFontSource, the imports; src/ui/text-editor.ts :: typing; every module that imported src/engine, src/tools, src/extensions/registry, src/ui/cursors or src/ui/icons-vector; tests/*.ts imports; ../demo/tsconfig.json :: paths; ../setup/i18n.py :: harvest
+- kind: rationale
+- logged: v0.74.0 · 2026-12-19
+
+formvector 0.1.0 is formpath's own engine, tools, registry, cursors and vector icons cut out unchanged (only their imports moved), so every import now names `@formai/vector/<same path>` and the old files are gone from `src/`. The registry is `@formai/vector/tools/registry`. Two seams the library cannot reach on its own: the Type tool needs the text editor and the font list, which are DOM and engine-service code that stay here. `ui/text-editor.ts` hands the library's `typing` object out as its own `typing`, cast to `TextEditor`, so the app and the Type tool hold the same object and `typing.editor = this` set once in `startApp` reaches both; `startApp` calls `setFontSource({ families, stylesOf, aliasesOf })` from `io/fonts.ts` before the tools register. `setup/i18n.py` harvests `frontend/vendor/formvector` as well as `frontend/src`, so `extract` and `prune` keep the tool strings' rows in formpath's tables (the DOM translator still reads only formpath's tables), and it stops with a message when the vendor folder is missing instead of dropping 1388 rows. Checked: the toolbar, Edit Toolbar, every tool's options bar and hint in English and German, and drawing, filling and gradient filling with seven tools render pixel for pixel the same as 0.73.0 headless.
 
 ### src/app.ts · formpath's own names for seven more features
 - refers-to: src/app.ts :: the Symbols panel group tabs, recolor, generate-patterns, text-to-vector, generative-recolor, retype, intertwine-*, the Object > Interlace menu; src/engine/index.ts :: setCharTouch, makeIntertwine, setIntertwine, releaseIntertwine, addPatternSwatches, replaceWithText; src/engine/intertwine.ts; src/io/generative.ts, src/io/retype.ts; src/tools/shaper.ts, src/tools/type.ts; src/ui/panels/generative.ts, src/ui/panels/recolor.ts, src/ui/properties.ts; src/automation/agent-bridge.ts, src/automation/command-meta.ts; backend/app/routers/mcp.py; src/i18n/keys.json and every locale

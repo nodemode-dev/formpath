@@ -1,6 +1,6 @@
-import type { Engine, TextNode } from '../../engine';
-import { charOverridden, paraOverridden, type TextStyleKind } from '../../engine/ops/text-styles';
-import { styleAt } from '../../engine/text';
+import type { Engine, TextNode } from '@formai/vector/engine';
+import { charOverridden, paraOverridden, type TextStyleKind } from '@formai/vector/engine/ops/text-styles';
+import { styleAt } from '@formai/vector/engine/text';
 import { el, patchList, q, setClass, setHidden, setText } from '../dom';
 import { askForm } from '../form-dialog';
 import { icon } from '../icons';

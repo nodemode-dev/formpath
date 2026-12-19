@@ -1,9 +1,9 @@
-import { findNode } from '../../engine/doc';
-import { HARMONY_RULES, harmonyColors, type HarmonyRule } from '../../engine/harmony';
-import { collectColors, fitRowsToPalette, oklab, recolorDoc, reduceRows, rowReference, rowsFn, samplePalette, type RecolorRow } from '../../engine/ops/recolor';
-import { cssColor, hex, hsbToRgb, rgb, rgbToHsb, toCmyk, toRgb } from '../../engine/paint';
-import { libraryColors, SWATCH_LIBRARIES, type SwatchLibrary } from '../../engine/swatch-libraries';
-import type { Color, Doc, Engine, Pt, VNode } from '../../engine';
+import { findNode } from '@formai/vector/engine/doc';
+import { HARMONY_RULES, harmonyColors, type HarmonyRule } from '@formai/vector/engine/harmony';
+import { collectColors, fitRowsToPalette, oklab, recolorDoc, reduceRows, rowReference, rowsFn, samplePalette, type RecolorRow } from '@formai/vector/engine/ops/recolor';
+import { cssColor, hex, hsbToRgb, rgb, rgbToHsb, toCmyk, toRgb } from '@formai/vector/engine/paint';
+import { libraryColors, SWATCH_LIBRARIES, type SwatchLibrary } from '@formai/vector/engine/swatch-libraries';
+import type { Color, Doc, Engine, Pt, VNode } from '@formai/vector/engine';
 import { generativePalettes, modelState, RECOLOR_SAMPLES } from '../../io/generative';
 import { Dialog } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle } from '../dom';

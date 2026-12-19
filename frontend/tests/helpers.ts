@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOMParser } from 'linkedom';
 import { vi } from 'vitest';
-import { setShaping } from '../src/engine/text';
+import { setShaping } from '@formai/vector/engine/text';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 

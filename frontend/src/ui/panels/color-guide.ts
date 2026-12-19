@@ -1,11 +1,11 @@
-import { HARMONY_RULES, harmonyColors, variations, type HarmonyRule, type Variation } from '../../engine/harmony';
-import { cssColor, hex, rgb, solid } from '../../engine/paint';
-import type { Color, Engine } from '../../engine';
+import { HARMONY_RULES, harmonyColors, variations, type HarmonyRule, type Variation } from '@formai/vector/engine/harmony';
+import { cssColor, hex, rgb, solid } from '@formai/vector/engine/paint';
+import type { Color, Engine } from '@formai/vector/engine';
 import { el, setStyleVar, setTitle } from '../dom';
 import { icon } from '../icons';
 import { seg, selectCtl } from './kit';
-import { libraryColors, SWATCH_LIBRARIES } from '../../engine/swatch-libraries';
-import { nearestFn } from '../../engine/ops/recolor';
+import { libraryColors, SWATCH_LIBRARIES } from '@formai/vector/engine/swatch-libraries';
+import { nearestFn } from '@formai/vector/engine/ops/recolor';
 
 const ROWS = 5, STEPS = 3, COLS = STEPS * 2 + 1;
 

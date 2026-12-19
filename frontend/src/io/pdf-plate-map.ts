@@ -1,6 +1,6 @@
-import type { Color, Doc, Paint, Swatch } from '../engine';
-import { inkTarget, isRegistration, plateValue, processValue, spotAsProcess, type ProcessInk } from '../engine/inks';
-import { resolvePaint, toRgb } from '../engine/paint';
+import type { Color, Doc, Paint, Swatch } from '@formai/vector/engine';
+import { inkTarget, isRegistration, plateValue, processValue, spotAsProcess, type ProcessInk } from '@formai/vector/engine/inks';
+import { resolvePaint, toRgb } from '@formai/vector/engine/paint';
 import type { PdfFile } from './pdf';
 import type { Pixels } from './pdf-image';
 

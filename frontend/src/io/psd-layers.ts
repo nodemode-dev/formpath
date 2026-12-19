@@ -1,8 +1,8 @@
-import type { Color, Doc, FillItem, GroupNode, LayerNode, PathData, PathNode, Rect, StrokeItem, TextNode, VNode } from '../engine/types';
-import { apply } from '../engine/geometry';
-import { cornered } from '../engine/corners';
-import { layoutText } from '../engine/text';
-import { nodeLabel } from '../engine/doc';
+import type { Color, Doc, FillItem, GroupNode, LayerNode, PathData, PathNode, Rect, StrokeItem, TextNode, VNode } from '@formai/vector/engine/types';
+import { apply } from '@formai/vector/engine/geometry';
+import { cornered } from '@formai/vector/engine/corners';
+import { layoutText } from '@formai/vector/engine/text';
+import { nodeLabel } from '@formai/vector/engine/doc';
 import { systemFonts } from './fonts';
 import { concat, gradientBlock, sectionBlock, solidBlock, strokeBlock, typeBlock, vectorMaskBlock, type PsdStroke, type TextRun } from './psd-vector';
 import { BLEND_KEYS, type PsdLayerIn } from './psd-write';

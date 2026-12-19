@@ -1,5 +1,5 @@
-import type { Engine } from '../../engine';
-import type { VNode } from '../../engine';
+import type { Engine } from '@formai/vector/engine';
+import type { VNode } from '@formai/vector/engine';
 import { placeVector, textToVectorVariations, VECTOR_TYPES, type Variation } from '../../io/generative';
 import { reportText } from '../../io/gen-repair';
 import { el, setClass, setDisabled, setText } from '../dom';

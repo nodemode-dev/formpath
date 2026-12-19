@@ -1,5 +1,5 @@
-import { triangulate } from '../engine/raymesh';
-import type { MeshRgb, RawGroup, RawModel } from '../engine/modelmesh';
+import { triangulate } from '@formai/vector/engine/raymesh';
+import type { MeshRgb, RawGroup, RawModel } from '@formai/vector/engine/modelmesh';
 
 export interface MtlEntry { color: MeshRgb; map: string | null }
 export interface ObjResult { raw: RawModel; imageNames: string[]; faces: number; skipped: string[] }

@@ -1,7 +1,7 @@
-import { addProfile, cmykLuts, genericCmyk, profileList, refOf, refreshProfiles, resolveProfile, resolveSettings, setColorBackend, withSettings, type ProfileInfo } from '../engine/color-management';
-import { convertDoc, throughCmykFn, toRgbFn } from '../engine/ops/profile-convert';
-import type { Engine } from '../engine';
-import type { ColorSettings, Doc } from '../engine/types';
+import { addProfile, cmykLuts, genericCmyk, profileList, refOf, refreshProfiles, resolveProfile, resolveSettings, setColorBackend, withSettings, type ProfileInfo } from '@formai/vector/engine/color-management';
+import { convertDoc, throughCmykFn, toRgbFn } from '@formai/vector/engine/ops/profile-convert';
+import type { Engine } from '@formai/vector/engine';
+import type { ColorSettings, Doc } from '@formai/vector/engine/types';
 import { api } from './api';
 
 export function installColorBackend(): void {

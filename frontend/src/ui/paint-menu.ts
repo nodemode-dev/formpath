@@ -1,5 +1,5 @@
-import type { Color, Engine } from '../engine';
-import { firstStroke } from '../engine/paint';
+import type { Color, Engine } from '@formai/vector/engine';
+import { firstStroke } from '@formai/vector/engine/paint';
 import { el, setClass, setHidden, setStyleVar, setText } from './dom';
 import { icon } from './icons';
 import { t } from '../i18n';

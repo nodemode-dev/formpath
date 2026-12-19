@@ -1,5 +1,5 @@
-import { rgbToCmyk } from '../engine/paint';
-import type { BlendMode } from '../engine/types';
+import { rgbToCmyk } from '@formai/vector/engine/paint';
+import type { BlendMode } from '@formai/vector/engine/types';
 
 export interface PsdLayerIn { name: string; rgba: Uint8ClampedArray | Uint8Array; hidden: boolean; opacity: number; blend: BlendMode; key?: string; blocks?: Uint8Array; irrelevant?: boolean }
 export interface PsdOpts {

@@ -1,7 +1,7 @@
-import { allNodes } from '../engine/doc';
-import { plainText, selectionQuads } from '../engine/text';
-import type { Engine, Pt, TextNode } from '../engine';
-import type { Project } from '../engine/project';
+import { allNodes } from '@formai/vector/engine/doc';
+import { plainText, selectionQuads } from '@formai/vector/engine/text';
+import type { Engine, Pt, TextNode } from '@formai/vector/engine';
+import type { Project } from '@formai/vector/engine/project';
 import { paint } from './palette';
 import { misspelledRanges, resetSpellCache, type MisspelledRange } from './panels/spelling';
 

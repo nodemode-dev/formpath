@@ -1,6 +1,6 @@
-import { newId } from '../engine/doc';
-import { buildModelMesh, encodeMesh, MESH_MIME, type Mesh } from '../engine/modelmesh';
-import { imageAverage } from '../engine/texture';
+import { newId } from '@formai/vector/engine/doc';
+import { buildModelMesh, encodeMesh, MESH_MIME, type Mesh } from '@formai/vector/engine/modelmesh';
+import { imageAverage } from '@formai/vector/engine/texture';
 import { parseGltf } from './gltf';
 import { parseObj } from './obj';
 import { fileText } from './text-decode';

@@ -1,5 +1,5 @@
-import { Project, type Doc, type VNode } from '../engine';
-import { childrenOf } from '../engine/doc';
+import { Project, type Doc, type VNode } from '@formai/vector/engine';
+import { childrenOf } from '@formai/vector/engine/doc';
 import { t } from '../i18n';
 import type { AiRead } from './ai-legacy';
 import { readPdfVector, type PdfImport, type PdfSession } from './pdf-read';

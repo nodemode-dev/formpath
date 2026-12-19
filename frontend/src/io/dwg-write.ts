@@ -1,6 +1,6 @@
 import { BitsOut, crc16, mcS, mcU, msBytes } from './dwg-out';
 import { exportDxf, parseDxf, type DxfExportOptions, type DxfFile, type DxfUnit } from './dxf';
-import type { PathData, Project, TextNode } from '../engine';
+import type { PathData, Project, TextNode } from '@formai/vector/engine';
 
 export type V3 = [number, number, number];
 export interface DwgLayerOut { name: string; color: number; off?: boolean; frozen?: boolean; lw?: number }

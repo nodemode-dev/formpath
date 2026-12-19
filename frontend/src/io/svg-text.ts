@@ -1,8 +1,8 @@
-import { newId } from '../engine/doc';
-import { mul, parseSvgD, pathLength, transformPath } from '../engine/geometry';
-import { NONE, parseColor, solid } from '../engine/paint';
-import { DEFAULT_CHAR, DEFAULT_PARA, glyphBox, layoutText } from '../engine/text';
-import type { BlendMode, CharStyle, CharTouch, GroupNode, Mat, Paint, PathData, Rect, Span, TextAlign, TextNode, VNode } from '../engine';
+import { newId } from '@formai/vector/engine/doc';
+import { mul, parseSvgD, pathLength, transformPath } from '@formai/vector/engine/geometry';
+import { NONE, parseColor, solid } from '@formai/vector/engine/paint';
+import { DEFAULT_CHAR, DEFAULT_PARA, glyphBox, layoutText } from '@formai/vector/engine/text';
+import type { BlendMode, CharStyle, CharTouch, GroupNode, Mat, Paint, PathData, Rect, Span, TextAlign, TextNode, VNode } from '@formai/vector/engine';
 
 type Style = Record<string, string>;
 

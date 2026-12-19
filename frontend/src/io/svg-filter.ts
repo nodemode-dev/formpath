@@ -1,6 +1,6 @@
-import { effectDefaults } from '../engine/effects';
-import { hex, parseColor } from '../engine/paint';
-import type { Effect } from '../engine';
+import { effectDefaults } from '@formai/vector/engine/effects';
+import { hex, parseColor } from '@formai/vector/engine/paint';
+import type { Effect } from '@formai/vector/engine';
 
 type Ex =
   | { t: 'src' } | { t: 'alpha' } | { t: 'bad' }

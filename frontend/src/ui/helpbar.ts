@@ -1,5 +1,5 @@
-import type { Engine } from '../engine';
-import { getTool } from '../extensions/registry';
+import type { Engine } from '@formai/vector/engine';
+import { getTool } from '@formai/vector/tools/registry';
 import { formatKeys } from './commands';
 import { q, setHidden, setText } from './dom';
 

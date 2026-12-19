@@ -1,5 +1,5 @@
-import type { Engine } from '../engine';
-import { INTENTS, genericCmyk, isProofing, proofDevice, profileList, refOf, refreshDisplayProfile, refreshProfiles, resolveSettings, setProofing, type ProfileInfo } from '../engine/color-management';
+import type { Engine } from '@formai/vector/engine';
+import { INTENTS, genericCmyk, isProofing, proofDevice, profileList, refOf, refreshDisplayProfile, refreshProfiles, resolveSettings, setProofing, type ProfileInfo } from '@formai/vector/engine/color-management';
 import { applySettings, convertToProfile, settingsPatch, uploadProfile } from '../io/color-ops';
 import { askForm, type Field, type FieldValue } from './form-dialog';
 import { toast } from './toast';

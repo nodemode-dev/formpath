@@ -1,5 +1,5 @@
-import { cleanData, parseGrid, parseNumber, parseTable } from '../../engine/graph';
-import type { Engine, GraphData } from '../../engine';
+import { cleanData, parseGrid, parseNumber, parseTable } from '@formai/vector/engine/graph';
+import type { Engine, GraphData } from '@formai/vector/engine';
 import { fileText } from '../../io/text-decode';
 import { el, patchList, q, setClass, setDisabled, setHidden, setText, setValue } from '../dom';
 import { icon } from '../icons';

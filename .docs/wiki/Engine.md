@@ -1,6 +1,6 @@
 # Engine
 
-`frontend/src/engine/` is the document engine. It never touches the DOM, so the same engine serves the canvas, the agent bridge, the assistant and plugins.
+The document engine is formvector's `engine/`, imported as `@formai/vector/engine` from the copy `setup/formvector.py` installs into `frontend/vendor/formvector/` (its source is in formai-binaries; see [[Formvector]]). It never touches the DOM, so the same engine serves the canvas, the agent bridge, the assistant, plugins and the other form apps.
 
 ## Document model
 
@@ -29,4 +29,4 @@ Raster effects run on an offscreen layer per object. The Effect Gallery and Rast
 
 ## Geometry
 
-`geometry.ts` carries Bezier math, bounds and affines. `kernel.ts` adapts paper.js for booleans, intersections, offset and simplify, so Pathfinder returns curves, not polygons. `frontend/src/engine/ops/` holds object, path, expand and recolor operations.
+`geometry.ts` carries Bezier math, bounds and affines. `kernel.ts` adapts paper.js for booleans, intersections, offset and simplify, so Pathfinder returns curves, not polygons. `engine/ops/` holds object, path, expand and recolor operations.

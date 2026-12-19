@@ -1,7 +1,7 @@
 import { parse, type Font, type PathCommand } from 'opentype.js';
-import { anchor, mul, transformPath } from '../engine/geometry';
-import { axesKey, fontsChanged, glyphMat, hasAxes, layoutText, scriptOf, setShaping, weightOf, type BidiLevels, type ComplexRun } from '../engine/text';
-import type { Anchor, CharStyle, Mat, PathData, SubPath, TextNode } from '../engine';
+import { anchor, mul, transformPath } from '@formai/vector/engine/geometry';
+import { axesKey, fontsChanged, glyphMat, hasAxes, layoutText, scriptOf, setShaping, weightOf, type BidiLevels, type ComplexRun } from '@formai/vector/engine/text';
+import type { Anchor, CharStyle, Mat, PathData, SubPath, TextNode } from '@formai/vector/engine';
 import { api, type FontInfo, type SimilarFont } from './api';
 import HB_WASM from 'harfbuzzjs/dist/harfbuzz.wasm?url';
 
