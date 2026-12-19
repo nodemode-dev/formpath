@@ -8,8 +8,8 @@ Ctrl stands for Command on a Mac. Help > Keyboard Shortcuts in the app lists eve
 | Magic Wand, Lasso | Y, Q |
 | Pen, Add, Delete Anchor Point, Anchor Point, Curvature | P, =, -, Shift+C, Shift+~ |
 | Rectangle, Ellipse, Line Segment | M, L, \\ |
-| Pencil, Paintbrush, Blob Brush, Eraser, Scissors | N, B, Shift+B, Shift+E, C |
-| Rotate, Reflect, Scale, Free Transform, Pin Warp, Width, Warp | R, O, S, E, J, Shift+W, Shift+R |
+| Pencil, Paintbrush, Blob Brush, Vector Brush, Eraser, Scissors | N, B, Shift+B, Shift+F, Shift+E, C |
+| Rotate, Reflect, Scale, Free Transform, Pin Warp, Width, Warp, Magnet | R, O, S, E, J, Shift+W, Shift+R, Shift+K |
 | Dimension | Shift+I |
 | Column Graph (the graph tools' slot) | Shift+G |
 | Shaper, Interlace | Shift+N, Shift+J |
@@ -44,6 +44,7 @@ Ctrl stands for Command on a Mac. Help > Keyboard Shortcuts in the app lists eve
 | Paste in Front, Paste in Back, Paste in Place | Ctrl+F, Ctrl+B, Shift+Ctrl+V |
 | Deselect, All on Active Artboard | Shift+Ctrl+A, Alt+Ctrl+A |
 | Character, Paragraph | Ctrl+T, Alt+Ctrl+T |
+| Linked Palette | Alt+Ctrl+L |
 | Check Spelling | Ctrl+I |
 | Preferences, Keyboard Shortcuts | Ctrl+K, Alt+Shift+Ctrl+K |
 | Make Blend, Release Blend | Alt+Ctrl+B, Alt+Shift+Ctrl+B |

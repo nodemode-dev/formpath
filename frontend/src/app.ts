@@ -54,7 +54,9 @@ import { enhanceAllSelects } from './ui/dropdown';
 import { ErrorLog } from './ui/errors';
 import { askForm, type FieldValue } from './ui/form-dialog';
 import { HomeScreen } from './ui/home';
-import { icon } from './ui/icons';
+import { ICONS, icon } from './ui/icons';
+import { EXTRA_PANELS, registerExtras } from '@formai/vector/extras';
+import { getPanel } from '@formai/vector/tools/registry';
 import { LayersPanel } from './ui/layers';
 import { MenuBar, PopupMenu, type MenuDef, type MenuItem } from './ui/menu';
 import { NativeMenus, wantsNativeMenus } from './ui/native-menu';
@@ -204,6 +206,7 @@ const TAB_HOMES: Record<string, string> = ESSENTIAL_HOMES;
 export function startApp(): void {
   setFontSource({ families, stylesOf, aliasesOf });
   registerBuiltinTools();
+  registerExtras(ICONS);
   const appHost = document.getElementById('app');
   if (!appHost) return;
   mountOnce(appHost, SHELL);
@@ -299,7 +302,8 @@ export function startApp(): void {
   const variablesP = new VariablesPanel(engine, { deliver: (b, n) => deliver(b, n), version: VERSION, desktop: () => !!caps?.desktop });
   let graphDesign: GraphDesignDialog | null = null;
   void historyP; void navP;
-  new PanelGroup(dockHost, 'color-group', [{ id: 'color', label: 'Color', body: colorP.body }, { id: 'swatches', label: 'Swatches', body: swatchesP.body }, { id: 'gradient', label: 'Gradient', body: gradientP.body }, { id: 'color-guide', label: 'Color Guide', body: new ColorGuidePanel(engine).body }, { id: 'swatch-library', label: 'Swatch Library', body: swatchLibP.body }], 'Color');
+  const extraTabs = EXTRA_PANELS.map((p) => ({ id: p.id, label: p.label, body: el(`<div class="cv-xpanel" data-panel="${p.id}"></div>`), module: p }));
+  new PanelGroup(dockHost, 'color-group', [{ id: 'color', label: 'Color', body: colorP.body }, { id: 'swatches', label: 'Swatches', body: swatchesP.body }, { id: 'gradient', label: 'Gradient', body: gradientP.body }, { id: 'color-guide', label: 'Color Guide', body: new ColorGuidePanel(engine).body }, { id: 'swatch-library', label: 'Swatch Library', body: swatchLibP.body }, ...extraTabs.map(({ id, label, body }) => ({ id, label, body }))], 'Color');
   new PanelGroup(dockHost, 'stroke-group', [{ id: 'stroke', label: 'Stroke', body: strokeP.body }, { id: 'transparency', label: 'Transparency', body: transP.body }, { id: 'brushes', label: 'Brushes', body: brushesP.body }, { id: 'attributes', label: 'Attributes', body: new AttributesPanel(engine).body }, { id: 'brush-library', label: 'Brush Library', body: brushLibP.body }], 'Stroke');
   new PanelGroup(dockHost, 'appearance-group', [{ id: 'appearance', label: 'Appearance', body: appearanceP.body }, { id: 'graphic-styles', label: 'Graphic Styles', body: stylesP.body }, { id: 'three-d', label: '3D and Materials', body: new ThreeDPanel(engine, (c) => { commands.run(c); }).body }], 'Appearance');
   new PanelGroup(dockHost, 'symbols-group', [{ id: 'symbols', label: 'Symbols', body: symbolsP.body }, { id: 'artboards', label: 'Artboards', body: artboardsP.body }, { id: 'links', label: 'Links', body: linksP.body }, { id: 'image-trace', label: 'Trace Image', body: new ImageTracePanel(engine, (id, a) => trace(id, a)).body }, { id: 'symbol-library', label: 'Symbol Library', body: symbolLibP.body }, { id: 'shape-fill', label: 'AI Shape Fill', body: shapeFillP.body }, { id: 'generate-patterns', label: 'AI Patterns', body: patternGenP.body }, { id: 'text-to-vector', label: 'AI Vector from Text', body: textToVectorP.body }], 'Symbols');
@@ -370,7 +374,16 @@ export function startApp(): void {
   narrow.addEventListener('change', fitDock);
   fitDock();
   new Rail(q(root, '.cv-rail'), engine);
-  new OptionsBar(q(root, '.cv-options'), engine);
+  const optionsBar = new OptionsBar(q(root, '.cv-options'), engine);
+  for (const x of extraTabs) {
+    const g = optionsBar.build(x.module.options(engine), null);
+    setHidden(g.node, false);
+    x.body.appendChild(g.node);
+    let frame = 0;
+    const sync = (): void => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; for (const fn of g.sync) fn(); }); };
+    for (const k of ['options', 'doc', 'selection', 'active', 'colors'] as const) engine.on(k, sync);
+    for (const fn of g.sync) fn();
+  }
   const paintMenu = new PaintMenu(engine, pickColor, (a) => openLibMenu(a, swatchLibItems()));
   const strokeMenu = new StrokeMenu(engine);
   const controlBar = new ControlBar(engine, (e) => paintMenu.open(e), (a) => strokeMenu.open(a));
@@ -2031,7 +2044,7 @@ export function startApp(): void {
         .map(([kind, label]) => ({ id: `install-${kind}`, label, run: () => void termDock.install(kind) })),
     ]),
     { id: 'manage-plugins', label: 'Manage Plugins...', run: () => void pluginsDialog.show() },
-    ...Object.keys(TAB_HOMES).map((tab) => ({ id: `panel-${tab}`, label: tab.replace(/-/g, ' ').replace(/(^|\s)\w/g, (c) => c.toUpperCase()), run: () => showPanel(tab) })).filter((c) => !['panel-character', 'panel-paragraph', 'panel-glyphs', 'panel-three-d'].includes(c.id)),
+    ...Object.keys(TAB_HOMES).map((tab) => ({ id: `panel-${tab}`, label: tab.replace(/-/g, ' ').replace(/(^|\s)\w/g, (c) => c.toUpperCase()), keys: getPanel(tab)?.shortcut ? [getPanel(tab)?.shortcut as string] : undefined, run: () => showPanel(tab) })).filter((c) => !['panel-character', 'panel-paragraph', 'panel-glyphs', 'panel-three-d'].includes(c.id)),
     { id: 'panel-properties-col', label: 'Properties Column', checked: () => propsShown(), run: () => { store('formpath.propsCol', propsShown() ? 'hidden' : 'shown'); syncPropsCol(); } },
     ...STYLE_LIBRARIES.map((l) => ({ id: `gs-lib-${l.id}`, label: l.name, run: () => { showPanel('graphic-styles'); stylesP.showLibrary(l.id); } })),
     ...SWATCH_LIBRARIES.map((l) => ({ id: `sw-lib-${l.id}`, label: l.name, run: () => showSwatchLib(l) })),

@@ -1,10 +1,11 @@
 import type { Engine, ToolId } from '@formai/vector/engine';
-import { toolList, type OptionSpec, type Tool } from '@formai/vector/tools/registry';
+import { toolList, type OptionSpec } from '@formai/vector/tools/registry';
 import { el, q, setChecked, setClass, setHidden, setText, setValue } from './dom';
 import { icon } from './icons';
 import { enhanceSelect } from './dropdown';
 
-interface Group { node: HTMLElement; sync: Array<() => void> }
+export interface OptionGroup { node: HTMLElement; sync: Array<() => void> }
+type Group = OptionGroup;
 
 export class OptionsBar {
   private readonly groups = new Map<ToolId, Group>();
@@ -12,7 +13,7 @@ export class OptionsBar {
 
   constructor(private readonly root: HTMLElement, private readonly engine: Engine) {
     for (const t of toolList()) {
-      const g = this.build(t);
+      const g = this.build(t.options?.(engine) ?? [{ kind: 'title', text: t.label } as OptionSpec], () => t.icon(engine));
       this.groups.set(t.id, g);
       root.appendChild(g.node);
     }
@@ -41,18 +42,22 @@ export class OptionsBar {
     this.frame = requestAnimationFrame(() => { this.frame = 0; this.refresh(); });
   }
 
-  private build(t: Tool): Group {
+  build(specs: readonly OptionSpec[], titleIcon: (() => string) | null): Group {
     const node = el('<div class="cv-opt-group" hidden></div>');
     const sync: Array<() => void> = [];
-    for (const spec of t.options?.(this.engine) ?? [{ kind: 'title', text: t.label } as OptionSpec]) {
+    for (const spec of specs) {
       const before = node.children.length;
-      if (spec.kind === 'title') {
-
+      if (spec.kind === 'title' && !titleIcon) {
+        const n = el('<span class="cv-opt-title cv-opt-heading"></span>');
+        setText(n, spec.text);
+        node.appendChild(n);
+      } else if (spec.kind === 'title') {
+        if (!titleIcon) continue;
         const n = el('<span class="cv-opt-title cv-opt-tool" role="img"></span>');
         n.setAttribute('aria-label', spec.text);
         n.title = spec.text;
         let shown = '';
-        const paint = (): void => { const name = t.icon(this.engine); if (name !== shown) { shown = name; n.innerHTML = icon(name, 18); } };
+        const paint = (): void => { const name = titleIcon(); if (name !== shown) { shown = name; n.innerHTML = icon(name, 18); } };
         paint();
         sync.push(paint);
         node.appendChild(n);

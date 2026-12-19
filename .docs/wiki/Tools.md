@@ -17,6 +17,11 @@ Tools live in formvector's `tools/` (`@formai/vector/tools`, source in formai-bi
 | `graph.ts` | Column, Stacked Column, Bar, Stacked Bar, Line, Area, Scatter, Pie and Radar Graph (live graph groups from `engine/graph.ts`; the Graph Data window is formpath's `frontend/src/ui/panels/graph-data.ts`) |
 | `type.ts` | Type, Area Type, Type on a Path, Vertical Type, Vertical Area Type, Vertical Type on a Path, Touch Type |
 | `view.ts` | Hand, Rotate View, Zoom, Artboard |
+| `extras/vbrush/` | Vector Brush (Shift+F, Paintbrush slot): a stroke kept as a path holding its outline, with its centre line in `ext['formvector.vbrush']`; Convert to Path |
+| `extras/magnet/` | Magnet (Shift+K, Warp slot): pulls anchors and handles inside the circle by (1-(d/r)^2)^3 and adds no points |
+| `extras/palette/` | The Linked Palette panel module (not a tool); formpath shows it as a tab in the Color group |
+
+The extras (ported from FormMorpheus) register through `registerExtras(ICONS)` in `startApp`, after the built-in tools; panel modules from `EXTRA_PANELS` are drawn by the options bar renderer (`OptionsBar.build`) as dock tabs.
 
 The stage hands each tool a `ToolContext`: the engine, the view, the paint tokens, `snap` (point, grid, smart alignment and angle construction) and `snapRect`, `redraw`, `typeAt` and `invalidateTargets`.
 

@@ -17,6 +17,7 @@ Combining paths, painting them, and the appearance stack with its live effects. 
 
 - **Color panel**: Grayscale, RGB, HSB, CMYK and Web Safe sliders, a hex field and a spectrum. Global and spot swatches show a Tint slider.
 - **Swatches**: process, global, spot, tint, gradient, pattern, None and Registration swatches, and color groups as folders. Global and spot swatches recolor every use when edited.
+- **Linked Palette** (Window, **Linked Palette**, Alt+Ctrl+L): a color group of global swatches as a palette. Palette from Selection links the selection's colors; editing an entry repaints every linked object; Delete Entry keeps their color or moves them to another entry. Custom Styles keep brush profiles, stamps and tiles in the document.
 - **Swatch libraries** (Window, **Swatch Libraries**): Color Themes, Skin Tones, Earth Tones, Metals, Web, Grayscale, Gradients, Patterns, Nature, Color Books and User Defined. Save a library as ASE or as a formpath file.
 - **Spot colors** print on their own plate: PDF export writes each as a Separation color space.
 - **Recolor Art...** (Edit, **Edit Colors**, or Recolor in Properties): a color wheel, harmonies, Colors to reduce, a list that maps old to new, libraries and presets. Edit Colors also has Invert, Grayscale, Convert to CMYK and Convert to RGB.
