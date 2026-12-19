@@ -2,6 +2,18 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.74.0 · 2026-12-19
+
+Three tools from FormMorpheus, and the vector engine and tools now come from formvector, the library FormPath and FormMorpheus share, so both apps get the same tools from now on.
+
+### Added
+- Magnet Tool (Shift+K, in the Warp slot): press and drag to pull every point inside the circle, most at the centre and none at the edge, with its handles. It never adds points, unlike Bloat and the other warp tools. [ and ], an Alt-drag or the Radius field change the radius, and each drag is one undo step.
+- Vector Brush Tool (Shift+F, in the Paintbrush slot): a brush stroke that stays a stroke. Its width follows the pen (or the mouse's speed), the ends taper, and Smooth or Rope steadies the line. Move, scale or turn it with any tool and it stays a stroke; Convert to Path in the options bar, or Draw as Paths, turns it into one smooth closed path.
+- Linked Palette (Window > Linked Palette, Alt+Ctrl+L, a tab in the Color group): Palette from Selection makes a palette of global swatches from the selection's colours and links the objects to it. Editing an entry repaints everything linked to it, Select Linked picks them, and Delete Entry lets them keep their colour or move to another entry. Custom Styles in the same panel keep brush profiles, stamps and tiles in the document.
+
+### Changed
+- The document engine, the tools, their icons, settings and strings are formvector 0.1.0, fetched from formai-binaries and checked by its SHA-256 when FormPath is built. Every existing tool, name, icon, setting and shortcut is the same as in 0.73.0.
+
 ## 0.73.0 · 2026-12-16
 
 Default colour profiles for every document, faster opening of PDF and .ai files, and preferences that stay put in the desktop app.
