@@ -9,6 +9,7 @@ const ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
 const SKIP = [
   'script', 'style', 'textarea', 'code', 'pre', 'canvas', '[translate="no"]', '[contenteditable="true"]', '.xterm', '.fp-chat-msg', '.ft-md', '.ft-dock-tab-title', '.ft-consent-title', '.ft-consent-what',
   '.cv-lrow-name', '.cv-tab-name', '.cv-sw-group-name', '.cv-varp-name', '.cv-linkp-name', '.cv-assetp-name', '.cv-hf-name','.cv-retypep-name', '.cv-fpd-name',
+  'kbd', '.cv-menu-keys', '.cv-search-keys', '.cv-flyout-key',
 ].join(', ');
 const loaders = import.meta.glob('./locales/*.json');
 
@@ -81,6 +82,10 @@ export function t(en: string): string {
   if (!m || !m[2]) return en;
   const tr = lookup(m[2]);
   return tr === null ? en : m[1] + tr + m[3];
+}
+
+export function count(n: number, one: string, other: string): string {
+  return (n === 1 ? one : other).replace('{0}', String(n));
 }
 
 function skipped(el: Element | null): boolean {

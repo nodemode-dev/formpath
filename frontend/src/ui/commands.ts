@@ -1,3 +1,4 @@
+import { keyLabel } from '@formai/vector/ui/kit';
 import { isMac } from './dom';
 
 export interface Command {
@@ -46,11 +47,13 @@ const GLYPHS: Record<string, string> = {
   Up: '\u2191', Down: '\u2193', Left: '\u2190', Right: '\u2192', Escape: 'Esc',
 };
 
+/** A shortcut as people read it, through the library's `keyLabel`, so menus, tooltips, the command search and the rail
+ *  name keys alike: Strg+Umschalt+Z in German, ⇧⌘Z on macOS. On macOS the named keys become their glyphs first. */
 export function formatKeys(combo: string): string {
   const parts = combo.split('+');
   if (combo.endsWith('++')) { parts.pop(); parts[parts.length - 1] = '+'; }
-  if (isMac) return parts.map((p) => GLYPHS[p] ?? p).join('');
-  return parts.map((p) => (p === 'Mod' ? 'Ctrl' : p)).join('+');
+  const key = parts.pop() ?? '';
+  return keyLabel([...parts, isMac ? GLYPHS[key] ?? key : key].join('+'), isMac);
 }
 
 export class Commands {

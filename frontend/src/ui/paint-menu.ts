@@ -3,10 +3,8 @@ import { firstStroke } from '@formai/vector/engine/paint';
 import { el, setClass, setHidden, setStyleVar, setText } from './dom';
 import { icon } from './icons';
 import { t } from '../i18n';
-import { ColorPanel, SwatchesPanel } from './panels/color';
+import { ColorPanel, numField, paintCss, SwatchesPanel } from '@formai/vector/ui/kit';
 import { StrokePanel } from './panels/stroke';
-import { numField } from './panels/kit';
-import { paintCss } from './rail';
 
 export interface PaintMenuEvent { slot: 'fill' | 'stroke'; anchor: HTMLElement }
 
@@ -53,7 +51,7 @@ class Popover {
 }
 
 export class PaintMenu {
-  private readonly pop = new Popover('cv-paint-menu', 'Color');
+  private readonly pop = new Popover('cv-paint-menu cv-kit', 'Color');
   private readonly tabs: Record<'swatches' | 'mixer', { btn: HTMLButtonElement; page: HTMLElement }>;
 
   constructor(private readonly engine: Engine, pickColor: (c: Color) => Promise<Color | null>, libMenu: (anchor: HTMLElement) => void) {

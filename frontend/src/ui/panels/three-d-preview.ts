@@ -5,7 +5,7 @@ import { renderNode } from '@formai/vector/engine/render';
 import { lightSpecs, lightsToParam, setSceneDraft } from '@formai/vector/engine/threed';
 import { freeRotate, lightFromOffset, lightOffset } from '@formai/vector/engine/threed-view';
 import { el, setHidden } from '../dom';
-import { paint } from '../palette';
+import { paint } from '@formai/vector/ui/kit';
 import { t } from '../../i18n';
 
 const W = 232, H = 156, RL = 58, GRAB = 9;

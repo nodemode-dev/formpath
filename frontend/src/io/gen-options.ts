@@ -5,6 +5,7 @@ import { collectColors, fitRowsToPalette, mapNodeColors, nearestFn, oklab, reduc
 import { hex, parseColor } from '@formai/vector/engine/paint';
 import type { Color, Doc, Effect, ImageNode, Project, Rect, VNode } from '@formai/vector/engine';
 import { renderRegion } from './raster';
+import { count as countOf } from '../i18n';
 
 export const MAX_PALETTE = 8;
 const MAX_COLORS = 12;
@@ -301,9 +302,9 @@ export async function styleReference(p: Project, nodes: VNode[], vision: boolean
   return r;
 }
 
-export function describeRef(r: StyleRef): string {
-  const bits = [`${r.name}`, `${r.palette.length} colour${r.palette.length === 1 ? '' : 's'}`];
-  if (r.source === 'object') { bits.push(r.strokeWidths.length ? `strokes ${r.strokeWidths.join('/')}` : 'no strokes'); bits.push(`${r.corners} corners`); const g = r.gradients.linear + r.gradients.radial; bits.push(g ? `${g} gradient${g === 1 ? '' : 's'}` : 'no gradients'); }
+export function describeRef(r: StyleRef): string[] {
+  const bits = [`${r.name}`, countOf(r.palette.length, '{0} colour', '{0} colours')];
+  if (r.source === 'object') { bits.push(r.strokeWidths.length ? `strokes ${r.strokeWidths.join('/')}` : 'no strokes'); bits.push({ sharp: 'sharp corners', rounded: 'rounded corners', mixed: 'mixed corners', none: 'no corners' }[r.corners]); const g = r.gradients.linear + r.gradients.radial; bits.push(g ? countOf(g, '{0} gradient', '{0} gradients') : 'no gradients'); }
   else bits.push(r.image ? 'sent to the model as an image' : 'tones read from its pixels');
-  return bits.join(', ');
+  return bits;
 }

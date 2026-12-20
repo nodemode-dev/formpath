@@ -187,7 +187,7 @@ export class StatusBar {
     this.syncInfo();
     this.syncHint();
     const sel = e.selected();
-    setOwnText(this.sel, sel.length === 1 ? nodeLabel(sel[0]) : sel.length ? `${sel.length} objects` : '', sel.length === 1 && ownLabel(sel[0]));
+    setOwnText(this.sel, sel.length === 1 ? (ownLabel(sel[0]) ? nodeLabel(sel[0]) : t(nodeLabel(sel[0]))) : sel.length ? `${sel.length} objects` : '', sel.length === 1 && ownLabel(sel[0]));
     this.syncPos();
   }
 }

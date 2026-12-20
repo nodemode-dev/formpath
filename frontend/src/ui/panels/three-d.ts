@@ -5,7 +5,7 @@ import { allNodes, newId } from '@formai/vector/engine/doc';
 import { imageAverage, textureAverage, textureName } from '@formai/vector/engine/texture';
 import { el, q, setClass, setDisabled, setHidden, setText, setValue } from '../dom';
 import { icon } from '../icons';
-import { check, empty, page, row, section, seg, selectCtl, slider } from './kit';
+import { check, empty, page, row, section, seg, selectCtl, slider } from '@formai/vector/ui/kit';
 import { ThreeDPreview } from './three-d-preview';
 import { mapArtDialog } from './three-d-dialog';
 

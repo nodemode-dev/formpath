@@ -1,6 +1,7 @@
 import type { Engine, FillRule } from '@formai/vector/engine';
 import { el, setDisabled, setText, setValue } from '../dom';
-import { check, iconButton, row, section, seg, type Ctl } from './kit';
+import { check, row, section, seg, type Ctl } from '@formai/vector/ui/kit';
+import { iconButton } from '@formai/vector/ui/kit/panels/kit';
 
 const RULE_LABEL: Record<string, string> = { nonzero: 'Non-Zero Winding', evenodd: 'Even-Odd', mixed: 'Mixed', '': '' };
 

@@ -10,6 +10,7 @@ import { api } from './api';
 import { applyEffects, constraints, enforcePalette, type Constraints, type GenCommon } from './gen-options';
 import { emptyReport, extractSvg, finishNodes, reportLines, repairSvg, seamCheck, seamlessWrap, type Report, type SeamCheck } from './gen-repair';
 import { importSvg } from './svg';
+import { count } from '../i18n';
 
 export { extractSvg } from './gen-repair';
 export type { GenCommon, StyleRef } from './gen-options';
@@ -148,7 +149,10 @@ export async function patternVariations(o: PatternGenOptions): Promise<PatternVa
       if (o.seamless !== false && art.kind === 'group') {
         const w = seamlessWrap(art, tile);
         art = w.art;
-        if (w.crossing) made.report.notes.push(`${w.crossing} motif${w.crossing === 1 ? '' : 's'} cross the tile edge: ${w.copies} cop${w.copies === 1 ? 'y was' : 'ies were'} added on the opposite side${w.skipped ? `; ${w.skipped} translucent motif${w.skipped === 1 ? '' : 's'} left to the pattern engine` : ''}.`);
+        if (w.crossing) {
+          const cross = `${count(w.crossing, '{0} motif crosses the tile edge', '{0} motifs cross the tile edge')}: ${count(w.copies, '{0} copy was added on the opposite side', '{0} copies were added on the opposite side')}`;
+          made.report.notes.push(w.skipped ? `${cross}; ${count(w.skipped, '{0} translucent motif left to the pattern engine', '{0} translucent motifs left to the pattern engine')}.` : `${cross}.`);
+        }
         else made.report.notes.push('No motif crosses the tile edge.');
       }
       if (o.project) {

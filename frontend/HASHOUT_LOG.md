@@ -230,6 +230,55 @@ Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside fo
 
 ## src/app.ts
 
+### src/app.ts · the vector UI comes from formvector's kit
+- refers-to: src/app.ts :: SHELL (.cv-app cv-kit, the empty rail aside), startApp installKit, kitCommands and kitMenu, useVectorLanguage, Rail and RailDock, toolColumns, tools-float, applyScreen; index.html :: the kit.css link; src/styles/shell.css :: .cv-main > .cv-rail, --cv-rail-w; src/styles/formpath.css :: .cv-seg button line-height; every module that imported the removed files; src/i18n/ignore.json; ../.docs/wiki/UI-Shell.md; ../.claude/skills/formpath-skillset/sub-skills/ui-shell/SUB-SKILL.md
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+The tester asked that formpath and FormMorpheus share one vector UI developed once, so the rail, tool groups, options bar, Stage, text editor, the form dialog, the width point dialog, pattern thumbnails, the Layers panel, the paint cache, the colour sampler and the panels kit, Color, Color Picker, libraries, Pattern Options, Graph Data, graph dialogs and Perspective Grid dialogs now come from formvector's `ui/kit`, and formpath's nineteen copies are gone. `previewEdit` comes from the kit too; `effectDialog` stays here. `startApp` gives the kit its host once: the `formpath.` storage prefix (so `toolColumns`, `railHidden`, `swatchView` and the user libraries keep their saved values), formpath's icons (an empty string for a name formpath lacks, so the kit draws its grip and pin), `t`, formpath's `Dialog`, `anyDialogOpen`, `enhanceSelect`, toasts, `deliver` for saving, the font source, and every formpath command by id through a proxy, so the Layers panel menu's Cut, Copy, Paste, Move, Create Outlines and the others run formpath's own. The kit's menus are shown by formpath's `PopupMenu` over a second `Commands` that holds the kit's rows. `useVectorLanguage` loads the library's table for the chosen language, which the kit's plural counts read. The rail aside starts empty; the kit writes its head, the scroller with the menus' more-below hint, Fill and Stroke and the drawing-mode button, with formpath's Change Screen Mode button as an extra mode. `RailDock` keeps the one or two columns (the same `toolColumns` key, the chevron, Two-Column Toolbar and Shift+D unchanged) and floats the rail into a panel and docks it back (the grip, the rail's right-click menu, Window > Float Tools, the pin or a double-click on its head); it sets `--kit-rail-w` on `.cv-app`, which the grid's `--cv-rail-w` now follows, 0 while floating. Tab and full screen hide a floating rail too. `kit.css` is linked before formpath's stylesheets so formpath's rules win where both style a control; formpath's rail rules are scoped to the docked rail (`.cv-main > .cv-rail`), and segment buttons keep `line-height: normal` (the kit's `font: inherit` took the body's 1.35 and moved their labels by a pixel). Checked against 0.74.0 at 1366x768, 1470x956 at scale 2 and 1920x1080, full window: the options bar, Properties, Color, Swatches, Gradient, Layers and the Color Picker are pixel-identical; the rail differs as intended (slots keep their size and scroll under the hint instead of being squeezed, the head has a grip, tools that do not fit the drawing are dimmed) and the panel rail has the Brush Strokes icon. Floating, docking and both column counts were exercised at all four sizes with the CPU throttled 4x: the rail element moves, nothing is rebuilt (two child-list changes, the move out and back).
+
+### src/app.ts · every FormMorpheus vector tool, and exporters that lower first
+- refers-to: src/app.ts :: startApp registerExtras(ICONS, { set: 'all', strokeKind: true }), setDirectFalloff, extraTabs, extraIn; src/ui/titlebar-tools.ts :: COMMON_HOMES brush-strokes; src/ui/dock.ts :: TAB_ICONS brush-strokes; src/io/lower.ts :: lowered; src/io/svg.ts :: exportSvg; src/io/pdf.ts :: exportPdf; src/io/eps.ts :: exportEps; src/io/dxf.ts :: exportDxf; src/io/pdf-plates.ts :: exportPlates; src/io/raster.ts :: exportOther; ../docs/MANUAL.md; ../.docs/wiki
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+The tester asked that formpath and FormMorpheus have the same vector tools, so formpath now registers every extra the library has, as FormMorpheus does: Fill (Shift+Y) and Close Gap (Shift+U) in the Shape Builder slot, Stroke Eraser (Shift+Z) in the Eraser slot, the Brush Strokes panel (Alt+Mod+K) as a tab in the Stroke group, Snap reach on the Vector Brush and Falloff on Direct Selection (`setDirectFalloff(true)`). None of the keys was taken. `strokeKind: true` makes Vector Brush strokes `stroke` nodes instead of paths with a centre line in `ext`; `migrateDoc` turns old ones into strokes when a file opens, so 0.74.0 documents keep working. Extra panels now go to the group their id has in the workspace homes, so the Linked Palette stays in Color and Brush Strokes joins Stroke. Every exporter that writes the drawing (SVG, PDF and the .ai it carries, EPS, DXF and DWG through it, separations, and GIF, PNG-8, BMP and PSD in `exportOther`) reads `lowered(p)`, a view of the project whose document went through the library's `lowerDoc`, so strokes and styled lines are written as the paths they draw; without it the writers skip a node kind they do not know. The formpath data that SVG, PDF and EPS embed for reopening is serialized from the project as it is, so reopening one of those files gives the strokes back as strokes. PNG, JPEG, WebP and TIFF draw through the renderer, which already draws strokes. Checked headless on a Vector Brush stroke: SVG, PDF, .ai, EPS and DXF each hold its outline, the PDF, .ai and EPS reopen as paths through their readers, and the embedded data of SVG, PDF and EPS reopens as a stroke. Save and load, undo and redo, and copy and paste in one document keep the stroke, its `ext`, its linked swatch and its `bstyle`.
+
+### src/app.ts · the Linked Palette shows its hint
+- refers-to: src/app.ts :: the extraTabs loop after OptionsBar; src/styles/formpath.css :: .cv-xpanel-note
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+An extra panel carries a `hint`, the sentence that says what it does, and formpath drew only the option rows, so the Linked Palette never said what a linked palette is. The hint is now a `.cv-note` paragraph under the rows, written once when the tab is built, as the Swatch Library, Symbols and Links panels show theirs; the page translator turns it into the chosen language with the rest of the panel.
+
+### src/ui/commands.ts · every shortcut through the library's keyLabel
+- refers-to: src/ui/commands.ts :: formatKeys; src/app.ts :: the button titles in the chrome frame; src/dock-adapter.ts :: chord; src/ui/app-dialogs.ts :: ShortcutsDialog tool rows; ../docs/MANUAL.md :: Keyboard; ../.docs/wiki/Keyboard-Shortcuts.md
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+formpath wrote its own shortcuts (Shift+Ctrl+Z, English modifier names) while the kit's rail and tooltips write theirs through formvector 0.3.1's `keyLabel` (Ctrl+Shift+Z, Strg+Umschalt+Z in German, ⇧⌘Z on macOS), so one window showed two spellings. `formatKeys` now hands the combo to `keyLabel`, after turning a named key into its glyph on macOS as before (⌫, ↩, the arrows, Esc), so menus, the kit's menu rows, the command search, button tooltips, Help > Keyboard Shortcuts (tool rows too) and the Claude Code and Terminal chords in the dock all read alike. A button tooltip is built from the translated command name, so the page translator no longer reads "Undo (Ctrl+Z)" as "Undo {0}" and writes "(Strg+Z) widerrufen". The chat button's sentence takes the whole chord as `{0}`, so its rows were re-imported without the trailing H. Checked in German, Japanese, Russian and English, and as macOS in German and English.
+
+### src/ui/dock.ts, src/ui/paint-menu.ts · segment rows in the icon column's panels and the paint menu
+- refers-to: src/ui/dock.ts :: ensureFly; src/ui/paint-menu.ts :: PaintMenu pop
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+A panel opened from the icon column is moved into a fly-out in `#overlay-root`, and the paint menu lives there too, outside the `.cv-app.cv-kit` root, so formpath's own `.cv-seg` rules styled their segment rows and Japanese グラデーション in the Swatches panel wrapped onto two lines. Both hosts now carry `cv-kit`, so the kit's rule applies as it does in the docked column: labels stay on one line, and a row that does not fit tightens, then ellipsizes, with the full label in its tooltip. Checked in German, Japanese, Russian and English at 1366x768 and at 1470x956 at scale 2; formpath has no Arabic table, so the Arabic run shows English.
+
+### src/ui/menu.ts, src/app.ts, src/styles/shell.css · the menubar and the window title in every language
+- refers-to: src/ui/menu.ts :: MenuBar fit, onFit, the More menu; src/app.ts :: menubar.onFit (the title); src/styles/shell.css :: .cv-titlebar columns, .cv-menubar, .cv-menu-btn, .cv-tb-app.is-yielded
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+In Japanese and Russian at 1366 wide the menus needed more room than the title bar had: the grid squeezed the menubar's auto column to its min-content, so Japanese labels broke between characters, and the window title, centred over the window, sat on top of the last menus. Menu buttons no longer wrap, the menubar's column can shrink below its content and clips, and `MenuBar.fit` (on a resize of the title bar or a change of labels, in the frame before paint) moves the menus that do not fit, from the right, into a More menu at the end of the bar, where each is a submenu with its own rows. Bars that scroll on phones and tablets keep every menu. The title then takes the room left between the last menu and the zoom controls: it narrows, ellipsizes and, under 48 px, hides. At 1180 wide the bar used to run past the window's right edge in English too; it now ends inside it, with the menus that do not fit under More. Checked in all 25 languages and English at 1366x768, 1470x956 and 1180x820 at scale 2: no menu label wraps, and the title never overlaps a menu.
+
+### src/i18n/locales · the DWG reader's error messages
+- refers-to: src/io/dwg.ts, src/io/dwg-file.ts, src/io/dwg-bits.ts :: DwgError; src/app.ts :: readForeign, the import toast; src/ui/prefs.ts :: ANCHOR_SIZES
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+`./formpath i18n untranslated` listed 19 DWG reader errors (a damaged block, page or hatch, bad compressed data) whose rows held the English sentence in all 25 languages, so opening a damaged DWG toasted English in every language. Their rows are translated through `./formpath i18n import`, one CSV per language; the format words modular char and modular short stay as written. Italian "Extra large" (the anchor size) was English too and is now "Molto grande". The sentences still left in English are the generation prompt pieces from src/io/gen-options.ts, which go to the model and not to the screen, and code fragments the harvester picked up.
+
 ### src/app.ts · the formvector extras: Vector Brush, Magnet, Linked Palette
 - refers-to: src/app.ts :: startApp registerExtras(ICONS), extraTabs, the color-group PanelGroup, the extra panel sync after OptionsBar, the panel-* commands' keys; src/ui/options.ts :: OptionsBar.build, OptionGroup; src/ui/dock.ts :: TAB_ICONS linked-palette; src/ui/titlebar-tools.ts :: COMMON_HOMES linked-palette; src/styles/formpath.css :: .cv-xpanel; src/i18n/keys.json and every locale
 - kind: rationale
@@ -2695,6 +2744,27 @@ Added for the vector stage and the paint chips; `src/ui/palette.ts` reads them.
 
 ## src/styles/formpath.css
 
+### src/styles/formpath.css · slider label column sizes to its label
+- refers-to: src/styles/formpath.css :: .cv-kit-slider, .cv-kit-slider > .cv-pf-label, .cv-3dp, .cv-shapefillp / .cv-patgenp / .cv-t2vp, .cv-charp-axes slider columns
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+The kit slider's label column was a fixed 58 px (78 or 88 px in some panels) and its label never wrapped, so a long label ran under the range input: Russian Непрозрачность in Properties overlapped its slider. The label column is now `minmax(<old width>, max-content)` and the range track keeps at least 64 px, so the label column grows to its text first; only when the panel is too narrow for both does the label wrap (`overflow-wrap: anywhere`, hyphens) instead of colliding. Pure CSS, so nothing re-renders. Checked in ru at 1366x768, 1470x956@2 and 1180x820@2 with the CPU throttled 4x.
+
+### src/styles/formpath.css · field labels grow, then wrap
+- refers-to: src/styles/formpath.css :: .cv-props-field > .cv-pf-label
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+A field's label (`.cv-pf-label` in `.cv-props-field`) could not shrink or wrap, so in Russian Единицы, Монтажная область, Углы and Преобразовать в could run into their controls in a narrow row. The label now takes its full width when the row has room and, when it does not, wraps between words (`overflow-wrap: break-word`, so a single word never breaks and the control gives way instead). Checked in ru, ja and en at 1366x768, 1470x956@2 and 1180x820@2: the Document and Rectangle properties show no label over a control.
+
+### src/styles/dialogs.css · dialog field labels
+- refers-to: src/styles/dialogs.css :: .cv-field
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+A dialog field's label column was a fixed 110 px, so Dutch Documentkleurmodus and Rasteronderverdelingen in Document Setup ran under their controls. The column is now at least 110 px and as wide as its label, so a field whose label is longer moves its control to the right instead of under the text; English and every label that fits in 110 px keep the old layout. Checked in nl, de and en at 1366x768, 1470x956@2 and 1180x820@2 in Document Setup, Preferences and Export.
+
 ### src/styles/formpath.css · scope
 - refers-to: src/styles/formpath.css :: whole file
 - kind: explainer
@@ -2788,6 +2858,20 @@ A corner is an optional `corner: { type, r, mode? }` on an anchor, stored in the
 The Direct Selection tool draws a circle-and-dot widget inside every corner of the selected paths, on the bisector at the centre of the fillet and never closer than 14 pixels, from frames cached per `PathData`. A drag previews through `beginDrag` and `dragTo` and commits once, so it is one undo step; when the dragged anchor is part of the anchor selection, every selected corner takes the radius, otherwise only that one does. Alt-click without movement cycles round, inverted, chamfer on the same targets and keeps a zero radius so the type is remembered. Double-click runs the `corners-dialog` command, which edits through `previewEdit`; with `type`, `radius` or `mode` parameters it applies them directly, which is the route the agent bridge uses through run_command. The radius is in document units (percent when relative). `expand-corners` replaces the anchors with the derived ones in one step. The existing Selection tool widgets for live rectangles and polygons are untouched.
 
 ## src/i18n/index.ts
+
+### src/i18n/index.ts · formvector 0.3.0's strings, history names, node labels and the W and H labels
+- refers-to: src/i18n/keys.json and every locale; src/i18n/ignore.json; src/i18n/index.ts :: SKIP; ../setup/i18n.py :: READOUTS, wanted; src/app.ts :: the undo and redo labels, useVectorLanguage; src/ui/panels/navigator.ts :: HistoryPanel.fill; src/ui/status.ts, src/ui/properties.ts, src/ui/panels/appearance.ts :: the node label
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+formvector 0.3.0 says its hints as whole sentences and its kit brings its own strings, all translated in the library's tables, so the 99 rows formpath's harvester now finds in the vendored library came into all 25 tables through `./formpath i18n import`, one CSV per language read from the library's `locales` tables, and `prune` dropped the old rows that put an English verb into a sentence (`...drag to {0}...`, `Click to type a {0}...`, `Into {0} plane`, `Repeat {0}{1}`). Seven kit literals that no person sees are in `ignore.json`, as in the library's own. History step names are English in the engine, so the Undo and Redo labels and the History panel show them through the library's `vtx`, and a node's kind label (not a name the person gave it) goes through `t` in the status bar, Properties and Appearance; `useVectorLanguage` is loaded at start for both. The single-letter W and H labels of the Transform and Shape fields had no row because the harvester drops strings under two letters; `READOUTS` lets `W`, `H`, `W:` and `H:` through, and each language takes the letters its `W: {0} pt` and `H: {0} pt` rows already use, corrected where those rows were not width and height (ru, pl, cs, it, nl, da); Chinese, Japanese, Korean and Thai keep W and H. Keyboard keys are also single letters, so the page translator now skips `kbd`, menu shortcut cells, the command search's keys and the rail flyout's keys. X and Y stay as they are in every language. Checked in German, Japanese and Russian.
+
+### src/i18n/index.ts · count() and whole templates for run-time strings
+- refers-to: src/i18n/index.ts :: count; ../setup/i18n.py :: CODEISH; src/i18n/ignore.json; src/app.ts :: sentences, listed, modelNote, the open and place toasts, the ASE and Flatten notes; src/ui/layers.ts, tabs.ts, print-dialog.ts, file-dialog.ts, app-dialogs.ts; src/ui/panels/actions.ts, appearance.ts, assistant.ts, find-font.ts, gen-options.ts, generative.ts, recolor.ts, text-to-vector.ts, type.ts, variables.ts; src/io/ai-legacy.ts, gen-options.ts :: describeRef, generative.ts, psd-read.ts; src/i18n/keys.json and every locale
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+Counted strings were built as `${n} layer${n === 1 ? '' : 's'}`, so the key held a `{1}` that stood for the English `s`, and every language either showed that suffix or dropped the plural. `count(n, one, other)` picks one of two whole templates (`'{0} layer'`, `'{0} layers'`) and fills in the number, so each form is its own row and a language words it as it needs; ru, uk, pl and cs use the `Noun: {0}` form where the noun would otherwise decline. Messages of several sentences (the open and place toasts, the DXF and EPS notes, Imported and Exported in Variables) are now one template per sentence, and `sentences()` and `listed()` in `app.ts` translate each sentence and each list item with `t()` before joining, because the page translator matches only a whole text node and a joined English list never matched a key. `describeRef` returns its parts for the same reason. The harvester's `CODEISH` test dropped every template that starts with a placeholder followed by fewer than two lowercase words (`{0} Layers`, `{0} brushes. Click one...`), so those were never translated; it now keeps one or more words, and the PDF and PostScript operator strings this would have pulled in (`{0} Tj`, `{0} setgray` and the like) and the font style `{0} Italic` are in `ignore.json`. The 162 rows every language missed on 0.74.0 (five of them became whole templates), the new template rows and six library templates the harvester now reads are translated by hand in all 25 languages and came in through `./formpath i18n import`, then `prune`; `./formpath i18n check` passes. Agent and MCP text in `automation/` stays English as before.
 
 ### src/i18n/index.ts · 26 languages
 - refers-to: src/i18n/index.ts :: LANGUAGES, initLanguage, t, lookup, walk, SKIP; src/i18n/keys.json; src/i18n/locales/*.json; src/main.ts; src/ui/app-dialogs.ts (Interface, Language)

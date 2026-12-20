@@ -2,6 +2,34 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.75.0 · 2026-12-20
+
+FormPath and FormMorpheus now share one vector UI and the same vector tools, and every string of the interface is translated in all 25 languages.
+
+### Added
+- Fill Tool (Shift+Y): click a closed area between lines to paint it, or Shift-drag a lasso to fill every closed area in it. Close Gap Tool (Shift+U) draws an invisible line across a wider opening so Fill can close it.
+- Stroke Eraser Tool (Shift+Z, in the Eraser slot) cuts brush strokes and fills along the drag; Erase chooses what is cut.
+- Brush Strokes panel (Window > Brush Strokes, Alt+Ctrl+K): smooth, thicken, thin, weld, split and merge brush strokes, and turn them into paths and back.
+- Snap reach on the Vector Brush joins a new stroke's ends to nearby strokes; Falloff on Direct Selection lets nearby points follow the ones you drag.
+- The tool rail floats into a panel and docks back (drag its grip, right-click it, or Window > Float Tools), and when it holds more tools than fit it scrolls with a hint that more are below.
+
+### Changed
+- The rail, options bar, canvas, text editor, Color, Swatches, Gradient, libraries, Pattern Options, Layers panel, dialogs and Color Picker come from formvector 0.3.2, the library FormPath and FormMorpheus share, and look and work as before.
+- Shortcuts are written the same way everywhere, in menus, tooltips, the command search, Keyboard Shortcuts and the tool flyouts: Ctrl, Alt, Shift in the app's language (Strg+Umschalt+Z in German), and as symbols on a Mac (⇧⌘Z).
+- Brush strokes are their own kind of object; documents from 0.74.0 open with their brush strokes as before.
+- The Linked Palette shows what it does under its controls.
+
+### Fixed
+- Every export (SVG, PDF, .ai, EPS, DXF, DWG, separations, GIF, PNG-8, BMP, PSD) writes brush strokes and styled lines as the shapes they draw.
+- Counted and composed messages, history step names, object kinds and the W and H labels are translated, where English or an English plural ending showed before; 162 rows every language was missing are filled in.
+- The size readouts on the canvas use the same letters as the W and H fields in every language (B and H in German, Ш and В in Russian).
+- Segment labels in a panel opened from the icon column and in the Fill and Stroke menu stay on one line, so Gradients no longer wraps in Japanese.
+- A button's tooltip shows the command name before its shortcut in every language.
+- Menu names stay on one line in every language; menus that do not fit move into a More menu, and the window title shrinks or hides instead of covering them.
+- Panel labels no longer run into their sliders and fields in long languages such as Russian.
+- A dimmed tool's hint is translated whole, with the kinds of object it works on.
+- The DWG reader's error messages are translated, and Italian Extra large reads Molto grande.
+
 ## 0.74.0 · 2026-12-19
 
 Three tools from FormMorpheus, and the vector engine and tools now come from formvector, the library FormPath and FormMorpheus share, so both apps get the same tools from now on.

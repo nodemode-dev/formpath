@@ -2,6 +2,7 @@ import type { Engine } from '@formai/vector/engine';
 import { api, ApiError } from '../../io/api';
 import type { AgentBridge, McpResult } from '../../automation/agent-bridge';
 import { el, setHidden, setText } from '../dom';
+import { count } from '../../i18n';
 
 const SYSTEM = 'You are the assistant inside formpath, a vector illustration editor. Act on the open document with the tools: call get_document first '
   + 'to learn its artboards, layers and object ids. Coordinates are points, x right and y down. Each change is one undoable step. '
@@ -100,6 +101,6 @@ export class AssistantPanel {
     let n = 0;
     while (p.history.steps().current > t.depth && n < 500) { this.engine.undo(); n++; }
     this.undoTurn.disabled = true;
-    this.line('note', `Undid ${n} step${n === 1 ? '' : 's'}.`);
+    this.line('note', count(n, 'Undid {0} step.', 'Undid {0} steps.'));
   }
 }

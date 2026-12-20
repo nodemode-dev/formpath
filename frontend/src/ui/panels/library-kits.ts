@@ -6,8 +6,8 @@ import type { ClipboardData } from '@formai/vector/engine/index';
 import { el, patchList, q, setHidden, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { t } from '../../i18n';
-import { iconButton, selectCtl } from './kit';
-import { askForm } from '../form-dialog';
+import { askForm, selectCtl } from '@formai/vector/ui/kit';
+import { iconButton } from '@formai/vector/ui/kit/panels/kit';
 
 type Kind = 'color' | 'graphic' | 'text' | 'brush' | 'symbol';
 type Art = Omit<ClipboardData, 'assets' | 'stamp'>;

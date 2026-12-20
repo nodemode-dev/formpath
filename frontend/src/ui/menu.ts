@@ -170,14 +170,23 @@ export interface MenuDef { label: string; items: MenuItem[] | (() => MenuItem[])
 
 const itemsOf = (def: MenuDef): MenuItem[] => (typeof def.items === 'function' ? def.items() : def.items);
 
+/** The menubar keeps every label on one line in every language: when the bar has less room than its menus need, the
+ *  menus that do not fit, from the right, move into a More menu at its end, as submenus with their own rows. `onFit`
+ *  runs after each fit, so the window title can take the room that is left. A bar that scrolls (phones, tablets) keeps
+ *  all its menus. */
 export class MenuBar {
   private readonly menus: Array<{ btn: HTMLButtonElement; menu: PopupMenu; def: MenuDef }> = [];
   private openIndex = -1;
+  private frame = 0;
+  onFit: (() => void) | null = null;
 
-  constructor(host: HTMLElement, commands: Commands, defs: MenuDef[]) {
-    defs.forEach((def, i) => {
-      const btn = el<HTMLButtonElement>('<button class="cv-menu-btn" type="button" aria-haspopup="menu"></button>');
-      btn.textContent = def.label;
+  constructor(private readonly host: HTMLElement, commands: Commands, defs: MenuDef[]) {
+    const more: MenuDef = { label: '', items: () => this.menus.slice(0, -1).filter((m) => m.btn.hidden).map((m) => ({ label: m.def.label, items: itemsOf(m.def) })) };
+    [...defs, more].forEach((def, i) => {
+      const btn = def === more
+        ? el<HTMLButtonElement>(`<button class="cv-menu-btn cv-menu-overflow" type="button" aria-haspopup="menu" title="More menus" aria-label="More menus" hidden>${icon('dots', 14)}</button>`)
+        : el<HTMLButtonElement>('<button class="cv-menu-btn" type="button" aria-haspopup="menu"></button>');
+      if (def !== more) btn.textContent = def.label;
       host.appendChild(btn);
       const menu = new PopupMenu(commands);
       menu.setItems(itemsOf(def));
@@ -194,6 +203,24 @@ export class MenuBar {
     }, true);
     window.addEventListener('blur', () => this.close());
     window.addEventListener('resize', () => this.close());
+    const queue = (): void => { if (!this.frame) this.frame = requestAnimationFrame(() => this.fit()); };
+    new ResizeObserver(queue).observe(host.parentElement ?? host);
+    new MutationObserver(queue).observe(host, { childList: true, characterData: true, subtree: true });
+    queue();
+  }
+
+  /** Shows every menu, then, while the bar overflows, hides menus from the right and shows More. */
+  private fit(): void {
+    this.frame = 0;
+    const host = this.host, more = this.menus[this.menus.length - 1].btn, real = this.menus.slice(0, -1);
+    const over = (): boolean => host.scrollWidth > host.clientWidth + 1;
+    for (const m of real) if (m.btn.hidden) m.btn.hidden = false;
+    if (!more.hidden) more.hidden = true;
+    if (getComputedStyle(host).overflowX === 'hidden' && host.clientWidth > 0 && over()) {
+      more.hidden = false;
+      for (let i = real.length - 1; i > 0 && over(); i--) real[i].btn.hidden = true;
+    }
+    this.onFit?.();
   }
 
   get isOpen(): boolean { return this.openIndex >= 0; }

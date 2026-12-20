@@ -1,4 +1,5 @@
 import { nodeLabel, ownLabel } from '@formai/vector/engine/doc';
+import { t } from '../i18n';
 import { firstFill, firstStroke } from '@formai/vector/engine/paint';
 import type { Engine, Rect, ShapeMode, Units } from '@formai/vector/engine';
 import { PanelGroup } from './panel-group';
@@ -6,8 +7,8 @@ import type { AlignAction } from '@formai/vector/engine/ops/objects';
 import type { PathfinderOp } from '@formai/vector/engine/ops/paths';
 import { el, q, setClass, setDisabled, setHidden, setHtml, setOwnText, setStyleVar, setText } from './dom';
 import { icon } from './icons';
-import { paintCss } from './rail';
-import { check, iconButton, numField, row, section, seg, selectCtl, slider } from './panels/kit';
+import { check, numField, paintCss, row, section, seg, selectCtl, slider } from '@formai/vector/ui/kit';
+import { iconButton } from '@formai/vector/ui/kit/panels/kit';
 import { ShapeFields } from './shape-fields';
 import { setPivotFraction } from '@formai/vector/tools/pivot';
 
@@ -196,7 +197,7 @@ export class PropertiesPanel {
     for (const b of this.docButtons) setDisabled(b, !p);
     const tile = q(this.head, '.cv-props-tile');
     setHtml(tile, icon(!p ? 'newFile' : !has ? 'pArtboards' : sel.length > 1 ? 'layers' : n.kind === 'text' ? 'vType' : n.kind === 'group' ? 'folder' : n.kind === 'image' ? 'image' : n.kind === 'symbol' ? 'pSymbols' : 'vPen', 18), !p ? 'none' : !has ? 'doc' : sel.length > 1 ? 'many' : n.kind);
-    setOwnText(q(this.head, '.cv-props-name'), !p ? 'No Document' : !has ? 'Document' : sel.length > 1 ? `${sel.length} Objects` : nodeLabel(n), !!p && sel.length === 1 && ownLabel(n));
+    setOwnText(q(this.head, '.cv-props-name'), !p ? 'No Document' : !has ? 'Document' : sel.length > 1 ? `${sel.length} Objects` : ownLabel(n) ? nodeLabel(n) : t(nodeLabel(n)), !!p && sel.length === 1 && ownLabel(n));
     if (has) {
       this.xform.sync();
       setHidden(this.shapeHead, !this.shape.sync());

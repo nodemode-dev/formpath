@@ -29,11 +29,12 @@ SINGLE = re.compile(r"'((?:[^'\\\n]|\\.)*)'")
 TEMPLATE = re.compile(r"`((?:[^`\\]|\\.)*)`", re.S)
 DOUBLE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 IDENT = re.compile(r"^[a-z0-9_.:/#@%+=\-\[\]()*,|<>!?$&^~ ]*$")
-CODEISH = re.compile(r"(^[A-Z_][A-Z0-9_]+$)|(^\w+\(.*\)$)|(^[.#][\w-]+)|(=>)|(\bfunction\b)|(^\s*\[)|(^\s*\{(?!\d+\}( [a-z][a-z']*){2}))|(\b(px|em|rem|deg|vh|vw)\b\s*[;)]?$)|(^https?://)|(^[\w-]+\.(ts|js|json|css|svg|png|fpth|pdf)$)|(\\n)|(\\x)|(\\u)")
+CODEISH = re.compile(r"(^[A-Z_][A-Z0-9_]+$)|(^\w+\(.*\)$)|(^[.#][\w-]+)|(=>)|(\bfunction\b)|(^\s*\[)|(^\s*\{(?!\d+\}( [A-Za-z][a-z']*)+))|(\b(px|em|rem|deg|vh|vw)\b\s*[;)]?$)|(^https?://)|(^[\w-]+\.(ts|js|json|css|svg|png|fpth|pdf)$)|(\\n)|(\\x)|(\\u)")
 ATTR = re.compile(r'\b(title|placeholder|aria-label|alt)="([^"]*)"')
 TAGTEXT = re.compile(r">([^<>]+)<")
 NAMED = re.compile(r"\{([A-Za-z_]\w*)\}")
 IGNORE = I18N / "ignore.json"
+READOUTS = {"W", "H", "W:", "H:"}
 NOT_TEXT = re.compile(r"(^[Mm]\s*-?[\d.][\d\s.,MmLlHhVvCcSsQqTtAaZz-]*$)|(^X-[\w-]+$)|(^(Key[A-Z]|Digit\d)$)|(^([a-z][\w]*-[\w{}-]*\s*)+$)")
 
 
@@ -98,6 +99,8 @@ def renumber(text: str) -> str:
 
 def wanted(s: str) -> bool:
     s = s.strip()
+    if s in READOUTS:
+        return True
     if len(s) < 2 or len(s) > 400 or not re.search(r"[A-Za-z]{2}", s):
         return False
     if re.fullmatch(r"(\{\d+\}\s*)+", s) or s.startswith("/") or NOT_TEXT.search(s):

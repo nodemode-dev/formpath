@@ -10,13 +10,15 @@ import { pdfString } from './pdf-x';
 import { embeddedMarkFont, LiveFonts, type LiveText } from './pdf-text';
 import type { PrintSettings } from './print-layout';
 import { ensureBitmaps } from './raster';
+import { lowered } from './lower';
 
 export interface PlateOptions { artboards: number[]; marks: PdfMarks; dpi: number; sheet: PrintSettings; title?: string; version?: string }
 
 const f = (v: number): string => { const r = Math.round(v * 1000) / 1000; return Object.is(r, -0) ? '0' : String(r); };
 const f6 = (v: number): string => { const r = Math.round(v * 1e6) / 1e6; return Object.is(r, -0) ? '0' : String(r); };
 
-export async function exportPlates(p: Project, o: PlateOptions): Promise<Blob> {
+export async function exportPlates(src: Project, o: PlateOptions): Promise<Blob> {
+  const p = lowered(src);
   await ensureBitmaps(p);
   await document.fonts.ready.catch(() => undefined);
   const plates = platesOf(p.doc, true);

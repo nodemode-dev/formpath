@@ -2,6 +2,7 @@ import { docArtBounds, renderDocument } from '@formai/vector/engine/render';
 import { emptyRect, isEmptyRect, unionRect } from '@formai/vector/engine/geometry';
 import { firstFill, firstStroke, describePaint } from '@formai/vector/engine/paint';
 import type { Engine, Pt } from '@formai/vector/engine';
+import { vtx } from '@formai/vector';
 import { el, patchList, q, setClass, setText } from '../dom';
 import { icon } from '../icons';
 
@@ -130,7 +131,7 @@ export class HistoryPanel {
 
   private fill(row: HTMLElement, r: { name: string; index: number }, current: number): void {
     row.dataset.index = String(r.index);
-    setText(q(row, '.cv-history-name'), r.name);
+    setText(q(row, '.cv-history-name'), vtx(r.name));
     setClass(row, 'is-current', r.index === current);
     setClass(row, 'is-undone', r.index > current);
     row.setAttribute('aria-selected', String(r.index === current));

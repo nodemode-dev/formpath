@@ -9,8 +9,9 @@ import { zipFiles } from '../../io/zip';
 import type { Command, Commands } from '../commands';
 import { anyDialogOpen, confirmAction, promptName } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setText, setTitle } from '../dom';
-import { askForm, formHooks, type Field, type FieldValue } from '../form-dialog';
+import { askForm, formHooks, type Field, type FieldValue } from '@formai/vector/ui/kit';
 import { icon } from '../icons';
+import { count } from '../../i18n';
 
 export type ActionStep =
   | { kind: 'command'; id: string; label: string; values?: Record<string, FieldValue>; dialog?: string; modal?: boolean; on: boolean }
@@ -49,7 +50,7 @@ function predefined(): ActionSet {
 export function opLabel(op: RecordedOp): string {
   switch (op.op) {
     case 'transform': { const m = op.m; if (Math.abs(m[0] - 1) < 1e-9 && Math.abs(m[3] - 1) < 1e-9 && Math.abs(m[1]) < 1e-9 && Math.abs(m[2]) < 1e-9) return `${op.copy ? 'Copy' : 'Move'}: ${r2(m[4])}, ${r2(m[5])} pt`; const ang = (-Math.atan2(m[1], m[0]) * 180) / Math.PI, sx = Math.hypot(m[0], m[1]), sy = (m[0] * m[3] - m[1] * m[2]) / (sx || 1); return `${op.name}${op.copy ? ' (copy)' : ''}: ${Math.abs(ang) > 0.01 ? `${r2(ang)}° ` : ''}${Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4 ? `${r2(sx * 100)}% × ${r2(sy * 100)}%` : ''}`.trim(); }
-    case 'add': return `${op.name} (${op.nodes.length} object${op.nodes.length === 1 ? '' : 's'})`;
+    case 'add': return `${op.name} (${count(op.nodes.length, '{0} object', '{0} objects')})`;
     case 'fill': return 'Set Fill';
     case 'stroke': return op.patch.width !== undefined && !op.patch.paint ? `Stroke Weight ${op.patch.width} pt` : 'Set Stroke';
     case 'props': return op.patch.opacity !== undefined ? `Opacity ${Math.round(Number(op.patch.opacity) * 100)}%` : op.patch.blend ? `Blending Mode ${String(op.patch.blend)}` : 'Object Options';
@@ -224,7 +225,7 @@ export class ActionsPanel {
     setClass(n, 'is-picked', picked);
     setClass(n, 'is-recording', r.level === 1 && this.recording?.action === r.action?.id);
     n.setAttribute('aria-selected', String(picked));
-    setTitle(n, r.level === 0 ? `${r.set.actions.length} actions · double-click to rename` : r.level === 1 ? `${r.action?.steps.length ?? 0} steps · double-click to rename` : st?.kind === 'command' && st.values ? 'Double-click to edit the recorded values' : st?.kind === 'stop' ? 'Double-click to edit the message' : '');
+    setTitle(n, r.level === 0 ? count(r.set.actions.length, '{0} action · double-click to rename', '{0} actions · double-click to rename') : r.level === 1 ? count(r.action?.steps.length ?? 0, '{0} step · double-click to rename', '{0} steps · double-click to rename') : st?.kind === 'command' && st.values ? 'Double-click to edit the recorded values' : st?.kind === 'stop' ? 'Double-click to edit the message' : '');
   }
 
   private toggleOn(r: Row): void {

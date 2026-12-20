@@ -7,8 +7,7 @@ import type { SymbolLibrary } from '@formai/vector/engine/symbol-libraries';
 import { el, patchList, q, setClass, setDisabled, setHtml, setText, setTitle } from '../dom';
 import type { LinkManager, LinkState } from '../../io/links';
 import { icon } from '../icons';
-import { askForm } from '../form-dialog';
-import { selectCtl } from './kit';
+import { askForm, selectCtl } from '@formai/vector/ui/kit';
 
 function thumbArt(doc: Doc, c: HTMLCanvasElement, art: VNode): void {
   const g = c.getContext('2d');

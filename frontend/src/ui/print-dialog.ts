@@ -8,6 +8,7 @@ import { renderRegion } from '../io/raster';
 import { numberInput, parseArtboardRange, row, selectOf } from './app-dialogs';
 import { Dialog } from './dialogs';
 import { el, q, setClass, setDisabled, setText } from './dom';
+import { count } from '../i18n';
 
 const SECTIONS = [['general', 'General'], ['marks', 'Marks and Bleed'], ['output', 'Output'], ['color', 'Color Management']] as const;
 const PREVIEW_W = 220, PREVIEW_H = 300;
@@ -230,7 +231,7 @@ export class PrintDialog extends Dialog {
         bad = tiles > MAX_SHEETS || (mine && !sep && !s.profile);
         msg = tiles > MAX_SHEETS ? `This needs ${tiles} sheets, more than the ${MAX_SHEETS} allowed. Choose bigger paper or a smaller scale.`
           : mine && !sep && !s.profile ? 'Choose a printer profile, or let the printer determine colors.'
-          : `${tiles} sheet${tiles === 1 ? '' : 's'} of ${paper}, ${sheet.w > sheet.h ? 'landscape' : 'portrait'}, at ${pct}%.${sep ? ' Separations print one page per ink.' : ''}${pages > tiles && !sep ? ` ${pages} pages in all.` : ''}`;
+          : `${count(tiles, '{0} sheet', '{0} sheets')} of ${paper}, ${sheet.w > sheet.h ? 'landscape' : 'portrait'}, at ${pct}%.${sep ? ' Separations print one page per ink.' : ''}${pages > tiles && !sep ? ` ${pages} pages in all.` : ''}`;
       }
     }
     setClass(this.caption, 'is-bad', bad);

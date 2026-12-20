@@ -15,6 +15,7 @@ import type { Color, Doc, Gradient, PathData, Project, Rect, VNode } from '@form
 import { outlineText } from './fonts';
 import { renderRegion } from './raster';
 import { serialize } from './project-io';
+import { lowered } from './lower';
 
 export interface EpsOptions { region: Rect; cmyk: boolean; preserve: boolean; ppi: number; title?: string; version?: string; swapped?: Set<string> }
 
@@ -272,7 +273,8 @@ const PROLOG = [
   'end',
 ];
 
-export async function exportEps(p: Project, o: EpsOptions): Promise<Blob> {
+export async function exportEps(src: Project, o: EpsOptions): Promise<Blob> {
+  const p = lowered(src);
   const outlines = new Map<string, PathData>();
   const swapped = o.swapped ?? new Set<string>(), visit = async (n: VNode): Promise<void> => { if (n.kind === 'text') { const d = await outlineText(n, swapped); if (d) outlines.set(n.id, d); } for (const c of childrenOf(n) ?? []) await visit(c); };
   for (const l of p.doc.layers) await visit(l);
@@ -298,7 +300,7 @@ export async function exportEps(p: Project, o: EpsOptions): Promise<Blob> {
   ];
   const embed: string[] = [];
   if (o.preserve) {
-    const { manifest, files } = serialize(p);
+    const { manifest, files } = serialize(src);
     const assets: Record<string, string> = {};
     for (const fp of files) { const b = new Uint8Array(await fp.blob.arrayBuffer()); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000)); assets[fp.name] = `data:${fp.blob.type || 'application/octet-stream'};base64,${btoa(bin)}`; }
     const json = new TextEncoder().encode(JSON.stringify({ formpathEps: 1, manifest, assets }));

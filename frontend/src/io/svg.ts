@@ -17,6 +17,7 @@ import { glyphBox, glyphMat, glyphOutline, glyphShape, layoutText, weightOf, DEF
 import { BLEND_MODES, type AppearanceItem, type Doc, type Effect, type Gradient, type GroupNode, type ImageNode, type LayerNode, type Mat, type OpacityMask, type Paint, type PathData, type PathNode, type PatternDef, type Project, type Rect, type StrokeItem, type TextNode, type VNode } from '@formai/vector/engine';
 import { outlineText } from './fonts';
 import { docFromManifest, serialize } from './project-io';
+import { lowered } from './lower';
 import { cssFilterEffects, filterChain, filterEffects, filterPrimitives, type FilterScale } from './svg-filter';
 import { clipOf, fitViewBox, markers, maskOf, patternPaint, refId, userBox, type MarkerOut, type RefCtx } from './svg-refs';
 import { importText, textFromHint, type TextEnv } from './svg-text';
@@ -370,7 +371,8 @@ export function exportRegion(p: Project, which: SvgOptions['artboard']): Rect {
   return { x: a.x, y: a.y, w: a.w, h: a.h };
 }
 
-export async function exportSvg(p: Project, o: SvgOptions): Promise<string> {
+export async function exportSvg(src: Project, o: SvgOptions): Promise<string> {
+  const p = lowered(src);
   const images = new Map<string, string>();
   for (const key of Object.keys(p.doc.images)) { const b = p.assets.get(key); if (b && !isMeshMime(p.doc.images[key].mime)) images.set(key, await blobToDataUrl(b)); }
   for (const key of textureImageKeys(p.doc)) { const b = p.assets.get(key); if (b && !p.bitmaps.has(key)) try { p.bitmaps.set(key, await createImageBitmap(b)); } catch { } }
@@ -385,7 +387,7 @@ export async function exportSvg(p: Project, o: SvgOptions): Promise<string> {
   const body = (picked?.length ? picked : p.doc.layers).map((l) => w.node(l)).join('');
   let meta = '';
   if (o.preserve) {
-    const { manifest } = serialize(p);
+    const { manifest } = serialize(src);
     const bytes = new TextEncoder().encode(JSON.stringify(manifest));
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

@@ -32,7 +32,8 @@ import { isLegacyAi, readAiLegacy } from './io/ai-legacy';
 import { importModel, MODEL_FILE, MODEL_PART } from './io/model';
 import { docFromManifest, serialize } from './io/project-io';
 import { PSD_NOTES } from './io/psd-layers';
-import { languageHooks, t } from './i18n';
+import { count, language, languageHooks, t } from './i18n';
+import { useVectorLanguage, vtx } from '@formai/vector';
 import { bakeTraced, canvasBlob, exportAssetsZip, exportForScreens, exportRaster, rasterExt, renderRegion, type AssetItem } from './io/raster';
 import { recovery, type RecoveryRecord } from './io/recovery';
 import { exportRegion, exportSvg, importSvg } from './io/svg';
@@ -43,46 +44,44 @@ import { registerBuiltinTools } from '@formai/vector/tools';
 import { pendingShape, shapeAt } from '@formai/vector/tools/draw';
 import { typeDefaults } from '@formai/vector/tools/type';
 import { toolOrigin } from '@formai/vector/tools/transform';
-import { editWidthPoint } from './ui/width-point-dialog';
+import {
+  askForm, BrushLibraryPanel, ColorPanel, ColorPicker, defineGrid, editWidthPoint, GradientPanel, GraphDataWindow, GraphDesignDialog, graphColumnDialog, graphMarkerDialog, graphSizeDialog, graphTypeDialog,
+  installKit, invalidatePaint, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, LayersPanel, OptionsBar, paint as paintOf, PatternOptionsPanel, presetById, presetChoices, previewEdit, Rail, RailDock,
+  saveGridPreset, slotTool, Stage, SwatchesPanel, SwatchLibraryPanel, TextEditor, toolGroups, typing as typingRef, userBrushLibraries, userSwatchLibraries, userSymbolLibraries, type FieldValue, type KitMenuItem,
+} from '@formai/vector/ui/kit';
 import { AboutDialog, ExportDialog, NewDocumentDialog, OpenDialog, ScreensDialog, SettingsDialog, ShortcutsDialog, type ExportChoice } from './ui/app-dialogs';
 import { brandMark } from './ui/brand';
 import { Commands } from './ui/commands';
-import { anyDialogOpen, askPassword, askSaveChanges, confirmAction, promptName } from './ui/dialogs';
+import { anyDialogOpen, askPassword, askSaveChanges, confirmAction, Dialog, promptName } from './ui/dialogs';
 import { Dock, ALL_PANELS } from './ui/dock';
 import { el, mountOnce, q, revealApp, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle } from './ui/dom';
-import { enhanceAllSelects } from './ui/dropdown';
+import { enhanceAllSelects, enhanceSelect } from './ui/dropdown';
 import { ErrorLog } from './ui/errors';
-import { askForm, type FieldValue } from './ui/form-dialog';
 import { HomeScreen } from './ui/home';
 import { ICONS, icon } from './ui/icons';
-import { EXTRA_PANELS, registerExtras } from '@formai/vector/extras';
+import { ALL_EXTRA_PANELS, registerExtras } from '@formai/vector/extras';
+import { setDirectFalloff } from '@formai/vector/tools/select';
 import { getPanel } from '@formai/vector/tools/registry';
-import { LayersPanel } from './ui/layers';
 import { MenuBar, PopupMenu, type MenuDef, type MenuItem } from './ui/menu';
 import { NativeMenus, wantsNativeMenus } from './ui/native-menu';
-import { OptionsBar } from './ui/options';
-import { invalidatePaint, paint as paintOf } from './ui/palette';
 import { smoothPath } from '@formai/vector/engine/kernel';
-import { PanelGroup } from './ui/panel-group';
+import { PanelGroup, type GroupTab } from './ui/panel-group';
 import { AppearancePanel, GraphicStylesPanel } from './ui/panels/appearance';
 import { AttributesPanel } from './ui/panels/attributes';
 import { STYLE_LIBRARIES } from '@formai/vector/engine/style-libraries';
 import { envelopeOptions } from '@formai/vector/engine/envelope';
 import { AssistantPanel } from './ui/panels/assistant';
-import { ColorPanel, GradientPanel, SwatchesPanel } from './ui/panels/color';
-import { BrushLibraryPanel, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, SwatchLibraryPanel, userBrushLibraries, userSwatchLibraries, userSymbolLibraries } from './ui/panels/libraries';
 import { RecolorDialog } from './ui/panels/recolor';
 import { libraryFromDoc, SWATCH_LIBRARIES, type SwatchLibrary } from '@formai/vector/engine/swatch-libraries';
 import { BRUSH_LIBRARIES, type BrushLibrary } from '@formai/vector/engine/brush-libraries';
 import { readAse, writeAse } from './io/ase';
 import { newDoc as blankDoc } from '@formai/vector/engine/doc';
 import { Project } from '@formai/vector/engine/project';
-import { ColorPicker } from './ui/panels/color-picker';
 import { HelpDialog } from './ui/panels/help';
 import { HistoryPanel, InfoPanel, NavigatorPanel } from './ui/panels/navigator';
 import { ActionsPanel } from './ui/panels/actions';
 import { PluginsDialog } from './ui/panels/plugins-dialog';
-import { effectDialog, previewEdit } from './ui/panels/preview-edit';
+import { effectDialog } from './ui/panels/preview-edit';
 import { EffectGallery } from './ui/panels/effect-gallery';
 import { ThreeDPanel } from './ui/panels/three-d';
 import { BrushesPanel, StrokePanel, TransparencyPanel } from './ui/panels/stroke';
@@ -97,23 +96,17 @@ import { areaTypeOptionsDialog, CharacterPanel, findReplaceDialog, GlyphsPanel, 
 import { TextStylesPanel } from './ui/panels/text-styles';
 import { FindFontDialog } from './ui/panels/find-font';
 import { ColorGuidePanel } from './ui/panels/color-guide';
-import { PatternOptionsPanel } from './ui/panels/pattern-options';
 import { ImageTracePanel } from './ui/panels/image-trace';
 import { PatternGenPanel, RetypePanel, ShapeFillPanel } from './ui/panels/generative';
 import { TextToVectorPanel } from './ui/panels/text-to-vector';
 import { AssetExportPanel } from './ui/panels/asset-export';
-import { GraphDataWindow } from './ui/panels/graph-data';
 import { VariablesPanel } from './ui/panels/variables';
-import { GraphDesignDialog, graphColumnDialog, graphMarkerDialog, graphSizeDialog, graphTypeDialog } from './ui/panels/graph-dialogs';
 import { pendingGraph } from '@formai/vector/tools/graph';
-import { defineGrid, presetById, presetChoices, saveGridPreset } from './ui/panels/perspective-grid';
 import { ANCHOR_SCALE, CHECKER_CELL, CHECKER_PAIR, SNAP_ANGLES, applyPrefs, loadPrefs, savePrefs, type Prefs } from './ui/prefs';
 import { HelpBar } from './ui/helpbar';
 import { TaskBar } from './ui/taskbar';
 import { anchorUi } from '@formai/vector/tools/util';
 import { AlignPanel, PathfinderPanel, PropertiesPanel, TransformPanel } from './ui/properties';
-import { Rail } from './ui/rail';
-import { Stage } from './ui/stage';
 import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
@@ -131,7 +124,6 @@ import { SpellMarks } from './ui/spell-marks';
 import { ThreeDWidget } from './ui/three-d-widget';
 import { Tabs } from './ui/tabs';
 import { CaptionButtons, onLinuxDesktop } from './ui/caption-buttons';
-import { TextEditor, typing as typingRef } from './ui/text-editor';
 import { ESSENTIAL_HOMES, TitleTools } from './ui/titlebar-tools';
 import { LibrariesPanel } from './ui/panels/library-kits';
 import { ControlBar, PaintMenu, StrokeMenu, type PaintMenuEvent } from './ui/paint-menu';
@@ -143,7 +135,6 @@ import { activateDocument, isProofing, onColorChange, profileList, refreshProfil
 import { invalidateLayers } from '@formai/vector/engine/render';
 import { installColorBackend } from './io/color-ops';
 import { assignProfileDialog, colorSettingsDialog, convertToProfileDialog, proofPreset, proofPresetOn, proofSetupDialog, toggleProofColors } from './ui/color-settings';
-import { slotTool, toolGroups } from './ui/tool-groups';
 import { Viewport } from '@formai/vector/engine/viewport';
 import { VERSION } from './version';
 import { buildDemo, isDemo } from './demos';
@@ -154,7 +145,7 @@ const message = (err: unknown): string => (err instanceof Error ? err.message : 
 function stored(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } }
 function store(key: string, value: string): void { try { localStorage.setItem(key, value); } catch { } }
 
-const SHELL = `<div class="cv-app">
+const SHELL = `<div class="cv-app cv-kit">
 <header class="cv-titlebar">
 <div class="cv-brand">${brandMark(18)}<span class="cv-brand-name">formpath</span></div>
 <nav class="cv-menubar" aria-label="Main menu"></nav>
@@ -175,7 +166,7 @@ const SHELL = `<div class="cv-app">
 </header>
 <div class="cv-main">
 <div class="cv-options"></div>
-<aside class="cv-rail" aria-label="Tools"><button class="cv-rail-toggle" type="button" data-cmd="tool-columns" title="One or two columns of tools" aria-label="One or two columns of tools">${icon('chevronRight', 14)}</button><div class="cv-rail-tools"></div><div class="cv-colors"></div><div class="cv-rail-modes"><button class="cv-tool cv-mode-btn" type="button" data-cmd="draw-mode" aria-label="Drawing mode"></button><button class="cv-tool cv-mode-btn" type="button" data-cmd="screen-next" title="Change Screen Mode (F)" aria-label="Change Screen Mode">${icon('maximize', 18)}</button></div></aside>
+<aside class="cv-rail" aria-label="Tools"></aside>
 <div class="cv-stage-col">
 <div class="cv-doc-tabs"><div class="cv-tabs"><div class="cv-tab-strip" role="tablist"></div><button class="cv-icon-btn" type="button" data-cmd="new">${icon('add', 16)}</button></div></div>
 <main class="cv-stage">
@@ -206,7 +197,8 @@ const TAB_HOMES: Record<string, string> = ESSENTIAL_HOMES;
 export function startApp(): void {
   setFontSource({ families, stylesOf, aliasesOf });
   registerBuiltinTools();
-  registerExtras(ICONS);
+  registerExtras(ICONS, { set: 'all', strokeKind: true });
+  setDirectFalloff(true);
   const appHost = document.getElementById('app');
   if (!appHost) return;
   mountOnce(appHost, SHELL);
@@ -221,6 +213,23 @@ export function startApp(): void {
   const commands = new Commands();
   const contextMenu = new PopupMenu(commands, null, true);
   const panelMenu = new PopupMenu(commands, null, true);
+  const kitCommands = new Commands(), kitMenu = new PopupMenu(kitCommands, null, true);
+  const kitItems = (items: KitMenuItem[]): MenuItem[] => items.map((it) => {
+    if (it === '-') return '-';
+    if ('items' in it) return { label: it.label, items: kitItems(it.items) };
+    const id = `kit-${it.id}`;
+    kitCommands.remove(id);
+    kitCommands.add({ id, label: it.label, keys: it.keys ? [it.keys] : undefined, enabled: () => it.enabled !== false, checked: it.checked === undefined ? undefined : () => !!it.checked, run: () => it.run() });
+    return id;
+  });
+  installKit({
+    prefix: 'formpath.', icon: (name, size) => (ICONS[name] ? icon(name, size) : ''), t, overlayRoot: () => q(document, '#overlay-root'),
+    dialog: (title, width) => new Dialog(title, width), anyDialogOpen, enhanceSelect: (s, o) => enhanceSelect(s, o),
+    menu: (items, x, y) => { kitMenu.setItems(kitItems(items)); kitMenu.openAt(x, y); },
+    notify: (text, kind) => toast(text, kind), save: (blob, name) => deliver(blob, name), fonts: { families, stylesOf, aliasesOf },
+    commands: new Proxy({}, { get: (_, id: string) => (commands.get(id) ? () => { commands.run(id); } : undefined), has: (_, id: string) => !!commands.get(String(id)) }) as Record<string, () => void>,
+  });
+  void useVectorLanguage(language()).catch(() => undefined);
   toolHost.run = (id) => { commands.run(id); };
   PanelGroup.menuHost = (anchor, ids) => { panelMenu.setItems(ids); const r = anchor.getBoundingClientRect(); panelMenu.openAt(r.right, r.bottom + 4); };
 
@@ -302,9 +311,10 @@ export function startApp(): void {
   const variablesP = new VariablesPanel(engine, { deliver: (b, n) => deliver(b, n), version: VERSION, desktop: () => !!caps?.desktop });
   let graphDesign: GraphDesignDialog | null = null;
   void historyP; void navP;
-  const extraTabs = EXTRA_PANELS.map((p) => ({ id: p.id, label: p.label, body: el(`<div class="cv-xpanel" data-panel="${p.id}"></div>`), module: p }));
-  new PanelGroup(dockHost, 'color-group', [{ id: 'color', label: 'Color', body: colorP.body }, { id: 'swatches', label: 'Swatches', body: swatchesP.body }, { id: 'gradient', label: 'Gradient', body: gradientP.body }, { id: 'color-guide', label: 'Color Guide', body: new ColorGuidePanel(engine).body }, { id: 'swatch-library', label: 'Swatch Library', body: swatchLibP.body }, ...extraTabs.map(({ id, label, body }) => ({ id, label, body }))], 'Color');
-  new PanelGroup(dockHost, 'stroke-group', [{ id: 'stroke', label: 'Stroke', body: strokeP.body }, { id: 'transparency', label: 'Transparency', body: transP.body }, { id: 'brushes', label: 'Brushes', body: brushesP.body }, { id: 'attributes', label: 'Attributes', body: new AttributesPanel(engine).body }, { id: 'brush-library', label: 'Brush Library', body: brushLibP.body }], 'Stroke');
+  const extraTabs = ALL_EXTRA_PANELS.map((p) => ({ id: p.id, label: p.label, body: el(`<div class="cv-xpanel" data-panel="${p.id}"></div>`), module: p }));
+  const extraIn = (home: string): GroupTab[] => extraTabs.filter((x) => (ESSENTIAL_HOMES[x.id] ?? 'color-group') === home).map(({ id, label, body }) => ({ id, label, body }));
+  new PanelGroup(dockHost, 'color-group', [{ id: 'color', label: 'Color', body: colorP.body }, { id: 'swatches', label: 'Swatches', body: swatchesP.body }, { id: 'gradient', label: 'Gradient', body: gradientP.body }, { id: 'color-guide', label: 'Color Guide', body: new ColorGuidePanel(engine).body }, { id: 'swatch-library', label: 'Swatch Library', body: swatchLibP.body }, ...extraIn('color-group')], 'Color');
+  new PanelGroup(dockHost, 'stroke-group', [{ id: 'stroke', label: 'Stroke', body: strokeP.body }, { id: 'transparency', label: 'Transparency', body: transP.body }, { id: 'brushes', label: 'Brushes', body: brushesP.body }, { id: 'attributes', label: 'Attributes', body: new AttributesPanel(engine).body }, { id: 'brush-library', label: 'Brush Library', body: brushLibP.body }, ...extraIn('stroke-group')], 'Stroke');
   new PanelGroup(dockHost, 'appearance-group', [{ id: 'appearance', label: 'Appearance', body: appearanceP.body }, { id: 'graphic-styles', label: 'Graphic Styles', body: stylesP.body }, { id: 'three-d', label: '3D and Materials', body: new ThreeDPanel(engine, (c) => { commands.run(c); }).body }], 'Appearance');
   new PanelGroup(dockHost, 'symbols-group', [{ id: 'symbols', label: 'Symbols', body: symbolsP.body }, { id: 'artboards', label: 'Artboards', body: artboardsP.body }, { id: 'links', label: 'Links', body: linksP.body }, { id: 'image-trace', label: 'Trace Image', body: new ImageTracePanel(engine, (id, a) => trace(id, a)).body }, { id: 'symbol-library', label: 'Symbol Library', body: symbolLibP.body }, { id: 'shape-fill', label: 'AI Shape Fill', body: shapeFillP.body }, { id: 'generate-patterns', label: 'AI Patterns', body: patternGenP.body }, { id: 'text-to-vector', label: 'AI Vector from Text', body: textToVectorP.body }], 'Symbols');
   new PanelGroup(dockHost, 'navigator-group', [{ id: 'navigator', label: 'Navigator', body: navP.body }, { id: 'info', label: 'Info', body: infoP.body }, { id: 'history', label: 'History', body: historyP.body }, { id: 'actions', label: 'Actions', body: actionsP.body }, { id: 'variables', label: 'Variables', body: variablesP.body }, { id: 'asset-export', label: 'Asset Export', body: new AssetExportPanel(engine, (list, items) => exportAssetList(list, items)).body }], 'Navigator');
@@ -317,9 +327,11 @@ export function startApp(): void {
   const propsShown = (): boolean => stored('formpath.propsCol') !== 'hidden';
   const sideOpen = (): boolean => propsShown() && dock.sideShown() > 0;
   const syncPropsCol = (): void => { setHidden(sideHost, !sideOpen()); setStyleVar(root, '--cv-props-w', sideOpen() ? '46px' : '0px'); Viewport.insetRight = sideOpen() ? 238 : 0; setHidden(railHost, !dock.railShown()); setStyleVar(root, '--cv-prail-w', dock.railShown() ? '44px' : '0px'); };
-  const toolColumns = (): 1 | 2 => (stored('formpath.toolColumns') === '2' ? 2 : 1);
-  const setToolColumns = (n: 1 | 2): void => { store('formpath.toolColumns', String(n)); setClass(q(root, '.cv-rail'), 'is-double', n === 2); };
-  setToolColumns(toolColumns());
+  const railEl = q(root, '.cv-rail');
+  new Rail(railEl, engine, { extraModes: `<button class="cv-tool cv-mode-btn" type="button" data-cmd="screen-next" title="Change Screen Mode (F)" aria-label="Change Screen Mode">${icon('maximize', 18)}</button>` });
+  const railDock = new RailDock(railEl, root);
+  const toolColumns = (): 1 | 2 => railDock.columns;
+  const setToolColumns = (n: 1 | 2): void => railDock.setColumns(n);
   let railTarget = '';
   const railMenu = new PopupMenu(commands, null, true);
   dock.onRailMenu = (gid, anchor) => { railTarget = gid; railMenu.setItems(['rail-open-dock', 'rail-open-side', '-', 'rail-hide']); const r = anchor.getBoundingClientRect(); railMenu.openAt(r.left - 8, r.top); };
@@ -373,12 +385,12 @@ export function startApp(): void {
   };
   narrow.addEventListener('change', fitDock);
   fitDock();
-  new Rail(q(root, '.cv-rail'), engine);
   const optionsBar = new OptionsBar(q(root, '.cv-options'), engine);
   for (const x of extraTabs) {
     const g = optionsBar.build(x.module.options(engine), null);
     setHidden(g.node, false);
     x.body.appendChild(g.node);
+    if (x.module.hint) { const note = el('<p class="cv-note cv-xpanel-note"></p>'); setText(note, x.module.hint); x.body.appendChild(note); }
     let frame = 0;
     const sync = (): void => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; for (const fn of g.sync) fn(); }); };
     for (const k of ['options', 'doc', 'selection', 'active', 'colors'] as const) engine.on(k, sync);
@@ -449,19 +461,21 @@ export function startApp(): void {
     if (own.length !== files.length) { modelParts = files; partsAt = Date.now(); }
     return own;
   };
-  const modelNote = (m: Awaited<ReturnType<typeof importModel>>, verb: string): string => `${verb} ${m.name}: ${m.faces.toLocaleString('en-US')} triangles in ${m.mesh.groups.length} material group${m.mesh.groups.length === 1 ? '' : 's'}.${m.faces > 4000 ? ' The vector view shows up to 4,000 faces, ray tracing uses them all.' : ''}${m.notes.length ? ` Left out: ${m.notes.join('; ')}.` : ''}`;
+  const sentences = (...parts: string[]): string => parts.filter(Boolean).map((s) => t(s)).join(' ');
+  const listed = (items: string[]): string => items.map((s) => t(s)).join(', ');
+  const modelNote = (m: Awaited<ReturnType<typeof importModel>>): string => `${m.faces.toLocaleString('en-US')} triangles in ${count(m.mesh.groups.length, '{0} material group', '{0} material groups')}.${m.faces > 4000 ? ' The vector view shows up to 4,000 faces, ray tracing uses them all.' : ''}${m.notes.length ? ` Left out: ${m.notes.join('; ')}.` : ''}`;
   async function openModel(f: File, parts: File[]): Promise<void> {
     const m = await importModel(f, parts), s = 640;
     const p = engine.newDocument(s, s, { title: m.name, units: 'px' });
     engine.addModel(m.mesh, m.blob, m.key, m.textures, m.name, { x: s / 2, y: s / 2 }, 400);
     p.history.markSaved();
-    toast(modelNote(m, 'Opened'));
+    toast(`Opened ${m.name}: ${modelNote(m)}`);
   }
   async function placeModel(f: File, at: Pt | null, parts: File[], size: number | null = null): Promise<string | null> {
     const p = engine.current;
     if (!p) return null;
     const m = await importModel(f, parts), v = p.viewport, id = engine.addModel(m.mesh, m.blob, m.key, m.textures, m.name, at ?? v.toDoc(v.centerX, v.height / 2), size && size > 0 ? size : 260);
-    toast(modelNote(m, 'Placed'));
+    toast(`Placed ${m.name}: ${modelNote(m)}`);
     return id || null;
   }
 
@@ -518,7 +532,7 @@ export function startApp(): void {
     const base: DxfImportOptions = { units: guess, scale: 1, layout: 'Model', merge: false, fit: 'actual' };
     if (given) return { ...base, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)) } as DxfImportOptions;
     const v = await askForm('DXF Import Options', [
-      { kind: 'note', text: `AutoCAD ${file.version ? `drawing (${file.version})` : 'drawing'}, ${file.layers.size} layer${file.layers.size === 1 ? '' : 's'}${file.units === 'unitless' ? ', no units saved in the file' : ''}.` },
+      { kind: 'note', text: `AutoCAD ${file.version ? `drawing (${file.version})` : 'drawing'}, ${count(file.layers.size, '{0} layer', '{0} layers')}${file.units === 'unitless' ? ', no units saved in the file' : ''}.` },
       { kind: 'select', key: 'layout', label: 'Layout', value: 'Model', choices: file.layouts.map((l) => [l, l === 'Model' ? 'Model space' : l] as const) },
       { kind: 'select', key: 'fit', label: 'Scale', value: 'actual', choices: [['actual', 'Use the drawing units'], ['artboard', 'Fit to a Letter artboard']] },
       { kind: 'select', key: 'units', label: 'One drawing unit is', value: guess, choices: DXF_UNITS },
@@ -542,18 +556,18 @@ export function startApp(): void {
           if (!(e instanceof DwgUnsupportedError)) throw e;
           const conv = await api.dwgToDxf(f);
           file = parseDxf(decodeDxf(conv.bytes));
-          how = ` through ${conv.converter}`;
+          how = conv.converter;
         }
       } else file = parseDxf(decodeDxf(new Uint8Array(await f.arrayBuffer())));
       const o = await dxfOptions(file, dxf);
       if (!o) return null;
       const r = dxfToDoc(file, o, title);
-      return { doc: r.doc, assets: new Map(), title, note: `Opened ${f.name}${how}: ${r.doc.layers.length} layer${r.doc.layers.length === 1 ? '' : 's'}.${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}` };
+      return { doc: r.doc, assets: new Map(), title, note: sentences(how ? `Opened ${f.name} through ${how}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.` : `Opened ${f.name}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.`, r.skipped.length ? `Left out: ${listed(r.skipped)}.` : '') };
     }
     const data = await f.arrayBuffer(), native = readEpsNative(data);
     if (native) return { doc: docFromManifest(native.manifest), assets: native.assets, title, note: '' };
     const r = await readEpsVector(data, title);
-    return { doc: r.doc, assets: r.assets, title, note: `Opened ${f.name} by running its PostScript: paths, fills, strokes, clipping, gradients, images and text.${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}` };
+    return { doc: r.doc, assets: r.assets, title, note: sentences(`Opened ${f.name} by running its PostScript: paths, fills, strokes, clipping, gradients, images and text.`, r.skipped.length ? `Left out: ${listed(r.skipped)}.` : '') };
   }
 
   const useHandles = (): boolean => canLinkHandles() && !caps?.desktop;
@@ -595,7 +609,7 @@ export function startApp(): void {
             if (lower.endsWith('.ai') && isLegacyAi(data)) {
               const r = await readAiLegacy(data, title);
               adopt(r.doc, title, r.assets);
-              toast(`Opened ${f.name}: ${r.doc.layers.length} layer${r.doc.layers.length === 1 ? '' : 's'}.${r.kept.length ? ` Brought in ${r.kept.join(', ')}.` : ''}${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}`);
+              toast(sentences(`Opened ${f.name}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.`, r.kept.length ? `Brought in ${listed(r.kept)}.` : '', r.skipped.length ? `Left out: ${listed(r.skipped)}.` : ''));
               continue;
             }
             const native = await readPdfNative(data);
@@ -611,7 +625,7 @@ export function startApp(): void {
                 if (!g.pdf) {
                   adopt(a.doc, title, a.assets);
                   if (prof.name) toast(`The PDF colours use the CMYK profile ${prof.name}; it is now this document's CMYK working space.`);
-                  toast(`Opened ${f.name}: ${a.doc.layers.length} layer${a.doc.layers.length === 1 ? '' : 's'}, ${a.doc.artboards.length} artboard${a.doc.artboards.length === 1 ? '' : 's'}.${a.kept.length ? ` Brought in ${a.kept.join(', ')}.` : ''}${a.skipped.length ? ` Left out: ${a.skipped.join(', ')}.` : ''}`);
+                  toast(sentences(`Opened ${f.name}: ${count(a.doc.layers.length, '{0} layer', '{0} layers')}, ${count(a.doc.artboards.length, '{0} artboard', '{0} artboards')}.`, a.kept.length ? `Brought in ${listed(a.kept)}.` : '', a.skipped.length ? `Left out: ${listed(a.skipped)}.` : ''));
                   continue;
                 }
                 held = g.pdf;
@@ -632,7 +646,7 @@ export function startApp(): void {
             adopt(tagged.doc, title, r.assets);
             if (tagged.name) toast(`The PDF colours use the CMYK profile ${tagged.name}; it is now this document's CMYK working space.`);
             const subs =r.fonts.slice(0, 4).map(([from, to]) => `${from} as ${to}`).join(', ') + (r.fonts.length > 4 ? ` and ${r.fonts.length - 4} more` : '');
-            toast(`Opened ${f.name}: ${r.pages === 1 ? 'one page as an artboard' : `${r.pages} pages as artboards`}.${r.fonts.length ? ` Fonts not installed, set in their nearest match: ${subs}.` : ''}${r.outlined.length ? ` Type the file gives no characters for was kept as shapes: ${r.outlined.join(', ')}.` : ''}${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}`);
+            toast(sentences(r.pages === 1 ? `Opened ${f.name}: one page as an artboard.` : `Opened ${f.name}: ${r.pages} pages as artboards.`, r.fonts.length ? `Fonts not installed, set in their nearest match: ${subs}.` : '', r.outlined.length ? `Type the file gives no characters for was kept as shapes: ${r.outlined.join(', ')}.` : '', r.skipped.length ? `Left out: ${listed(r.skipped)}.` : ''));
           } else if (f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lower)) {
             const s = await imageSize(f);
             const p = engine.newDocument(s.w, s.h, { title: f.name.replace(/\.[^.]+$/, ''), units: 'px' });
@@ -1580,7 +1594,7 @@ export function startApp(): void {
     const name = String(v.name).trim() || 'Swatches', lib = libraryFromDoc(p.doc, name);
     if (!lib.groups.length) { toast('The document has no swatches to save.', 'error'); return; }
     keepUserSwatchLibrary(lib);
-    if (format === 'ase') { const { blob, skipped } = writeAse(lib); await deliver(blob, `${name}.ase`); if (skipped) toast(`${skipped} gradient or pattern swatch${skipped === 1 ? '' : 'es'} left out of the ASE file.`); }
+    if (format === 'ase') { const { blob, skipped } = writeAse(lib); await deliver(blob, `${name}.ase`); if (skipped) toast(count(skipped, '{0} gradient or pattern swatch left out of the ASE file.', '{0} gradient or pattern swatches left out of the ASE file.')); }
     else await deliver(await libraryProject(name, { swatches: p.doc.swatches, patterns: p.doc.patterns }), `${name}.fpth`);
   }
 
@@ -1686,7 +1700,7 @@ export function startApp(): void {
 
   type Screen = 'standard' | 'menu' | 'full';
   let screen: Screen = 'standard', panelsHidden = false;
-  const applyScreen = (): void => { root.classList.toggle('is-screen-menu', screen === 'menu'); root.classList.toggle('is-screen-full', screen === 'full'); root.classList.toggle('is-panels-hidden', panelsHidden || screen === 'full'); window.dispatchEvent(new Event('resize')); };
+  const applyScreen = (): void => { root.classList.toggle('is-screen-menu', screen === 'menu'); root.classList.toggle('is-screen-full', screen === 'full'); root.classList.toggle('is-panels-hidden', panelsHidden || screen === 'full'); railDock.setShown(!(panelsHidden || screen === 'full')); window.dispatchEvent(new Event('resize')); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && screen === 'full' && !anyDialogOpen()) { screen = 'standard'; applyScreen(); e.preventDefault(); } }, true);
 
   const toolCmd = (id: string): string => `tool-${id}`;
@@ -1756,8 +1770,8 @@ export function startApp(): void {
     { id: 'proof-colors', label: 'Proof Colors', enabled: has, checked: () => isProofing(), run: () => void toggleProofColors(engine) },
     { id: 'send-nodemode', label: 'Send to NodeMode', enabled: has, run: () => void engine.task(async () => { const p = engine.current; if (!p) return; try { const r = exportRegion(p, p.activeArtboard); const b = await exportRaster(p, { region: r, scale: 2, format: 'png', quality: 1, transparent: true }); const res = await api.sendToNodeMode(loadPrefs().nodemodeUrl, p.name, [{ name: p.name, kind: 'image', width: Math.round(r.w * 2), height: Math.round(r.h * 2) }], [{ name: '0.png', blob: b }]); toast(res.placed ? 'Sent to NodeMode: the artwork is on its canvas.' : res.detail ?? 'Uploaded to NodeMode.'); } catch (err) { toast(message(err), 'error'); } }) },
 
-    { id: 'undo', label: () => `Undo${engine.current?.history.undoName ? ` ${engine.current.history.undoName}` : ''}`, keys: ['Mod+Z'], enabled: () => !!engine.current?.history.canUndo, run: () => { typing.end(); engine.undo(); } },
-    { id: 'redo', label: () => `Redo${engine.current?.history.redoName ? ` ${engine.current.history.redoName}` : ''}`, keys: ['Shift+Mod+Z'], enabled: () => !!engine.current?.history.canRedo, run: () => { typing.end(); engine.redo(); } },
+    { id: 'undo', label: () => (engine.current?.history.undoName ? `Undo ${vtx(engine.current.history.undoName)}` : 'Undo'), keys: ['Mod+Z'], enabled: () => !!engine.current?.history.canUndo, run: () => { typing.end(); engine.undo(); } },
+    { id: 'redo', label: () => (engine.current?.history.redoName ? `Redo ${vtx(engine.current.history.redoName)}` : 'Redo'), keys: ['Shift+Mod+Z'], enabled: () => !!engine.current?.history.canRedo, run: () => { typing.end(); engine.redo(); } },
     { id: 'cut', label: 'Cut', keys: ['Mod+X'], enabled: sel, run: () => { void copyToSystem(); engine.cut(); } },
     { id: 'copy', label: 'Copy', keys: ['Mod+C'], enabled: sel, run: () => { engine.copy(); void copyToSystem(); } },
     { id: 'paste', label: 'Paste', keys: ['Mod+V'], enabled: () => has() && !!engine.clipboard, run: () => pasteCommand() },
@@ -1935,7 +1949,7 @@ export function startApp(): void {
     { id: 'layers-flatten', label: 'Flatten Artwork', group: 'Layers', enabled: has, params: { discard_hidden: { type: 'boolean', description: 'true discards hidden layers and hidden art, false keeps hidden layers as they are; when left out and hidden art exists, a dialog asks.' } }, run: (a) => {
       const given = typeof a?.discard_hidden === 'boolean' ? a.discard_hidden : null, n = engine.hiddenArtCount;
       if (given !== null || !n) { engine.flattenArtwork(given === true); return; }
-      void askForm('Flatten Artwork', [{ kind: 'note', text: `${n} hidden layer${n === 1 ? '' : 's'} or object${n === 1 ? '' : 's'} found. Flattening merges every visible layer into one.` }, { kind: 'select', key: 'hidden', label: 'Hidden art', value: 'discard', choices: [['discard', 'Discard hidden art'], ['keep', 'Keep hidden layers']] }], { ok: 'Flatten' }).then((v) => { if (v) engine.flattenArtwork(v.hidden === 'discard'); });
+      void askForm('Flatten Artwork', [{ kind: 'note', text: count(n, '{0} hidden layer or object found. Flattening merges every visible layer into one.', '{0} hidden layers or objects found. Flattening merges every visible layer into one.') }, { kind: 'select', key: 'hidden', label: 'Hidden art', value: 'discard', choices: [['discard', 'Discard hidden art'], ['keep', 'Keep hidden layers']] }], { ok: 'Flatten' }).then((v) => { if (v) engine.flattenArtwork(v.hidden === 'discard'); });
     } },
     { id: 'layers-release-sequence', label: 'Release to Layers (Sequence)', group: 'Layers', enabled: has, params: { id: { type: 'string', description: 'A layer or group id; the selected layer or group when left out.' } }, run: (a) => engine.releaseToLayers('sequence', typeof a?.id === 'string' ? a.id : undefined) },
     { id: 'layers-release-build', label: 'Release to Layers (Build)', group: 'Layers', enabled: has, params: { id: { type: 'string', description: 'A layer or group id; the selected layer or group when left out.' } }, run: (a) => engine.releaseToLayers('build', typeof a?.id === 'string' ? a.id : undefined) },
@@ -2061,6 +2075,7 @@ export function startApp(): void {
     { id: 'reset-panels', label: 'Reset Workspace', run: () => { PanelGroup.resetStates(); titleTools.applyWorkspace(titleTools.workspaceId(), true); } },
     { id: 'toggle-control-bar', label: 'Control Bar', checked: () => stored('formpath.controlBar') === '1', run: () => { const on = stored('formpath.controlBar') !== '1'; store('formpath.controlBar', on ? '1' : '0'); setClass(q(root, '.cv-options'), 'has-control', on); } },
     { id: 'tool-columns', label: 'Two-Column Toolbar', checked: () => toolColumns() === 2, run: () => setToolColumns(toolColumns() === 2 ? 1 : 2) },
+    { id: 'tools-float', label: 'Float Tools', checked: () => railDock.floating, run: () => railDock.setFloating(!railDock.floating) },
     { id: 'rail-open-dock', label: 'Open in the Panel Column', run: () => { if (railTarget) dock.insertPanel(railTarget, 'dock', 99); syncPropsCol(); } },
     { id: 'rail-open-side', label: 'Open in the Properties Column', run: () => { if (railTarget) { store('formpath.propsCol', 'shown'); dock.insertPanel(railTarget, 'side', 99); syncPropsCol(); } } },
     { id: 'rail-hide', label: 'Hide from the Icon Column', run: () => { if (railTarget) dock.toggle(railTarget); syncPropsCol(); } },
@@ -2152,10 +2167,21 @@ export function startApp(): void {
     { label: 'Effect', items: () => ['apply-last-effect', 'last-effect', '-', 'raster-settings', '-', ...effectItems()] },
     { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', { label: 'Interface Size', items: ['ui-zoom-in', 'ui-zoom-out', 'ui-zoom-reset'] }, '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', ...(onLinuxDesktop() ? ['desktop-titlebar'] : []), '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
     { label: 'Plugins', items: () => { const ids = pluginHost.commandIds(); return ['manage-plugins', ...(ids.length ? ['-', ...ids] : [])]; } },
-    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'toggle-control-bar', 'tool-columns', 'reset-panels'] },
+    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'toggle-control-bar', 'tool-columns', 'tools-float', 'reset-panels'] },
     { label: 'Help', items: ['help', { label: 'Demos', items: DEMO_CARDS.map((d) => `demo-${d.id}`) }, '-', 'shortcuts', 'copy-error-log', 'about'] },
   ];
   const menubar = new MenuBar(q(root, '.cv-menubar'), commands, menus);
+  {
+    // The centred window title yields to the menus and the zoom controls: it narrows, then ellipsizes, then hides.
+    const bar = q(root, '.cv-titlebar'), menuEl = q(root, '.cv-menubar'), title = q(root, '.cv-tb-app'), zoom = q(root, '.cv-zoom');
+    menubar.onFit = () => {
+      const b = bar.getBoundingClientRect(), last = [...menuEl.children].filter((n) => !(n as HTMLElement).hidden).pop();
+      const left = Math.max(b.left, last ? last.getBoundingClientRect().right : b.left), right = zoom.getBoundingClientRect().left || b.right;
+      const mid = b.left + b.width / 2, room = Math.floor(2 * Math.min(mid - left, right - mid) - 24);
+      title.style.maxWidth = `${Math.max(0, Math.min(120, room))}px`;
+      setClass(title, 'is-yielded', room < 48);
+    };
+  }
   const catalogue = new Catalogue({ engine, commands, menus: () => menus });
   catalogue.attach();
   agents.catalogue = catalogue;
@@ -2207,7 +2233,7 @@ export function startApp(): void {
         if (!cmd) continue;
         setDisabled(b, !commands.enabled(cmd));
         const label = commands.label(cmd).replace(/\.\.\.$/, ''), keys = commands.keyLabel(cmd);
-        if (!b.classList.contains('cv-mode-btn') || b.dataset.cmd !== 'draw-mode') setTitle(b, keys ? `${label} (${keys})` : label);
+        if (!b.classList.contains('cv-mode-btn') || b.dataset.cmd !== 'draw-mode') setTitle(b, keys ? `${t(label)} (${keys})` : label);
         if (b.classList.contains('cv-icon-btn') && b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
       }
       const p = engine.current;

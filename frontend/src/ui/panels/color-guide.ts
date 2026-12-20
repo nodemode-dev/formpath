@@ -3,7 +3,7 @@ import { cssColor, hex, rgb, solid } from '@formai/vector/engine/paint';
 import type { Color, Engine } from '@formai/vector/engine';
 import { el, setStyleVar, setTitle } from '../dom';
 import { icon } from '../icons';
-import { seg, selectCtl } from './kit';
+import { seg, selectCtl } from '@formai/vector/ui/kit';
 import { libraryColors, SWATCH_LIBRARIES } from '@formai/vector/engine/swatch-libraries';
 import { nearestFn } from '@formai/vector/engine/ops/recolor';
 

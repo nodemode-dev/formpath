@@ -1,6 +1,6 @@
 import { api, socketTo } from '../io/api';
 import { el, q, setClass, setHidden, setText } from './dom';
-import { askForm } from './form-dialog';
+import { askForm } from '@formai/vector/ui/kit';
 import { icon } from './icons';
 import { MarkdownStream } from './markdown';
 

@@ -8,9 +8,9 @@ description: The formpath interface shell. Use for panels (Layers, Properties, C
 ## Where things are
 
 - `src/app.ts`: the composition root. Panels and groups, the dock, the stage, the text editor, file open and save, export, agents, plugins, about 270 menu commands plus one per tool, the menus, the context menu, the keyboard dispatcher, paste and drop, recovery.
-- `ui/stage.ts`: the scene canvas (pasteboard, artboards, grid, art, isolation veil) and the overlay canvas (rulers, guides, selection, handles, smart guides, tool overlay).
-- `ui/panels/`: one module per panel family; `ui/panels/kit.ts` holds the shared controls (`numField` with arithmetic, `slider` wrapped in a gesture, `seg`, `selectCtl`, `check`, `iconButton`, `section`, `row`).
-- `ui/properties.ts`, `ui/layers.ts`, `ui/rail.ts`, `ui/status.ts`, `ui/tabs.ts`, `ui/home.ts`, `ui/app-dialogs.ts`, `ui/form-dialog.ts`.
+- `@formai/vector/ui/kit` (formvector's kit, shared with FormMorpheus; change it in formai-binaries, never in `vendor/`): the Stage (scene and overlay canvases), the rail (`Rail`, `RailDock`: columns, floating and docking, the more-below hint), the options bar, the text editor, Color, Swatches, Gradient, the libraries, Pattern Options, the Layers panel, the graph, perspective and width point dialogs, `askForm`, the Color Picker and the shared controls (`numField`, `slider`, `seg`, `selectCtl`, `check`, `section`, `row`). `startApp` calls `installKit` once.
+- `ui/panels/`: formpath's own panel modules, built from the kit's controls.
+- `ui/properties.ts`, `ui/status.ts`, `ui/tabs.ts`, `ui/home.ts`, `ui/app-dialogs.ts`.
 - Styles: `styles/tokens.css` (every colour, size and z-index), `shell.css`, `panels.css`, `dialogs.css`, `formpath.css`.
 
 ## Commands

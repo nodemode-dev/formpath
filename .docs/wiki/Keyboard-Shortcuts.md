@@ -2,13 +2,16 @@
 
 Ctrl stands for Command on a Mac. Help > Keyboard Shortcuts in the app lists every command and lets you change them.
 
+The app writes a key the same way in its menus, tooltips, command search and tool flyouts: Ctrl, then Alt, then Shift, in the app's language (Strg+Umschalt+Z in German), and as symbols in Apple's order on a Mac (⌥⇧⌘K). The tables below give the keys, whatever order they are written in.
+
 | Tools | Key |
 | --- | --- |
 | Selection, Direct Selection | V, A |
 | Magic Wand, Lasso | Y, Q |
 | Pen, Add, Delete Anchor Point, Anchor Point, Curvature | P, =, -, Shift+C, Shift+~ |
 | Rectangle, Ellipse, Line Segment | M, L, \\ |
-| Pencil, Paintbrush, Blob Brush, Vector Brush, Eraser, Scissors | N, B, Shift+B, Shift+F, Shift+E, C |
+| Pencil, Paintbrush, Blob Brush, Vector Brush, Eraser, Stroke Eraser, Scissors | N, B, Shift+B, Shift+F, Shift+E, Shift+Z, C |
+| Fill, Close Gap | Shift+Y, Shift+U |
 | Rotate, Reflect, Scale, Free Transform, Pin Warp, Width, Warp, Magnet | R, O, S, E, J, Shift+W, Shift+R, Shift+K |
 | Dimension | Shift+I |
 | Column Graph (the graph tools' slot) | Shift+G |
@@ -45,6 +48,7 @@ Ctrl stands for Command on a Mac. Help > Keyboard Shortcuts in the app lists eve
 | Deselect, All on Active Artboard | Shift+Ctrl+A, Alt+Ctrl+A |
 | Character, Paragraph | Ctrl+T, Alt+Ctrl+T |
 | Linked Palette | Alt+Ctrl+L |
+| Brush Strokes | Alt+Ctrl+K |
 | Check Spelling | Ctrl+I |
 | Preferences, Keyboard Shortcuts | Ctrl+K, Alt+Shift+Ctrl+K |
 | Make Blend, Release Blend | Alt+Ctrl+B, Alt+Shift+Ctrl+B |

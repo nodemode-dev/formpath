@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.74.0" src="https://img.shields.io/badge/version-0.74.0-eef0f4?style=flat-square">
+  <img alt="version 0.75.0" src="https://img.shields.io/badge/version-0.75.0-eef0f4?style=flat-square">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript%20%2B%20Vite-vanilla-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%2B%20FastAPI-engine-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.74.0" src="https://img.shields.io/badge/status-Live%20--%20v0.74.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.75.0" src="https://img.shields.io/badge/status-Live%20--%20v0.75.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -129,7 +129,7 @@ Twenty-six themes, light and dark, and an interface size from 50 to 200% are in 
 - **Desktop:** a Tauri 2 shell that starts the engine as a sidecar.
 - **Android:** a Kotlin shell where Chaquopy runs the same engine and a WebView shows the same window (`android/`).
 - **UI:** keyed DOM patching and a pre-paint theme boot, so changes do not flash or re-render.
-- **Size:** about 65,600 lines of TypeScript, 2,500 of CSS, 11,400 of Python and 1,200 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
+- **Size:** about 38,200 lines of TypeScript, 2,500 of CSS, 11,700 of Python and 1,300 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
 - **Tested:** Vitest suites for `.fpth`, SVG, PDF, Pathfinder and type outlines, plus pytest suites for the engine guard, consent, MCP, versions and project files.
 
 ## Download

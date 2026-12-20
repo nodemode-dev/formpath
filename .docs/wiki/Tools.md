@@ -17,11 +17,14 @@ Tools live in formvector's `tools/` (`@formai/vector/tools`, source in formai-bi
 | `graph.ts` | Column, Stacked Column, Bar, Stacked Bar, Line, Area, Scatter, Pie and Radar Graph (live graph groups from `engine/graph.ts`; the Graph Data window is formpath's `frontend/src/ui/panels/graph-data.ts`) |
 | `type.ts` | Type, Area Type, Type on a Path, Vertical Type, Vertical Area Type, Vertical Type on a Path, Touch Type |
 | `view.ts` | Hand, Rotate View, Zoom, Artboard |
-| `extras/vbrush/` | Vector Brush (Shift+F, Paintbrush slot): a stroke kept as a path holding its outline, with its centre line in `ext['formvector.vbrush']`; Convert to Path |
+| `extras/vbrush/` | Vector Brush (Shift+F, Paintbrush slot): a `stroke` node (centre line, widths, style); Convert to Path; Snap reach |
+| `extras/erase/` | Stroke Eraser (Shift+Z, Eraser slot): cuts strokes and fills, five Erase modes |
+| `extras/fill/` | Fill (Shift+Y) and Close Gap (Shift+U), Shape Builder slot: fill closed areas between lines, invisible gap lines |
 | `extras/magnet/` | Magnet (Shift+K, Warp slot): pulls anchors and handles inside the circle by (1-(d/r)^2)^3 and adds no points |
 | `extras/palette/` | The Linked Palette panel module (not a tool); formpath shows it as a tab in the Color group |
+| `extras/strokes/` | The Brush Strokes panel module; a tab in the Stroke group |
 
-The extras (ported from FormMorpheus) register through `registerExtras(ICONS)` in `startApp`, after the built-in tools; panel modules from `EXTRA_PANELS` are drawn by the options bar renderer (`OptionsBar.build`) as dock tabs.
+The extras (ported from FormMorpheus) register through `registerExtras(ICONS, { set: 'all', strokeKind: true })` in `startApp`, after the built-in tools, so formpath has the same tools as FormMorpheus and brush strokes are `stroke` nodes; `setDirectFalloff(true)` gives Direct Selection its Falloff option. Panel modules from `ALL_EXTRA_PANELS` are drawn by the options bar renderer (`OptionsBar.build`) as dock tabs in their home group. Every exporter lowers the document first (`io/lower.ts`), so strokes are written as the paths they draw; the formpath data embedded in SVG, PDF and EPS keeps them as strokes.
 
 The stage hands each tool a `ToolContext`: the engine, the view, the paint tokens, `snap` (point, grid, smart alignment and angle construction) and `snapRect`, `redraw`, `typeAt` and `invalidateTargets`.
 

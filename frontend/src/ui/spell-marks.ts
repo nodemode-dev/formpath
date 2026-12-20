@@ -2,7 +2,7 @@ import { allNodes } from '@formai/vector/engine/doc';
 import { plainText, selectionQuads } from '@formai/vector/engine/text';
 import type { Engine, Pt, TextNode } from '@formai/vector/engine';
 import type { Project } from '@formai/vector/engine/project';
-import { paint } from './palette';
+import { paint } from '@formai/vector/ui/kit';
 import { misspelledRanges, resetSpellCache, type MisspelledRange } from './panels/spelling';
 
 const DEBOUNCE = 350;

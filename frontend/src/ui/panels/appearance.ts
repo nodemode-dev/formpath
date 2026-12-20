@@ -1,4 +1,5 @@
 import { nodeLabel, ownLabel } from '@formai/vector/engine/doc';
+import { t as tr } from '../../i18n';
 import { effectDef } from '@formai/vector/engine/effects';
 import { basicAppearance, emptyAppearance, fill, NONE, solid, stroke, BLACK, WHITE } from '@formai/vector/engine/paint';
 import { renderNode } from '@formai/vector/engine/render';
@@ -6,9 +7,7 @@ import type { Appearance, Color, Effect, Engine, GraphicStyle, Paint, VNode } fr
 import { STYLE_LIBRARIES } from '@formai/vector/engine/style-libraries';
 import { el, patchList, q, setClass, setDisabled, setHidden, setOwnText, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
-import { askForm } from '../form-dialog';
-import { paintCss } from '../rail';
-import { selectCtl } from './kit';
+import { askForm, paintCss, selectCtl } from '@formai/vector/ui/kit';
 import { effectDialog, type EffectSlot } from './preview-edit';
 
 type RowKind = 'stroke' | 'fill' | 'effect' | 'item-effect' | 'contents' | 'opacity';
@@ -142,7 +141,9 @@ export class AppearancePanel {
     const out: Row[] = [];
     for (let i = n.ap.items.length - 1; i >= 0; i--) {
       const it = n.ap.items[i];
-      out.push({ key: `i${i}`, kind: it.kind, index: i, item: i, label: it.kind === 'stroke' ? `Stroke  ${Math.round(it.width * 100) / 100} pt${it.dash.length ? ' dashed' : ''}${it.brush ? ' brush' : ''}` : 'Fill', paint: it.paint, visible: it.visible });
+      const w = it.kind === 'stroke' ? Math.round(it.width * 100) / 100 : 0;
+      const label = it.kind !== 'stroke' ? 'Fill' : it.dash.length && it.brush ? `Stroke  ${w} pt dashed brush` : it.dash.length ? `Stroke  ${w} pt dashed` : it.brush ? `Stroke  ${w} pt brush` : `Stroke  ${w} pt`;
+      out.push({ key: `i${i}`, kind: it.kind, index: i, item: i, label, paint: it.paint, visible: it.visible });
       it.effects.forEach((e, k) => out.push({ key: `i${i}e${k}`, kind: 'item-effect', index: k, item: i, label: fxLabel(e), visible: e.visible }));
     }
     if (n.kind === 'group' || n.kind === 'layer') out.push({ key: 'c', kind: 'contents', index: 0, item: -1, label: 'Contents', visible: true });
@@ -157,7 +158,7 @@ export class AppearancePanel {
     const n = this.target(), count = this.engine.selected().length, layer = n?.kind === 'layer';
     if (!n || n.id !== this.pickedFor) { this.picked = null; this.pickedFor = n?.id ?? null; }
     const linked = this.engine.graphicStyleOf(n), style = linked ? this.engine.doc?.styles.find((s) => s.id === linked)?.name ?? '' : '';
-    setOwnText(q(this.head, '.cv-appp-kind'), n ? (layer ? 'Layer' : count > 1 ? 'Mixed Objects' : n.kind === 'path' ? 'Path' : n.kind === 'text' ? 'Type' : nodeLabel(n)) : 'No Selection', !!n && !layer && count <= 1 && n.kind !== 'path' && n.kind !== 'text' && ownLabel(n));
+    setOwnText(q(this.head, '.cv-appp-kind'), n ? (layer ? 'Layer' : count > 1 ? 'Mixed Objects' : n.kind === 'path' ? 'Path' : n.kind === 'text' ? 'Type' : ownLabel(n) ? nodeLabel(n) : tr(nodeLabel(n))) : 'No Selection', !!n && !layer && count <= 1 && n.kind !== 'path' && n.kind !== 'text' && ownLabel(n));
     setOwnText(q(this.head, '.cv-appp-name'), n && (layer || count === 1) ? [layer ? nodeLabel(n) : n.name ?? '', style].filter(Boolean).join(' · ') : '', !!n && (layer || count === 1) && !!n.name);
     patchList<Row>(this.list, this.rows(), {
       key: (r) => r.key,
