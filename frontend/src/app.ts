@@ -2171,6 +2171,17 @@ export function startApp(): void {
     { label: 'Help', items: ['help', { label: 'Demos', items: DEMO_CARDS.map((d) => `demo-${d.id}`) }, '-', 'shortcuts', 'copy-error-log', 'about'] },
   ];
   const menubar = new MenuBar(q(root, '.cv-menubar'), commands, menus);
+  {
+    // The centred window title yields to the menus and the zoom controls: it narrows, then ellipsizes, then hides.
+    const bar = q(root, '.cv-titlebar'), menuEl = q(root, '.cv-menubar'), title = q(root, '.cv-tb-app'), zoom = q(root, '.cv-zoom');
+    menubar.onFit = () => {
+      const b = bar.getBoundingClientRect(), last = [...menuEl.children].filter((n) => !(n as HTMLElement).hidden).pop();
+      const left = Math.max(b.left, last ? last.getBoundingClientRect().right : b.left), right = zoom.getBoundingClientRect().left || b.right;
+      const mid = b.left + b.width / 2, room = Math.floor(2 * Math.min(mid - left, right - mid) - 24);
+      title.style.maxWidth = `${Math.max(0, Math.min(120, room))}px`;
+      setClass(title, 'is-yielded', room < 48);
+    };
+  }
   const catalogue = new Catalogue({ engine, commands, menus: () => menus });
   catalogue.attach();
   agents.catalogue = catalogue;

@@ -265,6 +265,13 @@ formpath wrote its own shortcuts (Shift+Ctrl+Z, English modifier names) while th
 
 A panel opened from the icon column is moved into a fly-out in `#overlay-root`, and the paint menu lives there too, outside the `.cv-app.cv-kit` root, so formpath's own `.cv-seg` rules styled their segment rows and Japanese グラデーション in the Swatches panel wrapped onto two lines. Both hosts now carry `cv-kit`, so the kit's rule applies as it does in the docked column: labels stay on one line, and a row that does not fit tightens, then ellipsizes, with the full label in its tooltip. Checked in German, Japanese, Russian and English at 1366x768 and at 1470x956 at scale 2; formpath has no Arabic table, so the Arabic run shows English.
 
+### src/ui/menu.ts, src/app.ts, src/styles/shell.css · the menubar and the window title in every language
+- refers-to: src/ui/menu.ts :: MenuBar fit, onFit, the More menu; src/app.ts :: menubar.onFit (the title); src/styles/shell.css :: .cv-titlebar columns, .cv-menubar, .cv-menu-btn, .cv-tb-app.is-yielded
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+In Japanese and Russian at 1366 wide the menus needed more room than the title bar had: the grid squeezed the menubar's auto column to its min-content, so Japanese labels broke between characters, and the window title, centred over the window, sat on top of the last menus. Menu buttons no longer wrap, the menubar's column can shrink below its content and clips, and `MenuBar.fit` (on a resize of the title bar or a change of labels, in the frame before paint) moves the menus that do not fit, from the right, into a More menu at the end of the bar, where each is a submenu with its own rows. Bars that scroll on phones and tablets keep every menu. The title then takes the room left between the last menu and the zoom controls: it narrows, ellipsizes and, under 48 px, hides. At 1180 wide the bar used to run past the window's right edge in English too; it now ends inside it, with the menus that do not fit under More. Checked in all 25 languages and English at 1366x768, 1470x956 and 1180x820 at scale 2: no menu label wraps, and the title never overlaps a menu.
+
 ### src/app.ts · the formvector extras: Vector Brush, Magnet, Linked Palette
 - refers-to: src/app.ts :: startApp registerExtras(ICONS), extraTabs, the color-group PanelGroup, the extra panel sync after OptionsBar, the panel-* commands' keys; src/ui/options.ts :: OptionsBar.build, OptionGroup; src/ui/dock.ts :: TAB_ICONS linked-palette; src/ui/titlebar-tools.ts :: COMMON_HOMES linked-palette; src/styles/formpath.css :: .cv-xpanel; src/i18n/keys.json and every locale
 - kind: rationale
