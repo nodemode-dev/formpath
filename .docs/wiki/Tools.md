@@ -23,6 +23,7 @@ Tools live in formvector's `tools/` (`@formai/vector/tools`, source in formai-bi
 | `extras/magnet/` | Magnet (Shift+K, Warp slot): pulls anchors and handles inside the circle by (1-(d/r)^2)^3 and adds no points |
 | `extras/palette/` | The Linked Palette panel module (not a tool); formpath shows it as a tab in the Color group |
 | `extras/strokes/` | The Brush Strokes panel module; a tab in the Stroke group |
+| `extras/styles/` | The Style Palette panel module, the style kinds, stamps on lines and fills; a tab in the Stroke group |
 
 The extras (ported from FormMorpheus) register through `registerExtras(ICONS, { set: 'all', strokeKind: true })` in `startApp`, after the built-in tools, so formpath has the same tools as FormMorpheus and brush strokes are `stroke` nodes; `setDirectFalloff(true)` gives Direct Selection its Falloff option. Panel modules from `ALL_EXTRA_PANELS` are drawn by the options bar renderer (`OptionsBar.build`) as dock tabs in their home group. Every exporter lowers the document first (`io/lower.ts`), so strokes are written as the paths they draw; the formpath data embedded in SVG, PDF and EPS keeps them as strokes.
 

@@ -48,6 +48,7 @@ The app writes a key the same way in its menus, tooltips, command search and too
 | Deselect, All on Active Artboard | Shift+Ctrl+A, Alt+Ctrl+A |
 | Character, Paragraph | Ctrl+T, Alt+Ctrl+T |
 | Linked Palette | Alt+Ctrl+L |
+| Style Palette | Alt+Ctrl+Y |
 | Brush Strokes | Alt+Ctrl+K |
 | Check Spelling | Ctrl+I |
 | Preferences, Keyboard Shortcuts | Ctrl+K, Alt+Shift+Ctrl+K |

@@ -34,6 +34,7 @@ ATTR = re.compile(r'\b(title|placeholder|aria-label|alt)="([^"]*)"')
 TAGTEXT = re.compile(r">([^<>]+)<")
 NAMED = re.compile(r"\{([A-Za-z_]\w*)\}")
 IGNORE = I18N / "ignore.json"
+KEEP = I18N / "keep.json"
 READOUTS = {"W", "H", "W:", "H:"}
 NOT_TEXT = re.compile(r"(^[Mm]\s*-?[\d.][\d\s.,MmLlHhVvCcSsQqTtAaZz-]*$)|(^X-[\w-]+$)|(^(Key[A-Z]|Digit\d)$)|(^([a-z][\w]*-[\w{}-]*\s*)+$)")
 
@@ -171,6 +172,8 @@ def harvest() -> list[str]:
     for path in [ROOT / "frontend" / "index.html"]:
         harvest_html(path.read_text(encoding="utf-8"), keys)
     keys -= set(json.loads(IGNORE.read_text(encoding="utf-8"))) if IGNORE.is_file() else set()
+    # interface words the harvest takes for code (UPPERCASE, lowercase), kept by name
+    keys |= set(json.loads(KEEP.read_text(encoding="utf-8"))) if KEEP.is_file() else set()
     return sorted(keys, key=lambda s: (s.lower(), s))
 
 

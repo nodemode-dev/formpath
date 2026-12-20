@@ -2,6 +2,15 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.76.0 · 2026-12-20
+
+- **Canvas Only**, a new workspace: every panel on the thin icon rail, each opening as a popup, no Properties column and no rulers, and the dock's column given to the canvas. Tab then hides the rail and the tools too. Window, **Workspace** lists the workspaces with **Save Workspace...** and Reset Workspace.
+- **Style Palette** (Window > Style Palette, Alt+Ctrl+Y, in the Stroke group): brush, stamp and pattern styles as thumbnails. A click on a kind under New Style makes a style and gives it to the selection; Apply to Stroke, Apply to Fill and Remove from Fill choose where. Stamp styles have the settings of Moho's Stroke Brushes: Size variation and its scale, Angle jitter and drift, Hue and Brightness drift, Pressure sets opacity, Merge overlaps, One shape per stamp, Random order and a Mixed shapes kind. A stamp style on a fill covers the shape with stamps. The Linked Palette keeps the swatches.
+- Properties, Transform and Stroke are the shared vector library's panels, the same ones FormMorpheus's Vector Studio has.
+- Every menu and dialog in the window's language: the Effect menu's items, the Keyboard Shortcuts list, the Warp styles, the perspective grid planes, UPPERCASE and lowercase, the print preview's label and the New dialog's preset names were in English in every language.
+- A registered panel's labels keep one line in every language, and the Layers panel's clipping mask button works on a sublayer.
+- formvector 0.3.4.
+
 ## 0.75.1 · 2026-12-20
 
 - Menus and lists open above the panel they come from. In a panel opened from the icon column, the Character panel's font list, the Appearance panel's effect menu and the lists in Stroke, Graphic Styles and the swatch libraries opened under the panel and could not be used.

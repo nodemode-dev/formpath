@@ -1,7 +1,7 @@
 import { geomBounds, selectionBounds, visualBounds } from '@formai/vector/engine/bounds';
 import { findNode, inDocOrder, nodeLabel, updateNodes } from '@formai/vector/engine/doc';
 import { EFFECTS, effectDef, isItemEffect, WIDTH_PROFILES, widthProfileNamed } from '@formai/vector/engine/effects';
-import { customProfileNames, saveWidthProfile } from '../io/width-profiles';
+import { customProfileNames, saveWidthProfile } from '@formai/vector/ui/kit';
 import { STYLE_LIBRARIES, styleLibrary } from '@formai/vector/engine/style-libraries';
 import { LIGHT_LIMIT, LIGHTING_PRESETS, lightsToParam, ROTATION_PRESETS, SURFACE_CHOICES, surfaceSpecs, surfacesToParam, type SurfSpec } from '@formai/vector/engine/threed';
 import { modelSiblings } from '../io/model';

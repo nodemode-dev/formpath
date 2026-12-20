@@ -45,7 +45,7 @@ export class NewDocumentDialog extends Dialog {
     super('New Document', 640);
     for (const p of ARTBOARD_PRESETS) {
       const b = el<HTMLButtonElement>(`<button class="cv-newdoc-preset" type="button" role="option"><span class="cv-newdoc-card"></span><span class="cv-newdoc-name"></span><span class="cv-newdoc-size"></span></button>`);
-      setText(q(b, '.cv-newdoc-name'), p.label.replace(/ \d.*$/, ''));
+      setText(q(b, '.cv-newdoc-name'), t(p.label).replace(/ \d.*$/, ''));
       setText(q(b, '.cv-newdoc-size'), `${Math.round(p.w)} × ${Math.round(p.h)}`);
       const card = q(b, '.cv-newdoc-card'), k = 44 / Math.max(p.w, p.h);
       card.style.width = `${Math.max(8, Math.round(p.w * k))}px`; card.style.height = `${Math.max(8, Math.round(p.h * k))}px`;
