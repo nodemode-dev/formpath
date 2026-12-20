@@ -11,6 +11,7 @@ import { typing } from '../text-editor';
 import { aliasesOf, families, glyphAlternates, glyphList, isVariableFamily, stylesOf, ensureFace, variationOf, type VariationAxis, type VariationInfo } from '../../io/fonts';
 import { typeDefaults } from '@formai/vector/tools/type';
 import { check, numField, row, section, seg, selectCtl, slider, type Ctl } from './kit';
+import { count as countOf } from '../../i18n';
 
 function texts(e: Engine): TextNode[] { return e.selected().filter((n): n is TextNode => n.kind === 'text'); }
 
@@ -490,5 +491,5 @@ export async function findReplaceDialog(engine: Engine): Promise<void> {
     if (spans.some((s, i) => s.text !== t.spans[i].text)) engine.setTextSpans(t.id, spans, 'Find and Replace');
   }
   engine.endGesture();
-  engine.notice(count ? `Replaced ${count} occurrence${count === 1 ? '' : 's'}.` : 'No matches.');
+  engine.notice(count ? countOf(count, 'Replaced {0} occurrence.', 'Replaced {0} occurrences.') : 'No matches.');
 }

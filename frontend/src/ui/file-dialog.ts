@@ -2,6 +2,7 @@ import { api } from '../io/api';
 import { Dialog } from './dialogs';
 import { el, patchList, q, setClass, setDisabled, setText, setTitle, setValue } from './dom';
 import { icon } from './icons';
+import { count } from '../i18n';
 
 const LAST = 'formpath.linkFolder';
 interface Entry { key: string; name: string; path: string; dir: boolean; size?: number }
@@ -81,7 +82,7 @@ export class FilePathDialog extends Dialog {
         create: (x) => { const n = el(`<div class="cv-fpd-row" role="option">${icon(x.dir ? 'folder' : 'image', 14)}<span class="cv-fpd-name"></span><span class="cv-fpd-size"></span></div>`); n.dataset.path = x.path; n.dataset.dir = x.dir ? '1' : '0'; setText(q(n, '.cv-fpd-name'), x.name); setText(q(n, '.cv-fpd-size'), x.size !== undefined ? kb(x.size) : ''); setTitle(n, x.path); return n; },
         update: (n, x) => setClass(n, 'is-active', !x.dir && x.path === this.picked.value),
       });
-      if (this.mode === 'folder') setText(this.note, `${r.files.length} image ${r.files.length === 1 ? 'file' : 'files'} in this folder.`);
+      if (this.mode === 'folder') setText(this.note, count(r.files.length, '{0} image file in this folder.', '{0} image files in this folder.'));
       else if (!rows.length) setText(this.note, 'This folder has no images or subfolders.');
       this.syncOk();
     } catch (err) {

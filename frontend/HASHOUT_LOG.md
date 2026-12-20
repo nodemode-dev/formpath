@@ -2789,6 +2789,13 @@ The Direct Selection tool draws a circle-and-dot widget inside every corner of t
 
 ## src/i18n/index.ts
 
+### src/i18n/index.ts · count() and whole templates for run-time strings
+- refers-to: src/i18n/index.ts :: count; ../setup/i18n.py :: CODEISH; src/i18n/ignore.json; src/app.ts :: sentences, listed, modelNote, the open and place toasts, the ASE and Flatten notes; src/ui/layers.ts, tabs.ts, print-dialog.ts, file-dialog.ts, app-dialogs.ts; src/ui/panels/actions.ts, appearance.ts, assistant.ts, find-font.ts, gen-options.ts, generative.ts, recolor.ts, text-to-vector.ts, type.ts, variables.ts; src/io/ai-legacy.ts, gen-options.ts :: describeRef, generative.ts, psd-read.ts; src/i18n/keys.json and every locale
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+Counted strings were built as `${n} layer${n === 1 ? '' : 's'}`, so the key held a `{1}` that stood for the English `s`, and every language either showed that suffix or dropped the plural. `count(n, one, other)` picks one of two whole templates (`'{0} layer'`, `'{0} layers'`) and fills in the number, so each form is its own row and a language words it as it needs; ru, uk, pl and cs use the `Noun: {0}` form where the noun would otherwise decline. Messages of several sentences (the open and place toasts, the DXF and EPS notes, Imported and Exported in Variables) are now one template per sentence, and `sentences()` and `listed()` in `app.ts` translate each sentence and each list item with `t()` before joining, because the page translator matches only a whole text node and a joined English list never matched a key. `describeRef` returns its parts for the same reason. The harvester's `CODEISH` test dropped every template that starts with a placeholder followed by fewer than two lowercase words (`{0} Layers`, `{0} brushes. Click one...`), so those were never translated; it now keeps one or more words, and the PDF and PostScript operator strings this would have pulled in (`{0} Tj`, `{0} setgray` and the like) and the font style `{0} Italic` are in `ignore.json`. The 162 rows every language missed on 0.74.0 (five of them became whole templates), the new template rows and six library templates the harvester now reads are translated by hand in all 25 languages and came in through `./formpath i18n import`, then `prune`; `./formpath i18n check` passes. Agent and MCP text in `automation/` stays English as before.
+
 ### src/i18n/index.ts · 26 languages
 - refers-to: src/i18n/index.ts :: LANGUAGES, initLanguage, t, lookup, walk, SKIP; src/i18n/keys.json; src/i18n/locales/*.json; src/main.ts; src/ui/app-dialogs.ts (Interface, Language)
 - kind: explainer

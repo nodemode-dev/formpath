@@ -5,6 +5,7 @@ import { el, patchList, q, setClass, setHtml, setStyleVar, setText, setTitle } f
 import { icon } from './icons';
 import { askForm } from './form-dialog';
 import { LAYER_COLORS } from '@formai/vector/engine/doc';
+import { count } from '../i18n';
 
 interface Row { node: VNode; depth: number; layer: LayerNode; container: boolean; open: boolean; y: number }
 
@@ -89,7 +90,7 @@ export class LayersPanel {
     this.flatRows = rows; this.tops = tops; this.sel = sel; this.anc = anc; this.span = [-1, -1];
     this.paint();
     const layers = p?.doc.layers.length ?? 0;
-    setText(this.count, p ? `${layers} Layer${layers === 1 ? '' : 's'}` : '');
+    setText(this.count, p ? count(layers, '{0} Layer', '{0} Layers') : '');
   }
 
   private paint(): void {

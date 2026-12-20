@@ -1,5 +1,6 @@
 import type { CmykToRgb } from './tiff-read';
 import { decodeText } from './text-decode';
+import { count } from '../i18n';
 
 export interface PsdInfo {
   width: number;
@@ -354,8 +355,8 @@ export async function readPsdLayers(data: ArrayBuffer, cmyk?: CmykToRgb | null):
     stack[stack.length - 1].push({ kind: 'layer', name, visible: r.visible, opacity: r.opacity * r.fill, blend: r.blend, left: r.left, top: r.top, w, h, rgba, text: r.text, clipped: r.clipping });
   }
   while (stack.length > 1) { const k = stack.pop() as PsdNode[]; stack[stack.length - 1].push(...k); }
-  if (texts) notes.push(`${texts} type ${texts === 1 ? 'layer comes' : 'layers come'} in as pixels`);
-  if (masks) notes.push(`${masks} layer ${masks === 1 ? 'mask is' : 'masks are'} applied to the pixels`);
-  if (clipped) notes.push(`${clipped} clipping ${clipped === 1 ? 'mask is' : 'masks are'} not applied`);
+  if (texts) notes.push(count(texts, '{0} type layer comes in as pixels', '{0} type layers come in as pixels'));
+  if (masks) notes.push(count(masks, '{0} layer mask is applied to the pixels', '{0} layer masks are applied to the pixels'));
+  if (clipped) notes.push(count(clipped, '{0} clipping mask is not applied', '{0} clipping masks are not applied'));
   return { width: psd.width, height: psd.height, nodes: stack[0], skipped, notes };
 }

@@ -9,6 +9,7 @@ import { DEFAULT_CHAR, DEFAULT_PARA } from '@formai/vector/engine/text';
 import { zstdDecompress } from './ai-zstd';
 import { parseStyles, resolveStyle, type PaintRead, type StyleHost, type StyleResult } from './ai-styles';
 import { csOf, psDecode, psUni } from './text-decode';
+import { count as countOf } from '../i18n';
 import type { Anchor, Appearance, BlendMode, BrushDef, Color, CompoundNode, Doc, GradientStop, ImageNode, LayerNode, Mat, Paint, PathData, PathNode, PatternDef, Span, SubPath, SymbolDef, TextNode, Units, VNode } from '@formai/vector/engine';
 
 export interface AiRead { doc: Doc; assets: Map<string, Blob>; skipped: string[]; unknown: string[]; version: string; kept: string[] }
@@ -908,16 +909,16 @@ function buildDefs(rd: Reader, doc: Doc): string[] {
   if (symbols.length) sk.add('which artwork is an instance of which symbol (placed symbols stay as their artwork)');
   if (brushes.length) sk.add('which strokes use each brush (brushed strokes stay as expanded paths)');
   const kept: string[] = [];
-  if (patterns.length) kept.push(`${patterns.length} pattern swatch${patterns.length === 1 ? '' : 'es'}`);
-  if (symbols.length) kept.push(`${symbols.length} symbol${symbols.length === 1 ? '' : 's'}`);
-  if (brushes.length) kept.push(`${brushes.length} brush${brushes.length === 1 ? '' : 'es'}`);
-  if (gstyles.length) kept.push(`${gstyles.length} graphic style${gstyles.length === 1 ? '' : 's'}`);
+  if (patterns.length) kept.push(countOf(patterns.length, '{0} pattern swatch', '{0} pattern swatches'));
+  if (symbols.length) kept.push(countOf(symbols.length, '{0} symbol', '{0} symbols'));
+  if (brushes.length) kept.push(countOf(brushes.length, '{0} brush', '{0} brushes'));
+  if (gstyles.length) kept.push(countOf(gstyles.length, '{0} graphic style', '{0} graphic styles'));
   return kept;
 }
 
 function styleNotices(rd: Reader, kept: string[]): void {
   const s = rd.styleStats, sk = rd.meta.skipped;
-  if (s.objects) kept.push(`${s.objects} styled object${s.objects === 1 ? '' : 's'} as editable source art${s.effects ? ` with ${s.effects} live effect${s.effects === 1 ? '' : 's'}` : ''}`);
+  if (s.objects) kept.push(s.effects ? `${countOf(s.objects, '{0} styled object', '{0} styled objects')} as editable source art with ${countOf(s.effects, '{0} live effect', '{0} live effects')}` : countOf(s.objects, '{0} styled object as editable source art', '{0} styled objects as editable source art'));
   if (s.kept.size) sk.add(`live effects with no formpath equivalent, kept as Illustrator's expanded art (${[...s.kept].join(', ')})`);
 }
 
@@ -972,6 +973,6 @@ export async function buildAi(text: string, title: string, early: Set<string>, o
   if (!doc.layers.some((l) => count(l.children))) throw new Error(`No Illustrator artwork found in this file${meta.skipped.size ? `; it holds ${[...meta.skipped].join(', ')}` : ''}.`);
   const unknown = [...rd.unknown];
   const skipped = [...meta.skipped];
-  if (unknown.length) skipped.push(`${unknown.length} operator${unknown.length === 1 ? '' : 's'} it does not know`);
+  if (unknown.length) skipped.push(countOf(unknown.length, '{0} operator it does not know', '{0} operators it does not know'));
   return { doc, assets, skipped, unknown, version: meta.version, kept };
 }

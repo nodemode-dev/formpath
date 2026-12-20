@@ -3,6 +3,7 @@ import { hex, parseColor } from '@formai/vector/engine/paint';
 import { describeRef, GEN_EFFECTS, GEN_STYLES, GEN_TONES, MAX_PALETTE, resolvePalette, styleReference, type GenCommon, type StyleRef } from '../../io/gen-options';
 import { el, patchList, setClass, setDisabled, setStyleVar, setText } from '../dom';
 import { check, row, section, selectCtl, slider } from './kit';
+import { t } from '../../i18n';
 
 const TONE_CHOICES: ReadonlyArray<readonly [string, string]> = [...GEN_TONES.map((t) => [t.id, t.label] as const), ['reference', 'Style reference colours'], ['custom', 'Custom palette']];
 
@@ -85,7 +86,7 @@ export class GenOptionsUi {
     this.style.set(this.o.style);
     const pal = this.palette();
     Array.from(this.chips.children).forEach((c, i) => { setStyleVar(c as HTMLElement, '--chip', pal[i] ? hex(pal[i]) : 'transparent'); setClass(c as HTMLElement, 'is-empty', !pal[i]); });
-    setText(this.refNote, this.note || (this.ref ? `Reference: ${describeRef(this.ref)}.` : 'No style reference. Select artwork or an image, then press Use Selection.'));
+    setText(this.refNote, this.note || (this.ref ? `Reference: ${describeRef(this.ref).map((b) => t(b)).join(', ')}.` : 'No style reference. Select artwork or an image, then press Use Selection.'));
     setDisabled(this.use, this.busy);
     setDisabled(this.clear, this.busy || !this.ref);
   }

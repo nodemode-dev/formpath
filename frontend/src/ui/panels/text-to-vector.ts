@@ -6,6 +6,7 @@ import { el, setClass, setDisabled, setText } from '../dom';
 import { GenOptionsUi } from './gen-options';
 import { ModelPanel, paintPreview, textArea, tiles } from './generative';
 import { page, row, section, seg } from './kit';
+import { count } from '../../i18n';
 
 export class TextToVectorPanel extends ModelPanel {
   readonly body = page('cv-genp cv-t2vp');
@@ -48,13 +49,13 @@ export class TextToVectorPanel extends ModelPanel {
     await this.refresh(true);
     if (!this.state.ready) { this.note = this.state.message; this.sync(); return; }
     if (!this.engine.current) { this.note = 'Open a document first.'; this.sync(); return; }
-    this.busy = true; this.results = []; this.picked = -1; this.note = `Asking ${this.state.model} for ${this.o.variations} variation${this.o.variations === 1 ? '' : 's'}.`;
+    this.busy = true; this.results = []; this.picked = -1; this.note = `Asking ${this.state.model} for ${count(this.o.variations, '{0} variation', '{0} variations')}.`;
     this.sync();
     try {
       this.results = await textToVectorVariations({ ...this.opts.values(), prompt: this.prompt.value, type: this.o.type, detail: this.opts.values().detail ?? 5, variations: this.o.variations });
       const ok = this.results.filter((r) => r.art).length;
       this.picked = this.results.findIndex((r) => r.art);
-      this.note = ok ? `${ok} variation${ok === 1 ? '' : 's'} ready. Pick one and Place.` : `The model gave no usable art: ${this.results.find((r) => r.error)?.error ?? 'unknown error'}`;
+      this.note = ok ? count(ok, '{0} variation ready. Pick one and Place.', '{0} variations ready. Pick one and Place.') : `The model gave no usable art: ${this.results.find((r) => r.error)?.error ?? 'unknown error'}`;
     } catch (err) { this.note = err instanceof Error ? err.message : String(err); }
     this.busy = false;
     this.sync();

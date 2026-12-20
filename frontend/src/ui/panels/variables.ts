@@ -7,6 +7,7 @@ import { promptName } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setText, setTitle, setValue } from '../dom';
 import { askForm } from '../form-dialog';
 import { icon } from '../icons';
+import { count } from '../../i18n';
 
 const KIND_ICON: Record<VariableKind, string> = { text: 'vType', image: 'image', visibility: 'eye', graph: 'vColumnGraph' };
 const KIND_LABEL: Record<VariableKind, string> = Object.fromEntries(VARIABLE_KINDS) as Record<VariableKind, string>;
@@ -40,7 +41,7 @@ export class VariablesPanel {
     iconBtn('update', 'refresh', 'Update Data Set with the artboard as it is now', () => { engine.updateDataSet(); }, nav);
     iconBtn('dsdelete', 'delete', 'Delete Data Set', () => { const i = engine.doc?.dataSet ?? -1; if (i >= 0) engine.deleteDataSet(i); }, nav);
     const kinds = q(this.body, '.cv-varp-kinds');
-    for (const [k, label] of VARIABLE_KINDS) iconBtn(`make-${k}`, KIND_ICON[k], `Make ${label} Variable${k === 'visibility' ? '' : ''} (bound to the selection, or unbound with nothing selected)`, () => this.make(k), kinds);
+    for (const [k, label] of VARIABLE_KINDS) iconBtn(`make-${k}`, KIND_ICON[k], `Make ${label} Variable (bound to the selection, or unbound with nothing selected)`, () => this.make(k), kinds);
     const foot = el('<div class="cv-panel-foot"></div>');
     iconBtn('bind', 'link', 'Bind the selected variable to the selected object', () => this.bind(), foot);
     iconBtn('unbind', 'unlink', 'Unbind Variable', () => { if (this.picked) engine.bindVariable(this.picked, null); }, foot);
@@ -93,7 +94,8 @@ export class VariablesPanel {
       const r = parseDataFile(d, await fileText(f), /\.json$/i.test(f.name) ? 'json' : 'csv');
       if (!e.addDataSets(r.variables, r.sets)) { e.notice('That file has no data sets.', 'error'); return; }
       const unbound = r.variables.filter((v) => !v.node).length;
-      e.notice(`Imported ${r.sets.length} data set${r.sets.length === 1 ? '' : 's'}.${unbound ? ` ${unbound} variable${unbound === 1 ? ' is' : 's are'} unbound: pick each and bind it to an object.` : ''}`);
+      const sets = count(r.sets.length, '{0} data set', '{0} data sets');
+      e.notice(unbound ? `Imported ${sets}. ${count(unbound, '{0} variable is unbound: pick each and bind it to an object.', '{0} variables are unbound: pick each and bind it to an object.')}` : `Imported ${sets}.`);
       const first = (e.doc?.dataSets?.length ?? 0) - r.sets.length;
       if (first >= 0) await showDataSet(e, first);
     } catch (err) { e.notice(`${f.name}: ${err instanceof Error ? err.message : String(err)}`, 'error'); }
@@ -120,7 +122,9 @@ export class VariablesPanel {
       try {
         const r = await exportDataSets(e, { format: v.format as 'png', fpth: !!v.fpth, nameVar: String(v.name) || null, folder: folder || null, scale: Number(v.scale), artboard: Number(v.artboard) }, this.host.version);
         if (r.zip) await this.host.deliver(r.zip, `${p.name}-variations.zip`);
-        e.notice(`Exported ${r.files.length} file${r.files.length === 1 ? '' : 's'}${r.folder ? ` to ${r.folder}` : ''}.${r.errors.length ? ` ${r.errors.length} problem${r.errors.length === 1 ? '' : 's'}: ${r.errors[0]}${r.folder ? ' (see formpath-data-merge-errors.txt)' : ''}` : ''}`, r.errors.length ? 'error' : 'info');
+        const files = count(r.files.length, '{0} file', '{0} files');
+        const probs = r.errors.length ? `${count(r.errors.length, '{0} problem', '{0} problems')}: ${r.errors[0]}${r.folder ? ' (see formpath-data-merge-errors.txt)' : ''}` : '';
+        e.notice(r.folder ? (probs ? `Exported ${files} to ${r.folder}. ${probs}` : `Exported ${files} to ${r.folder}.`) : (probs ? `Exported ${files}. ${probs}` : `Exported ${files}.`), r.errors.length ? 'error' : 'info');
       } catch (err) { e.notice(err instanceof Error ? err.message : String(err), 'error'); }
     });
   }
@@ -137,7 +141,8 @@ export class VariablesPanel {
     });
     setValue(this.setSel, String(cur));
     setDisabled(this.setSel, !sets.length);
-    setText(this.count, sets.length ? `${cur + 1} of ${sets.length} data sets · ${vars.length} variable${vars.length === 1 ? '' : 's'}` : `${vars.length} variable${vars.length === 1 ? '' : 's'}`);
+    const varCount = count(vars.length, '{0} variable', '{0} variables');
+    setText(this.count, sets.length ? `${cur + 1} of ${sets.length} data sets · ${varCount}` : varCount);
     patchList(this.list, vars, {
       key: (v) => v.id,
       create: (v) => { const r = el(`<div class="cv-varp-row" role="option"><span class="cv-varp-kind"></span><span class="cv-varp-name"></span><span class="cv-varp-obj"></span></div>`); r.dataset.id = v.id; this.fill(r, v); return r; },

@@ -32,7 +32,7 @@ import { isLegacyAi, readAiLegacy } from './io/ai-legacy';
 import { importModel, MODEL_FILE, MODEL_PART } from './io/model';
 import { docFromManifest, serialize } from './io/project-io';
 import { PSD_NOTES } from './io/psd-layers';
-import { languageHooks, t } from './i18n';
+import { count, languageHooks, t } from './i18n';
 import { bakeTraced, canvasBlob, exportAssetsZip, exportForScreens, exportRaster, rasterExt, renderRegion, type AssetItem } from './io/raster';
 import { recovery, type RecoveryRecord } from './io/recovery';
 import { exportRegion, exportSvg, importSvg } from './io/svg';
@@ -449,19 +449,21 @@ export function startApp(): void {
     if (own.length !== files.length) { modelParts = files; partsAt = Date.now(); }
     return own;
   };
-  const modelNote = (m: Awaited<ReturnType<typeof importModel>>, verb: string): string => `${verb} ${m.name}: ${m.faces.toLocaleString('en-US')} triangles in ${m.mesh.groups.length} material group${m.mesh.groups.length === 1 ? '' : 's'}.${m.faces > 4000 ? ' The vector view shows up to 4,000 faces, ray tracing uses them all.' : ''}${m.notes.length ? ` Left out: ${m.notes.join('; ')}.` : ''}`;
+  const sentences = (...parts: string[]): string => parts.filter(Boolean).map((s) => t(s)).join(' ');
+  const listed = (items: string[]): string => items.map((s) => t(s)).join(', ');
+  const modelNote = (m: Awaited<ReturnType<typeof importModel>>): string => `${m.faces.toLocaleString('en-US')} triangles in ${count(m.mesh.groups.length, '{0} material group', '{0} material groups')}.${m.faces > 4000 ? ' The vector view shows up to 4,000 faces, ray tracing uses them all.' : ''}${m.notes.length ? ` Left out: ${m.notes.join('; ')}.` : ''}`;
   async function openModel(f: File, parts: File[]): Promise<void> {
     const m = await importModel(f, parts), s = 640;
     const p = engine.newDocument(s, s, { title: m.name, units: 'px' });
     engine.addModel(m.mesh, m.blob, m.key, m.textures, m.name, { x: s / 2, y: s / 2 }, 400);
     p.history.markSaved();
-    toast(modelNote(m, 'Opened'));
+    toast(`Opened ${m.name}: ${modelNote(m)}`);
   }
   async function placeModel(f: File, at: Pt | null, parts: File[], size: number | null = null): Promise<string | null> {
     const p = engine.current;
     if (!p) return null;
     const m = await importModel(f, parts), v = p.viewport, id = engine.addModel(m.mesh, m.blob, m.key, m.textures, m.name, at ?? v.toDoc(v.centerX, v.height / 2), size && size > 0 ? size : 260);
-    toast(modelNote(m, 'Placed'));
+    toast(`Placed ${m.name}: ${modelNote(m)}`);
     return id || null;
   }
 
@@ -518,7 +520,7 @@ export function startApp(): void {
     const base: DxfImportOptions = { units: guess, scale: 1, layout: 'Model', merge: false, fit: 'actual' };
     if (given) return { ...base, ...Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)) } as DxfImportOptions;
     const v = await askForm('DXF Import Options', [
-      { kind: 'note', text: `AutoCAD ${file.version ? `drawing (${file.version})` : 'drawing'}, ${file.layers.size} layer${file.layers.size === 1 ? '' : 's'}${file.units === 'unitless' ? ', no units saved in the file' : ''}.` },
+      { kind: 'note', text: `AutoCAD ${file.version ? `drawing (${file.version})` : 'drawing'}, ${count(file.layers.size, '{0} layer', '{0} layers')}${file.units === 'unitless' ? ', no units saved in the file' : ''}.` },
       { kind: 'select', key: 'layout', label: 'Layout', value: 'Model', choices: file.layouts.map((l) => [l, l === 'Model' ? 'Model space' : l] as const) },
       { kind: 'select', key: 'fit', label: 'Scale', value: 'actual', choices: [['actual', 'Use the drawing units'], ['artboard', 'Fit to a Letter artboard']] },
       { kind: 'select', key: 'units', label: 'One drawing unit is', value: guess, choices: DXF_UNITS },
@@ -542,18 +544,18 @@ export function startApp(): void {
           if (!(e instanceof DwgUnsupportedError)) throw e;
           const conv = await api.dwgToDxf(f);
           file = parseDxf(decodeDxf(conv.bytes));
-          how = ` through ${conv.converter}`;
+          how = conv.converter;
         }
       } else file = parseDxf(decodeDxf(new Uint8Array(await f.arrayBuffer())));
       const o = await dxfOptions(file, dxf);
       if (!o) return null;
       const r = dxfToDoc(file, o, title);
-      return { doc: r.doc, assets: new Map(), title, note: `Opened ${f.name}${how}: ${r.doc.layers.length} layer${r.doc.layers.length === 1 ? '' : 's'}.${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}` };
+      return { doc: r.doc, assets: new Map(), title, note: sentences(how ? `Opened ${f.name} through ${how}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.` : `Opened ${f.name}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.`, r.skipped.length ? `Left out: ${listed(r.skipped)}.` : '') };
     }
     const data = await f.arrayBuffer(), native = readEpsNative(data);
     if (native) return { doc: docFromManifest(native.manifest), assets: native.assets, title, note: '' };
     const r = await readEpsVector(data, title);
-    return { doc: r.doc, assets: r.assets, title, note: `Opened ${f.name} by running its PostScript: paths, fills, strokes, clipping, gradients, images and text.${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}` };
+    return { doc: r.doc, assets: r.assets, title, note: sentences(`Opened ${f.name} by running its PostScript: paths, fills, strokes, clipping, gradients, images and text.`, r.skipped.length ? `Left out: ${listed(r.skipped)}.` : '') };
   }
 
   const useHandles = (): boolean => canLinkHandles() && !caps?.desktop;
@@ -595,7 +597,7 @@ export function startApp(): void {
             if (lower.endsWith('.ai') && isLegacyAi(data)) {
               const r = await readAiLegacy(data, title);
               adopt(r.doc, title, r.assets);
-              toast(`Opened ${f.name}: ${r.doc.layers.length} layer${r.doc.layers.length === 1 ? '' : 's'}.${r.kept.length ? ` Brought in ${r.kept.join(', ')}.` : ''}${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}`);
+              toast(sentences(`Opened ${f.name}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.`, r.kept.length ? `Brought in ${listed(r.kept)}.` : '', r.skipped.length ? `Left out: ${listed(r.skipped)}.` : ''));
               continue;
             }
             const native = await readPdfNative(data);
@@ -611,7 +613,7 @@ export function startApp(): void {
                 if (!g.pdf) {
                   adopt(a.doc, title, a.assets);
                   if (prof.name) toast(`The PDF colours use the CMYK profile ${prof.name}; it is now this document's CMYK working space.`);
-                  toast(`Opened ${f.name}: ${a.doc.layers.length} layer${a.doc.layers.length === 1 ? '' : 's'}, ${a.doc.artboards.length} artboard${a.doc.artboards.length === 1 ? '' : 's'}.${a.kept.length ? ` Brought in ${a.kept.join(', ')}.` : ''}${a.skipped.length ? ` Left out: ${a.skipped.join(', ')}.` : ''}`);
+                  toast(sentences(`Opened ${f.name}: ${count(a.doc.layers.length, '{0} layer', '{0} layers')}, ${count(a.doc.artboards.length, '{0} artboard', '{0} artboards')}.`, a.kept.length ? `Brought in ${listed(a.kept)}.` : '', a.skipped.length ? `Left out: ${listed(a.skipped)}.` : ''));
                   continue;
                 }
                 held = g.pdf;
@@ -632,7 +634,7 @@ export function startApp(): void {
             adopt(tagged.doc, title, r.assets);
             if (tagged.name) toast(`The PDF colours use the CMYK profile ${tagged.name}; it is now this document's CMYK working space.`);
             const subs =r.fonts.slice(0, 4).map(([from, to]) => `${from} as ${to}`).join(', ') + (r.fonts.length > 4 ? ` and ${r.fonts.length - 4} more` : '');
-            toast(`Opened ${f.name}: ${r.pages === 1 ? 'one page as an artboard' : `${r.pages} pages as artboards`}.${r.fonts.length ? ` Fonts not installed, set in their nearest match: ${subs}.` : ''}${r.outlined.length ? ` Type the file gives no characters for was kept as shapes: ${r.outlined.join(', ')}.` : ''}${r.skipped.length ? ` Left out: ${r.skipped.join(', ')}.` : ''}`);
+            toast(sentences(r.pages === 1 ? `Opened ${f.name}: one page as an artboard.` : `Opened ${f.name}: ${r.pages} pages as artboards.`, r.fonts.length ? `Fonts not installed, set in their nearest match: ${subs}.` : '', r.outlined.length ? `Type the file gives no characters for was kept as shapes: ${r.outlined.join(', ')}.` : '', r.skipped.length ? `Left out: ${listed(r.skipped)}.` : ''));
           } else if (f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lower)) {
             const s = await imageSize(f);
             const p = engine.newDocument(s.w, s.h, { title: f.name.replace(/\.[^.]+$/, ''), units: 'px' });
@@ -1580,7 +1582,7 @@ export function startApp(): void {
     const name = String(v.name).trim() || 'Swatches', lib = libraryFromDoc(p.doc, name);
     if (!lib.groups.length) { toast('The document has no swatches to save.', 'error'); return; }
     keepUserSwatchLibrary(lib);
-    if (format === 'ase') { const { blob, skipped } = writeAse(lib); await deliver(blob, `${name}.ase`); if (skipped) toast(`${skipped} gradient or pattern swatch${skipped === 1 ? '' : 'es'} left out of the ASE file.`); }
+    if (format === 'ase') { const { blob, skipped } = writeAse(lib); await deliver(blob, `${name}.ase`); if (skipped) toast(count(skipped, '{0} gradient or pattern swatch left out of the ASE file.', '{0} gradient or pattern swatches left out of the ASE file.')); }
     else await deliver(await libraryProject(name, { swatches: p.doc.swatches, patterns: p.doc.patterns }), `${name}.fpth`);
   }
 
@@ -1935,7 +1937,7 @@ export function startApp(): void {
     { id: 'layers-flatten', label: 'Flatten Artwork', group: 'Layers', enabled: has, params: { discard_hidden: { type: 'boolean', description: 'true discards hidden layers and hidden art, false keeps hidden layers as they are; when left out and hidden art exists, a dialog asks.' } }, run: (a) => {
       const given = typeof a?.discard_hidden === 'boolean' ? a.discard_hidden : null, n = engine.hiddenArtCount;
       if (given !== null || !n) { engine.flattenArtwork(given === true); return; }
-      void askForm('Flatten Artwork', [{ kind: 'note', text: `${n} hidden layer${n === 1 ? '' : 's'} or object${n === 1 ? '' : 's'} found. Flattening merges every visible layer into one.` }, { kind: 'select', key: 'hidden', label: 'Hidden art', value: 'discard', choices: [['discard', 'Discard hidden art'], ['keep', 'Keep hidden layers']] }], { ok: 'Flatten' }).then((v) => { if (v) engine.flattenArtwork(v.hidden === 'discard'); });
+      void askForm('Flatten Artwork', [{ kind: 'note', text: count(n, '{0} hidden layer or object found. Flattening merges every visible layer into one.', '{0} hidden layers or objects found. Flattening merges every visible layer into one.') }, { kind: 'select', key: 'hidden', label: 'Hidden art', value: 'discard', choices: [['discard', 'Discard hidden art'], ['keep', 'Keep hidden layers']] }], { ok: 'Flatten' }).then((v) => { if (v) engine.flattenArtwork(v.hidden === 'discard'); });
     } },
     { id: 'layers-release-sequence', label: 'Release to Layers (Sequence)', group: 'Layers', enabled: has, params: { id: { type: 'string', description: 'A layer or group id; the selected layer or group when left out.' } }, run: (a) => engine.releaseToLayers('sequence', typeof a?.id === 'string' ? a.id : undefined) },
     { id: 'layers-release-build', label: 'Release to Layers (Build)', group: 'Layers', enabled: has, params: { id: { type: 'string', description: 'A layer or group id; the selected layer or group when left out.' } }, run: (a) => engine.releaseToLayers('build', typeof a?.id === 'string' ? a.id : undefined) },

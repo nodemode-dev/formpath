@@ -4,7 +4,7 @@ import { api, type Capabilities, type LibraryItem, type LlmProvider, type LlmSta
 import { comboOf, formatKeys, type Commands } from './commands';
 import { confirmAction, Dialog } from './dialogs';
 import { el, escapeHtml, patchList, q, setChecked, setClass, setDisabled, setHidden, setStyleVar, setText, setValue } from './dom';
-import { LANGUAGES, language, setLanguage, t } from '../i18n';
+import { count, LANGUAGES, language, setLanguage, t } from '../i18n';
 import { icon } from './icons';
 import { brandMark } from './brand';
 import { thirdPartyNotices } from './notices';
@@ -517,7 +517,7 @@ export class SettingsDialog extends Dialog {
   }
 
   private async applyLibrary(): Promise<void> {
-    try { const r = await api.setLibraryFolder(this.libPath.value.trim(), this.libMove.checked); setText(this.libNow, `The library is in ${r.folder}${r.moved ? `; ${r.moved} project${r.moved === 1 ? '' : 's'} moved there` : ''}.`); }
+    try { const r = await api.setLibraryFolder(this.libPath.value.trim(), this.libMove.checked); setText(this.libNow, r.moved ? `The library is in ${r.folder}; ${count(r.moved, '{0} project moved there', '{0} projects moved there')}.` : `The library is in ${r.folder}.`); }
     catch (err) { setText(this.libNow, err instanceof Error ? err.message : 'The library could not move there.'); }
   }
 
@@ -593,7 +593,7 @@ export class SettingsDialog extends Dialog {
   private async checkLlm(): Promise<void> {
     const s = await this.saveLlm(false);
     if (!s) return;
-    try { const models = await api.llmModels(s.active); this.llmModels.replaceChildren(...models.map((m) => { const o = document.createElement('option'); o.value = m; return o; })); setText(this.llmNote, `Answering, with ${models.length} model${models.length === 1 ? '' : 's'}.`); }
+    try { const models = await api.llmModels(s.active); this.llmModels.replaceChildren(...models.map((m) => { const o = document.createElement('option'); o.value = m; return o; })); setText(this.llmNote, count(models.length, 'Answering, with {0} model.', 'Answering, with {0} models.')); }
     catch (err) { setText(this.llmNote, err instanceof Error ? err.message : 'Could not reach the service.'); }
   }
 }

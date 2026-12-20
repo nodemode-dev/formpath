@@ -9,6 +9,7 @@ import { api } from '../../io/api';
 import { renderRegion } from '../../io/raster';
 import { el, patchList, q, setClass, setDisabled, setHidden, setText } from '../dom';
 import { check, page, row, section, seg, selectCtl, slider } from './kit';
+import { count } from '../../i18n';
 
 export async function paintPreview(cv: HTMLCanvasElement, p: Project, node: VNode, tile: Rect | null = null): Promise<void> {
   const g = cv.getContext('2d');
@@ -112,7 +113,7 @@ export class ShapeFillPanel extends ModelPanel {
     const n = this.shape(), p = this.engine.current;
     if (!this.state.ready) { this.note = this.state.message; this.sync(); return; }
     if (!n || !p) { this.note = 'Select a closed path or compound path to fill.'; this.sync(); return; }
-    this.busy = true; this.targetId = n.id; this.results = []; this.picked = -1; this.note = `Asking ${this.state.model} for ${this.o.variations} variation${this.o.variations === 1 ? '' : 's'}.`;
+    this.busy = true; this.targetId = n.id; this.results = []; this.picked = -1; this.note = `Asking ${this.state.model} for ${count(this.o.variations, '{0} variation', '{0} variations')}.`;
     this.sync();
     const d = n.kind === 'path' ? n.d : n.kind === 'compound' ? n.children.flatMap((c) => c.d) : [];
     const fill = n.ap.items.find((i) => i.kind === 'fill' && i.paint.type === 'color');
@@ -120,7 +121,7 @@ export class ShapeFillPanel extends ModelPanel {
       this.results = await shapeFillVariations({ d, rule: n.kind === 'path' || n.kind === 'compound' ? n.rule : 'nonzero', color: fill && fill.paint.type === 'color' ? fill.paint.color : null }, { ...this.opts.values(), prompt: this.prompt.value, strength: this.o.strength, detail: this.opts.values().detail ?? 5, variations: this.o.variations });
       const ok = this.results.filter((r) => r.art).length;
       this.picked = this.results.findIndex((r) => r.art);
-      this.note = ok ? `${ok} variation${ok === 1 ? '' : 's'} ready. Pick one and Apply.` : `The model gave no usable art: ${this.results.find((r) => r.error)?.error ?? 'unknown error'}`;
+      this.note = ok ? count(ok, '{0} variation ready. Pick one and Apply.', '{0} variations ready. Pick one and Apply.') : `The model gave no usable art: ${this.results.find((r) => r.error)?.error ?? 'unknown error'}`;
     } catch (err) { this.note = err instanceof Error ? err.message : String(err); }
     this.busy = false;
     this.sync();
@@ -206,13 +207,13 @@ export class PatternGenPanel extends ModelPanel {
     await this.refresh(true);
     if (!this.state.ready) { this.note = this.state.message; this.sync(); return; }
     if (!this.engine.current) { this.note = 'Open a document first.'; this.sync(); return; }
-    this.busy = true; this.results = []; this.picked.clear(); this.note = `Asking ${this.state.model} for ${this.o.variations} pattern${this.o.variations === 1 ? '' : 's'}.`;
+    this.busy = true; this.results = []; this.picked.clear(); this.note = `Asking ${this.state.model} for ${count(this.o.variations, '{0} pattern', '{0} patterns')}.`;
     this.sync();
     try {
       this.results = await patternVariations({ ...this.opts.values(), prompt: this.prompt.value, colors: [], density: this.o.density, variations: this.o.variations, tile: this.o.tile, seamless: this.o.seamless, layout: this.o.layout, hs: this.o.hs, vs: this.o.vs, project: this.engine.current });
       this.results.forEach((r, i) => { if (r.art) this.picked.add(i); });
       const ok = this.picked.size;
-      this.note = ok ? `${ok} pattern${ok === 1 ? '' : 's'} ready. Click a tile to leave it out, then Save to Swatches.` : `The model gave no usable tile: ${this.results.find((r) => r.error)?.error ?? 'unknown error'}`;
+      this.note = ok ? count(ok, '{0} pattern ready. Click a tile to leave it out, then Save to Swatches.', '{0} patterns ready. Click a tile to leave it out, then Save to Swatches.') : `The model gave no usable tile: ${this.results.find((r) => r.error)?.error ?? 'unknown error'}`;
     } catch (err) { this.note = err instanceof Error ? err.message : String(err); }
     this.busy = false;
     this.sync();
@@ -224,7 +225,8 @@ export class PatternGenPanel extends ModelPanel {
     const list = [...this.picked].sort().flatMap((i, k) => { const r = this.results[i]; return r?.art ? [{ name: `${base} ${k + 1}`, tile: r.tile, art: r.art, type: r.layout?.type, hs: r.layout?.hs, vs: r.layout?.vs }] : []; });
     const fillIds = this.o.fill ? this.engine.selectedIds() : [];
     const ids = this.engine.addPatternSwatches(list, fillIds);
-    this.note = ids.length ? `Saved ${ids.length} pattern swatch${ids.length === 1 ? '' : 'es'}${fillIds.length ? ' and filled the selection' : ''}. Double-click a pattern swatch to edit its tile.` : 'Nothing to save.';
+    const saved = count(ids.length, '{0} pattern swatch', '{0} pattern swatches');
+    this.note = !ids.length ? 'Nothing to save.' : fillIds.length ? `Saved ${saved} and filled the selection. Double-click a pattern swatch to edit its tile.` : `Saved ${saved}. Double-click a pattern swatch to edit its tile.`;
     if (ids.length) this.picked.clear();
     this.sync();
   }
@@ -343,7 +345,7 @@ export class RetypePanel extends ModelPanel {
   protected sync(): void {
     const s = this.pick();
     setText(this.status, this.note || (this.state.ready ? (this.state.vision ? `${this.state.message} It reads the text, then installed fonts are compared by shape.` : `${this.state.message} It does not read images, so Font Match compares outlined type by shape; for images, type the text.`) : `${this.state.message} Without one, Font Match still compares outlined type by shape.`));
-    setText(this.source, s ? (s.kind === 'image' ? `Reads ${s.region ? 'the marked region of ' : ''}the selected image.` : `Reads ${s.nodes.length} outlined object${s.nodes.length === 1 ? '' : 's'}.`) : 'Select outlined type or a placed image.');
+    setText(this.source, s ? (s.kind === 'image' ? `Reads ${s.region ? 'the marked region of ' : ''}the selected image.` : count(s.nodes.length, 'Reads {0} outlined object.', 'Reads {0} outlined objects.')) : 'Select outlined type or a placed image.');
     setHidden(this.keep.el, s?.kind !== 'image');
     setDisabled(this.go, this.busy || !s);
     setClass(this.go, 'is-busy', this.busy);

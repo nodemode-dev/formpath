@@ -4,6 +4,7 @@ import { ensureFace, families, stylesOf } from '../../io/fonts';
 import { Dialog } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setText } from '../dom';
 import { enhanceSelect } from '../dropdown';
+import { count } from '../../i18n';
 
 const keyOf = (u: { font: string; style: string }): string => `${u.font}\u0000${u.style}`;
 
@@ -61,7 +62,7 @@ export class FindFontDialog extends Dialog {
 
   private fill(n: HTMLElement, u: FontUse): void {
     setText(q(n, '.cv-tsp-name'), `${u.font} ${u.style}`);
-    setText(q(n, '.cv-ffd-count'), `${u.ids.length} object${u.ids.length === 1 ? '' : 's'}`);
+    setText(q(n, '.cv-ffd-count'), count(u.ids.length, '{0} object', '{0} objects'));
     const on = keyOf(u) === this.picked;
     setClass(n, 'is-active', on);
     n.setAttribute('aria-selected', String(on));
@@ -80,7 +81,7 @@ export class FindFontDialog extends Dialog {
     const to = { font: this.family.value, style: this.style.value };
     void ensureFace(to.font, to.style);
     const n = this.engine.replaceFont({ font: u.font, style: u.style }, to);
-    this.engine.notice(n ? `${u.font} ${u.style} is now ${to.font} ${to.style} in ${n} run${n === 1 ? '' : 's'}.` : 'Nothing to change.');
+    this.engine.notice(n ? `${u.font} ${u.style} is now ${to.font} ${to.style} in ${count(n, '{0} run', '{0} runs')}.` : 'Nothing to change.');
     this.picked = keyOf(to);
     this.sync();
   }

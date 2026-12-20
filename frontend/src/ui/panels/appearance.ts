@@ -142,7 +142,9 @@ export class AppearancePanel {
     const out: Row[] = [];
     for (let i = n.ap.items.length - 1; i >= 0; i--) {
       const it = n.ap.items[i];
-      out.push({ key: `i${i}`, kind: it.kind, index: i, item: i, label: it.kind === 'stroke' ? `Stroke  ${Math.round(it.width * 100) / 100} pt${it.dash.length ? ' dashed' : ''}${it.brush ? ' brush' : ''}` : 'Fill', paint: it.paint, visible: it.visible });
+      const w = it.kind === 'stroke' ? Math.round(it.width * 100) / 100 : 0;
+      const label = it.kind !== 'stroke' ? 'Fill' : it.dash.length && it.brush ? `Stroke  ${w} pt dashed brush` : it.dash.length ? `Stroke  ${w} pt dashed` : it.brush ? `Stroke  ${w} pt brush` : `Stroke  ${w} pt`;
+      out.push({ key: `i${i}`, kind: it.kind, index: i, item: i, label, paint: it.paint, visible: it.visible });
       it.effects.forEach((e, k) => out.push({ key: `i${i}e${k}`, kind: 'item-effect', index: k, item: i, label: fxLabel(e), visible: e.visible }));
     }
     if (n.kind === 'group' || n.kind === 'layer') out.push({ key: 'c', kind: 'contents', index: 0, item: -1, label: 'Contents', visible: true });

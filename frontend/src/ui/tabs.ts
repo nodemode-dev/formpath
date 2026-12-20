@@ -1,6 +1,7 @@
 import type { Engine, Project } from '@formai/vector/engine';
 import { el, patchList, q, setClass, setStyleVar, setText, setTitle } from './dom';
 import { icon } from './icons';
+import { count } from '../i18n';
 
 export class Tabs {
   private frame = 0;
@@ -73,7 +74,8 @@ export class Tabs {
     setText(q(n, '.cv-tab-name'), p.name);
     const mode = p.doc.colorMode === 'cmyk' ? 'CMYK' : 'RGB', m = q(n, '.cv-tab-mode');
     setText(m, mode);
-    if (m.getAttribute('title') !== `${mode} document, ${p.doc.artboards.length} artboard${p.doc.artboards.length === 1 ? '' : 's'}`) m.setAttribute('title', `${mode} document, ${p.doc.artboards.length} artboard${p.doc.artboards.length === 1 ? '' : 's'}`);
+    const modeTitle = `${mode} document, ${count(p.doc.artboards.length, '{0} artboard', '{0} artboards')}`;
+    if (m.getAttribute('title') !== modeTitle) m.setAttribute('title', modeTitle);
     setClass(n, 'is-active', p === current);
     setClass(n, 'is-dirty', p.modified);
     n.setAttribute('aria-selected', String(p === current));

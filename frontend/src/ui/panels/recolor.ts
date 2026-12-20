@@ -9,6 +9,7 @@ import { Dialog } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
 import { selectCtl, seg } from './kit';
+import { count } from '../../i18n';
 
 interface Row extends RecolorRow { id: number }
 const val = (n: HTMLElement): string => q<HTMLSelectElement>(n, 'select').value;
@@ -124,7 +125,7 @@ export class RecolorDialog extends Dialog {
     this.queue(false);
     try {
       this.genPalettes = await generativePalettes(this.genPrompt.value, 4);
-      this.genMessage = `${this.genPalettes.length} palette${this.genPalettes.length === 1 ? '' : 's'} ready. Click one to recolor the artwork.`;
+      this.genMessage = count(this.genPalettes.length, '{0} palette ready. Click one to recolor the artwork.', '{0} palettes ready. Click one to recolor the artwork.');
     } catch (err) { this.genMessage = err instanceof Error ? err.message : String(err); }
     this.genBusy = false;
     this.queue(false);
@@ -463,7 +464,7 @@ export class RecolorDialog extends Dialog {
       },
       update: (n, { r, i }) => this.fillRow(n, r, i),
     });
-    setText(this.status, this.picking ? 'Click an image or object on the canvas to take its color theme. Escape cancels.' : `${this.note ? `${this.note} ` : ''}${this.colors.length} current color${this.colors.length === 1 ? '' : 's'} in ${this.rows.length} row${this.rows.length === 1 ? '' : 's'}.`);
+    setText(this.status, this.picking ? 'Click an image or object on the canvas to take its color theme. Escape cancels.' : `${this.note ? `${this.note} ` : ''}${count(this.colors.length, '{0} current color', '{0} current colors')} in ${count(this.rows.length, '{0} row', '{0} rows')}.`);
     this.note = '';
   }
 
