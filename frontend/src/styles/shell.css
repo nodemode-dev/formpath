@@ -198,7 +198,7 @@ body.theme-light .cv-home-demo-shot.is-light, html.theme-light-pending .cv-home-
 .cv-seg button + button { border-left: 1px solid var(--border-light); }
 .cv-seg button.is-active { background: var(--bg-tertiary); color: var(--accent-color); }
 
-.cv-main { display: grid; grid-template-columns: var(--cv-rail-w) minmax(0, 1fr) var(--cv-props-w, 284px) var(--cv-prail-w, 0px) 6px var(--cv-layers-w); min-height: 0; }
+.cv-main { display: grid; grid-template-columns: var(--cv-rail-w) minmax(0, 1fr) var(--cv-props-w, 284px) var(--cv-prail-w, 0px) var(--cv-resizer-w, 6px) var(--cv-layers-w); min-height: 0; }
 .cv-main > .cv-rail { padding: var(--space-2) 0; background: var(--bg-secondary); border-right: 1px solid var(--border-color); min-height: 0; }
 .cv-rail-tools { display: flex; flex-direction: column; gap: var(--space-1); min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .cv-rail-tools::-webkit-scrollbar { display: none; }

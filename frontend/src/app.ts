@@ -124,7 +124,7 @@ import { SpellMarks } from './ui/spell-marks';
 import { ThreeDWidget } from './ui/three-d-widget';
 import { Tabs } from './ui/tabs';
 import { CaptionButtons, onLinuxDesktop } from './ui/caption-buttons';
-import { ESSENTIAL_HOMES, TitleTools } from './ui/titlebar-tools';
+import { ESSENTIAL_HOMES, TitleTools, WORKSPACES } from './ui/titlebar-tools';
 import { LibrariesPanel } from './ui/panels/library-kits';
 import { ControlBar, PaintMenu, StrokeMenu, type PaintMenuEvent } from './ui/paint-menu';
 import { canChooseSave, chooseSave, writeTo, type SaveTarget } from './io/save-target';
@@ -326,7 +326,14 @@ export function startApp(): void {
   const dock = new Dock(dockHost, sideHost, railHost);
   const propsShown = (): boolean => stored('formpath.propsCol') !== 'hidden';
   const sideOpen = (): boolean => propsShown() && dock.sideShown() > 0;
-  const syncPropsCol = (): void => { setHidden(sideHost, !sideOpen()); setStyleVar(root, '--cv-props-w', sideOpen() ? '46px' : '0px'); Viewport.insetRight = sideOpen() ? 238 : 0; setHidden(railHost, !dock.railShown()); setStyleVar(root, '--cv-prail-w', dock.railShown() ? '44px' : '0px'); };
+  const syncPropsCol = (): void => { setHidden(sideHost, !sideOpen()); setStyleVar(root, '--cv-props-w', sideOpen() ? '46px' : '0px'); Viewport.insetRight = sideOpen() ? 238 : 0; setHidden(railHost, !dock.railShown()); setStyleVar(root, '--cv-prail-w', dock.railShown() ? '44px' : '0px'); syncDockColumn(); };
+  // a dock with no panel in it (Canvas Only) gives its column and the resizer back to the canvas
+  const syncDockColumn = (): void => {
+    const bare = dock.layout().order.length === 0, w = Number(stored(LAYERS_W_KEY));
+    setHidden(dockHost, bare);
+    setStyleVar(root, '--cv-resizer-w', bare ? '0px' : '6px');
+    setStyleVar(root, '--cv-layers-w', bare ? '0px' : dock.collapsed ? '46px' : w >= 220 && w <= 520 ? `${w}px` : '');
+  };
   const railEl = q(root, '.cv-rail');
   new Rail(railEl, engine, { extraModes: `<button class="cv-tool cv-mode-btn" type="button" data-cmd="screen-next" title="Change Screen Mode (F)" aria-label="Change Screen Mode">${icon('maximize', 18)}</button>` });
   const railDock = new RailDock(railEl, root);
@@ -360,7 +367,7 @@ export function startApp(): void {
       PanelGroup.resetHomes(w.homes);
       PanelGroup.saveHomes();
       PanelGroup.resetStates();
-      store('formpath.propsCol', 'shown');
+      store('formpath.propsCol', w.props === false ? 'hidden' : 'shown');
       dock.setLayout(w.layout);
       syncPropsCol();
       setToolColumns(w.tools);
@@ -368,7 +375,7 @@ export function startApp(): void {
       setClass(q(root, '.cv-options'), 'has-control', !!w.control);
       if (w.rulers !== undefined && engine.doc && !!engine.view.rulers !== w.rulers) engine.setView({ rulers: w.rulers });
     },
-    capture: (id, label) => ({ id, label, layout: dock.layout(), homes: PanelGroup.homesNow(), tools: toolColumns(), control: stored('formpath.controlBar') === '1', rulers: engine.doc ? !!engine.view.rulers : undefined }),
+    capture: (id, label) => ({ id, label, layout: dock.layout(), homes: PanelGroup.homesNow(), tools: toolColumns(), control: stored('formpath.controlBar') === '1', rulers: engine.doc ? !!engine.view.rulers : undefined, props: propsShown() }),
     ask: async (title, value) => { const v = await askForm(title, [{ kind: 'text', key: 'name', label: 'Name', value }]); return typeof v?.name === 'string' ? v.name : null; },
     locked: () => dock.locked,
     setLocked: (on) => { dock.locked = on; },
@@ -1889,7 +1896,7 @@ export function startApp(): void {
     { id: 'persp-3p', label: '[3P-Normal View]', enabled: has, run: () => engine.perspPreset(3) },
     { id: 'persp-presets', label: 'Grid Presets...', enabled: has, run: () => void askForm('Perspective Grid Presets', [{ kind: 'select', key: 'preset', label: 'Preset', value: '2p', choices: presetChoices() }]).then((v) => { const d = engine.doc, g = v && d ? presetById(d, String(v.preset)) : null; if (g) engine.perspPreset(g); }) },
     { id: 'persp-save-preset', label: 'Save Grid as Preset...', enabled: has, run: () => void saveGridPreset(engine) },
-    ...(['left', 'floor', 'right', 'none'] as const).map((pl, i) => ({ id: `persp-plane-${pl}`, label: `${pl === 'none' ? 'No Active Plane' : `${pl === 'floor' ? 'Horizontal' : pl[0].toUpperCase() + pl.slice(1)} Grid Plane`}`, keys: [String(i + 1)], enabled: () => engine.perspView.show, checked: () => engine.perspView.show && engine.perspView.plane === pl, run: () => engine.setPerspView({ plane: pl }) })),
+    ...(['left', 'floor', 'right', 'none'] as const).map((pl, i) => ({ id: `persp-plane-${pl}`, label: ({ left: 'Left Grid Plane', floor: 'Horizontal Grid Plane', right: 'Right Grid Plane', none: 'No Active Plane' } as const)[pl], keys: [String(i + 1)], enabled: () => engine.perspView.show, checked: () => engine.perspView.show && engine.perspView.plane === pl, run: () => engine.setPerspView({ plane: pl }) })),
     { id: 'persp-attach', label: 'Attach to Active Plane', enabled: () => sel() && engine.perspView.plane !== 'none', run: () => { engine.attachToPlane(); engine.setPerspView({ show: true }); } },
     { id: 'persp-release', label: 'Release with Perspective', enabled: () => engine.perspTargets().length > 0, run: () => engine.releasePerspective() },
     { id: 'persp-match-plane', label: 'Move Plane to Match Object', enabled: () => engine.perspTargets().length > 0, run: () => engine.movePlaneToObject() },
@@ -2073,6 +2080,8 @@ export function startApp(): void {
     { id: 'br-lib-other', label: 'Open Brush Library...', run: () => { libKind = 'brush'; libInput.accept = '.fpth'; libInput.click(); } },
     { id: 'br-lib-save', label: 'Save Brushes...', enabled: has, run: () => void saveBrushLibrary() },
     { id: 'reset-panels', label: 'Reset Workspace', run: () => { PanelGroup.resetStates(); titleTools.applyWorkspace(titleTools.workspaceId(), true); } },
+    ...WORKSPACES.map((w) => ({ id: `workspace-${w.id}`, label: w.label, checked: () => titleTools.workspaceId() === w.id, run: () => titleTools.chooseWorkspace(w.id) })),
+    { id: 'workspace-save', label: 'Save Workspace...', run: () => titleTools.saveWorkspace() },
     { id: 'toggle-control-bar', label: 'Control Bar', checked: () => stored('formpath.controlBar') === '1', run: () => { const on = stored('formpath.controlBar') !== '1'; store('formpath.controlBar', on ? '1' : '0'); setClass(q(root, '.cv-options'), 'has-control', on); } },
     { id: 'tool-columns', label: 'Two-Column Toolbar', checked: () => toolColumns() === 2, run: () => setToolColumns(toolColumns() === 2 ? 1 : 2) },
     { id: 'tools-float', label: 'Float Tools', checked: () => railDock.floating, run: () => railDock.setFloating(!railDock.floating) },
@@ -2167,7 +2176,7 @@ export function startApp(): void {
     { label: 'Effect', items: () => ['apply-last-effect', 'last-effect', '-', 'raster-settings', '-', ...effectItems()] },
     { label: 'View', items: () => ['outline', '-', 'zoom-in', 'zoom-out', 'fit', 'fit-all', 'actual', 'zoom-selection', 'reset-rotation', { label: 'Interface Size', items: ['ui-zoom-in', 'ui-zoom-out', 'ui-zoom-reset'] }, '-', 'toggle-edges', 'toggle-bbox', 'toggle-transparency', 'overprint-preview', { label: 'Proof Setup', items: ['proof-setup', '-', 'proof-working-cmyk', ...profileList().filter((p) => p.space === 'CMYK').slice(0, 12).map((_, i) => `proof-profile-${i}`), 'proof-monitor-rgb'] }, 'proof-colors', 'toggle-artboards', 'toggle-gradient-annotator', 'toggle-corner-widget', 'toggle-threads', '-', 'toggle-help-bar', ...(onLinuxDesktop() ? ['desktop-titlebar'] : []), '-', 'toggle-rulers', { label: 'Guides', items: ['toggle-guides', 'lock-guides', 'make-guides', 'release-guides', 'clear-guides'] }, 'toggle-smart', '-', { label: 'Perspective Grid', items: ['persp-show', 'persp-lock', 'persp-snap', '-', 'persp-define', { label: 'One Point Perspective', items: ['persp-1p'] }, { label: 'Two Point Perspective', items: ['persp-2p'] }, { label: 'Three Point Perspective', items: ['persp-3p'] }, 'persp-presets', '-', 'persp-save-preset', '-', 'persp-plane-left', 'persp-plane-floor', 'persp-plane-right', 'persp-plane-none'] }, '-', 'toggle-grid', 'snap-grid', 'snap-point', 'snap-pixel', '-', { label: 'Screen Mode', items: ['screen-standard', 'screen-menu', 'screen-full'] }, 'toggle-panels'] },
     { label: 'Plugins', items: () => { const ids = pluginHost.commandIds(); return ['manage-plugins', ...(ids.length ? ['-', ...ids] : [])]; } },
-    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'toggle-control-bar', 'tool-columns', 'tools-float', 'reset-panels'] },
+    { label: 'Window', items: () => ['assistant', 'claude-chat', 'claude-code', 'terminal-toggle', 'terminal-new', '-', 'toggle-task-bar', 'toggle-generative', '-', 'document-info', 'separations-preview', 'ink-manager', 'swatch-info', '-', ...Object.keys(TAB_HOMES).filter((t) => prefs.showGenerative || !['shape-fill', 'generate-patterns', 'retype', 'text-to-vector'].includes(t)).map((t) => `panel-${t}`), '-', { label: 'Brush Libraries', items: brushLibItems() }, { label: 'Graphic Style Libraries', items: STYLE_LIBRARIES.map((l) => `gs-lib-${l.id}`) }, { label: 'Swatch Libraries', items: swatchLibItems() }, { label: 'Symbol Libraries', items: symbolLibItems() }, '-', 'panel-properties-col', 'toggle-control-bar', 'tool-columns', 'tools-float', { label: 'Workspace', items: [...WORKSPACES.map((w) => `workspace-${w.id}`), '-', 'workspace-save', 'reset-panels'] }] },
     { label: 'Help', items: ['help', { label: 'Demos', items: DEMO_CARDS.map((d) => `demo-${d.id}`) }, '-', 'shortcuts', 'copy-error-log', 'about'] },
   ];
   const menubar = new MenuBar(q(root, '.cv-menubar'), commands, menus);

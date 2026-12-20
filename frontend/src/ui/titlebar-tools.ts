@@ -6,7 +6,7 @@ import { DEFAULT_THEME, readChoice, setTheme } from './themes';
 import { enhanceSelect } from './dropdown';
 import type { DockLayout } from './dock';
 
-export interface Workspace { id: string; label: string; layout: DockLayout; homes: Record<string, string>; tools: 1 | 2; control?: boolean; rulers?: boolean; user?: boolean }
+export interface Workspace { id: string; label: string; layout: DockLayout; homes: Record<string, string>; tools: 1 | 2; control?: boolean; rulers?: boolean; props?: boolean; user?: boolean }
 
 const COMMON_HOMES: Record<string, string> = { color: 'color-group', swatches: 'color-group', gradient: 'color-group', 'color-guide': 'color-group', 'swatch-library': 'color-group', 'linked-palette': 'color-group', stroke: 'stroke-group', transparency: 'stroke-group', brushes: 'stroke-group', attributes: 'stroke-group', 'brush-library': 'stroke-group', 'brush-strokes': 'stroke-group', appearance: 'appearance-group', 'graphic-styles': 'appearance-group', 'three-d': 'appearance-group', symbols: 'symbols-group', artboards: 'symbols-group', links: 'symbols-group', 'image-trace': 'symbols-group', 'symbol-library': 'symbols-group', 'shape-fill': 'symbols-group', 'generate-patterns': 'symbols-group', 'text-to-vector': 'symbols-group', navigator: 'navigator-group', info: 'navigator-group', history: 'navigator-group', actions: 'navigator-group', variables: 'navigator-group', 'asset-export': 'navigator-group', character: 'type-group', paragraph: 'type-group', 'character-styles': 'type-group', 'paragraph-styles': 'type-group', glyphs: 'type-group', tabs: 'type-group', retype: 'type-group' };
 export const ESSENTIAL_HOMES: Record<string, string> = { properties: 'properties-group', layers: 'properties-group', libraries: 'properties-group', transform: 'object-group', align: 'object-group', pathfinder: 'object-group', 'pattern-options': 'object-group', ...COMMON_HOMES };
@@ -21,6 +21,8 @@ export const WORKSPACES: readonly Workspace[] = [
   { id: 'typography', label: 'Typography', homes: ESSENTIAL_HOMES, tools: 1, layout: { order: ['properties', 'layers'], hidden: [], side: ['type'], rail: RAIL.filter((x) => x !== 'type') } },
   { id: 'layout', label: 'Layout', homes: ESSENTIAL_HOMES, tools: 1, rulers: true, layout: { order: ['properties', 'layers'], hidden: [], side: ['object'], rail: rail(['navigator', 'symbols']).filter((x) => x !== 'object') } },
   { id: 'web', label: 'Web', homes: ESSENTIAL_HOMES, tools: 1, layout: { order: ['properties', 'layers'], hidden: [], side: [], rail: rail(['symbols', 'navigator']) } },
+  // every panel an icon on the thin rail, opening as a popup; Tab hides the rail and the tools too
+  { id: 'canvas', label: 'Canvas Only', homes: ESSENTIAL_HOMES, tools: 1, props: false, rulers: false, layout: { order: [], hidden: [], side: [], rail: rail(['properties', 'layers']) } },
 ];
 
 const SAVED = 'formpath.workspaces';
@@ -49,6 +51,10 @@ export class TitleTools {
   readonly root = el('<div class="cv-title-tools"></div>');
   applyWorkspace: (id: string, reset: boolean) => void = () => { };
   workspaceId: () => string = () => 'essentials';
+  /** Switches to workspace `id` as the title bar's list does, keeping the changes made to the one left. */
+  chooseWorkspace: (id: string) => void = () => { };
+  /** Saves the panels as they are now as a new named workspace (Window, Workspace, Save Workspace...). */
+  saveWorkspace: () => void = () => { };
   private readonly results = el('<div class="cv-search-results" role="listbox"></div>');
   private readonly pop = el('<div class="cv-search-pop" hidden><input class="cv-search-input" type="search" placeholder="Search commands" aria-label="Search commands"></div>');
   private picked = 0;
@@ -97,22 +103,26 @@ export class TitleTools {
       }
       if (v === '@new') {
         ws.value = current;
-        void d.ask(t('New Workspace'), '').then((name) => {
-          const label = name?.trim();
-          if (!label) return;
-          const old = savedWorkspaces().find((w) => w.label === label), id = old?.id ?? `user-${Date.now().toString(36)}`;
-          const w = { ...d.capture(id, label), user: true };
-          try { localStorage.setItem(SAVED, JSON.stringify([...savedWorkspaces().filter((x) => x.id !== id), w])); } catch { }
-          dropCustomized(id);
-          current = id;
-          try { localStorage.setItem('formpath.workspace', id); } catch { }
-          fillWs();
-        });
+        this.saveWorkspace();
         return;
       }
       const w = findWorkspace(v);
       if (w) switchTo(w);
     });
+    this.saveWorkspace = () => {
+      void d.ask(t('New Workspace'), '').then((name) => {
+        const label = name?.trim();
+        if (!label) return;
+        const old = savedWorkspaces().find((w) => w.label === label), id = old?.id ?? `user-${Date.now().toString(36)}`;
+        const w = { ...d.capture(id, label), user: true };
+        try { localStorage.setItem(SAVED, JSON.stringify([...savedWorkspaces().filter((x) => x.id !== id), w])); } catch { }
+        dropCustomized(id);
+        current = id;
+        try { localStorage.setItem('formpath.workspace', id); } catch { }
+        fillWs();
+      });
+    };
+    this.chooseWorkspace = (id) => { const w = findWorkspace(id); if (w && w.id !== current) switchTo(w); };
     const syncLock = (): void => {
       const on = d.locked();
       lock.innerHTML = icon(on ? 'lock' : 'unlock', 15);
