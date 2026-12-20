@@ -34,6 +34,7 @@ ATTR = re.compile(r'\b(title|placeholder|aria-label|alt)="([^"]*)"')
 TAGTEXT = re.compile(r">([^<>]+)<")
 NAMED = re.compile(r"\{([A-Za-z_]\w*)\}")
 IGNORE = I18N / "ignore.json"
+READOUTS = {"W", "H", "W:", "H:"}
 NOT_TEXT = re.compile(r"(^[Mm]\s*-?[\d.][\d\s.,MmLlHhVvCcSsQqTtAaZz-]*$)|(^X-[\w-]+$)|(^(Key[A-Z]|Digit\d)$)|(^([a-z][\w]*-[\w{}-]*\s*)+$)")
 
 
@@ -98,6 +99,8 @@ def renumber(text: str) -> str:
 
 def wanted(s: str) -> bool:
     s = s.strip()
+    if s in READOUTS:
+        return True
     if len(s) < 2 or len(s) > 400 or not re.search(r"[A-Za-z]{2}", s):
         return False
     if re.fullmatch(r"(\{\d+\}\s*)+", s) or s.startswith("/") or NOT_TEXT.search(s):
