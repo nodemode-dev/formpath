@@ -7,7 +7,7 @@
 .cv-dialog-title { font-size: var(--fs-14); font-weight: 600; color: var(--text-primary); }
 .cv-dialog-body { display: grid; gap: var(--space-3); padding: var(--space-4); overflow-y: auto; }
 .cv-dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-color); }
-.cv-field { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; column-gap: var(--space-3); color: var(--text-muted); font-size: var(--fs-12); }
+.cv-field { display: grid; grid-template-columns: minmax(110px, max-content) minmax(0, 1fr); align-items: center; column-gap: var(--space-3); color: var(--text-muted); font-size: var(--fs-12); }
 .cv-field.is-off { opacity: 0.45; }
 .cv-row-actions { display: flex; gap: var(--space-2); align-items: center; min-width: 0; }
 .cv-row-actions .cv-input { flex: 1 1 auto; min-width: 0; }

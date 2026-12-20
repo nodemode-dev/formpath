@@ -2758,6 +2758,13 @@ The kit slider's label column was a fixed 58 px (78 or 88 px in some panels) and
 
 A field's label (`.cv-pf-label` in `.cv-props-field`) could not shrink or wrap, so in Russian Единицы, Монтажная область, Углы and Преобразовать в could run into their controls in a narrow row. The label now takes its full width when the row has room and, when it does not, wraps between words (`overflow-wrap: break-word`, so a single word never breaks and the control gives way instead). Checked in ru, ja and en at 1366x768, 1470x956@2 and 1180x820@2: the Document and Rectangle properties show no label over a control.
 
+### src/styles/dialogs.css · dialog field labels
+- refers-to: src/styles/dialogs.css :: .cv-field
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+A dialog field's label column was a fixed 110 px, so Dutch Documentkleurmodus and Rasteronderverdelingen in Document Setup ran under their controls. The column is now at least 110 px and as wide as its label, so a field whose label is longer moves its control to the right instead of under the text; English and every label that fits in 110 px keep the old layout. Checked in nl, de and en at 1366x768, 1470x956@2 and 1180x820@2 in Document Setup, Preferences and Export.
+
 ### src/styles/formpath.css · scope
 - refers-to: src/styles/formpath.css :: whole file
 - kind: explainer
