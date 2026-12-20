@@ -62,6 +62,15 @@ function lookup(en: string): string | null {
     const base = lookup(en.slice(0, -1));
     if (base !== null) out = base + en.slice(-1);
   }
+  if (out === null && en.endsWith('...') && en.length > 3) {
+    const base = lookup(en.slice(0, -3));
+    if (base !== null) out = base + '...';
+  }
+  // a command's name without its "..." (the Keyboard Shortcuts list), from the menu's row
+  if (out === null && !/[.:…]$/.test(en)) {
+    const dotted = exact.get(en + '...');
+    if (dotted?.endsWith('...')) out = dotted.slice(0, -3);
+  }
   const keyed = out === null ? /^([\s\S]+?) \(([^()]{1,24})\)$/.exec(en) : null;
   if (keyed && /^((Alt|Shift|Ctrl|Cmd|Mod|Opt|Option)\+)*(\S{1,9}|Left|Right|Up|Down|Space|Enter|Esc|Tab|Backspace|Delete)$/.test(keyed[2])) {
     const base = lookup(keyed[1]);
@@ -100,7 +109,8 @@ function text(node: Text): void {
 }
 
 function attrs(el: Element): void {
-  if (skipped(el)) return;
+  // a canvas's own drawing is never touched, but its title and aria-label are interface text
+  if (el.tagName === 'CANVAS' ? skipped(el.parentElement) : skipped(el)) return;
   for (const a of ATTRS) {
     const cur = el.getAttribute(a);
     if (!cur) continue;
@@ -120,10 +130,15 @@ function walk(root: Node): void {
   if (root.nodeType === Node.TEXT_NODE) { text(root as Text); return; }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   const el = root as Element;
+  if (el.tagName === 'CANVAS') { attrs(el); return; }
   if (skipped(el)) return;
   attrs(el);
   const w = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.nodeType === Node.ELEMENT_NODE && (n as Element).matches(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    acceptNode: (n) => {
+      if (n.nodeType !== Node.ELEMENT_NODE || !(n as Element).matches(SKIP)) return NodeFilter.FILTER_ACCEPT;
+      if ((n as Element).tagName === 'CANVAS') attrs(n as Element);
+      return NodeFilter.FILTER_REJECT;
+    },
   });
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     if (n.nodeType === Node.TEXT_NODE) text(n as Text); else attrs(n as Element);
