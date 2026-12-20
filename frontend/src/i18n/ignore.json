@@ -14,6 +14,7 @@
 "fitHint: false",
 "formvector kit: installKit(host) was not called",
 "formvector needs a canvas: call setCanvasFactory at boot",
+"Intl.ListFormat",
 "Intl.PluralRules",
 "KitHost.commands",
 "KitHost.dialog",
