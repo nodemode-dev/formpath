@@ -652,7 +652,7 @@ export class ShortcutsDialog extends Dialog {
     });
     for (const t of [...this.tools().map((x) => [`${x.label}`, x.key] as [string, string]), ...TOOL_KEYS]) if (!needle || t[0].toLowerCase().includes(needle)) {
       const n = el('<div class="cv-list-row cv-keys-row is-tool"><span class="cv-list-name"></span><span class="cv-list-meta"></span></div>');
-      setText(q(n, '.cv-list-name'), t[0]); setText(q(n, '.cv-list-meta'), t[1]);
+      setText(q(n, '.cv-list-name'), t[0]); setText(q(n, '.cv-list-meta'), formatKeys(t[1]));
       nodes.push(n);
     }
     this.list.replaceChildren(...nodes);

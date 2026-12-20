@@ -824,6 +824,8 @@ ask it questions.
 ## Keyboard
 
 - Help > Keyboard Shortcuts lists every command and tool with its keys; Change and Remove set your own.
+- Menus, tooltips, the command search and the tool flyouts write a key the same way: Ctrl, then Alt, then Shift, in
+  the app's language (Strg+Umschalt+Z in German), and as symbols in Apple's order on a Mac (⌥⇧⌘K).
 - Hold Space for the Hand tool. Ctrl+= and Ctrl+- zoom, Ctrl+0 fits the artboard, Ctrl+1 is 100%, Ctrl+Alt+0
   fits everything. Ctrl+Y toggles Outline view, Ctrl+R the rulers, Ctrl+; the guides, Ctrl+' the grid, Ctrl+H the
   edges. On a Mac, Command stands for Ctrl.

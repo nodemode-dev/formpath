@@ -251,6 +251,20 @@ The tester asked that formpath and FormMorpheus have the same vector tools, so f
 
 An extra panel carries a `hint`, the sentence that says what it does, and formpath drew only the option rows, so the Linked Palette never said what a linked palette is. The hint is now a `.cv-note` paragraph under the rows, written once when the tab is built, as the Swatch Library, Symbols and Links panels show theirs; the page translator turns it into the chosen language with the rest of the panel.
 
+### src/ui/commands.ts · every shortcut through the library's keyLabel
+- refers-to: src/ui/commands.ts :: formatKeys; src/app.ts :: the button titles in the chrome frame; src/dock-adapter.ts :: chord; src/ui/app-dialogs.ts :: ShortcutsDialog tool rows; ../docs/MANUAL.md :: Keyboard; ../.docs/wiki/Keyboard-Shortcuts.md
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+formpath wrote its own shortcuts (Shift+Ctrl+Z, English modifier names) while the kit's rail and tooltips write theirs through formvector 0.3.1's `keyLabel` (Ctrl+Shift+Z, Strg+Umschalt+Z in German, ⇧⌘Z on macOS), so one window showed two spellings. `formatKeys` now hands the combo to `keyLabel`, after turning a named key into its glyph on macOS as before (⌫, ↩, the arrows, Esc), so menus, the kit's menu rows, the command search, button tooltips, Help > Keyboard Shortcuts (tool rows too) and the Claude Code and Terminal chords in the dock all read alike. A button tooltip is built from the translated command name, so the page translator no longer reads "Undo (Ctrl+Z)" as "Undo {0}" and writes "(Strg+Z) widerrufen". The chat button's sentence takes the whole chord as `{0}`, so its rows were re-imported without the trailing H. Checked in German, Japanese, Russian and English, and as macOS in German and English.
+
+### src/ui/dock.ts, src/ui/paint-menu.ts · segment rows in the icon column's panels and the paint menu
+- refers-to: src/ui/dock.ts :: ensureFly; src/ui/paint-menu.ts :: PaintMenu pop
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+A panel opened from the icon column is moved into a fly-out in `#overlay-root`, and the paint menu lives there too, outside the `.cv-app.cv-kit` root, so formpath's own `.cv-seg` rules styled their segment rows and Japanese グラデーション in the Swatches panel wrapped onto two lines. Both hosts now carry `cv-kit`, so the kit's rule applies as it does in the docked column: labels stay on one line, and a row that does not fit tightens, then ellipsizes, with the full label in its tooltip. Checked in German, Japanese, Russian and English at 1366x768 and at 1470x956 at scale 2; formpath has no Arabic table, so the Arabic run shows English.
+
 ### src/app.ts · the formvector extras: Vector Brush, Magnet, Linked Palette
 - refers-to: src/app.ts :: startApp registerExtras(ICONS), extraTabs, the color-group PanelGroup, the extra panel sync after OptionsBar, the panel-* commands' keys; src/ui/options.ts :: OptionsBar.build, OptionGroup; src/ui/dock.ts :: TAB_ICONS linked-palette; src/ui/titlebar-tools.ts :: COMMON_HOMES linked-palette; src/styles/formpath.css :: .cv-xpanel; src/i18n/keys.json and every locale
 - kind: rationale

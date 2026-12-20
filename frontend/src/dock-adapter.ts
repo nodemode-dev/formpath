@@ -3,6 +3,7 @@ import { jsonLegacy } from './dock/state';
 import { t } from './i18n';
 import { api, ApiError, asksEachTime, consentOffers, socketTo, type BridgeItem, type TerminalInfo } from './io/api';
 import { keyHeaders } from './io/window-key';
+import { formatKeys } from './ui/commands';
 import { DockChat } from './ui/dock-chat';
 import { isMac } from './ui/dom';
 import { onAndroid } from './ui/platform';
@@ -12,7 +13,7 @@ export const DOCK_KEY = 'formpath.agentDock';
 export const DOCK_LEGACY = ['formpath.terminal'];
 export const BLOCKED_KEY = 'formpath.agentsBlocked';
 export const DOCK_RIGHT_MIN = 1100;
-const chord = isMac ? 'Opt+Shift+Cmd+' : 'Alt+Shift+Ctrl+';
+const chord = (key: string): string => formatKeys(`Alt+Shift+Mod+${key}`);
 
 type Reply = (result: Record<string, boolean>) => Promise<void>;
 const open = new Map<string, { request: ConsentRequest; reply: Reply }>();
@@ -126,7 +127,7 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
       lead: "Ask Claude in the line below to draw, restyle, arrange or export the open document. It works through formpath's own tools, every change appears in the window as it happens, and each one can be undone.",
     },
     strings: {
-      chatAbout: `Chat with Claude about the document (${chord}H)`,
+      chatAbout: `Chat with Claude about the document (${chord('H')})`,
       consentTitle: 'Allow {agent} to make changes in {app}?',
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
       grok: 'Grok Build',
@@ -140,7 +141,7 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
       canDockRight: () => window.innerWidth >= DOCK_RIGHT_MIN,
     },
     isDockChord: (e) => (isMac ? e.metaKey : e.ctrlKey) && e.altKey && e.shiftKey && (/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() === 'T' : e.code === 'KeyT'),
-    chordLabel: () => `${chord}T`,
+    chordLabel: () => chord('T'),
     tabs: () => ({ builtin: onAndroid() ? [] : DOCK_TABS, own: deps.own() }),
     classes: { iconButton: 'cv-icon-btn', button: 'cv-btn', primaryButton: 'cv-btn-primary', input: 'cv-input', select: 'cv-input', note: 'cv-note' },
     t: (_key, english) => t(english),

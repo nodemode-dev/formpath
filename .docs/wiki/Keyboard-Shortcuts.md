@@ -2,6 +2,8 @@
 
 Ctrl stands for Command on a Mac. Help > Keyboard Shortcuts in the app lists every command and lets you change them.
 
+The app writes a key the same way in its menus, tooltips, command search and tool flyouts: Ctrl, then Alt, then Shift, in the app's language (Strg+Umschalt+Z in German), and as symbols in Apple's order on a Mac (⌥⇧⌘K). The tables below give the keys, whatever order they are written in.
+
 | Tools | Key |
 | --- | --- |
 | Selection, Direct Selection | V, A |

@@ -2222,7 +2222,7 @@ export function startApp(): void {
         if (!cmd) continue;
         setDisabled(b, !commands.enabled(cmd));
         const label = commands.label(cmd).replace(/\.\.\.$/, ''), keys = commands.keyLabel(cmd);
-        if (!b.classList.contains('cv-mode-btn') || b.dataset.cmd !== 'draw-mode') setTitle(b, keys ? `${label} (${keys})` : label);
+        if (!b.classList.contains('cv-mode-btn') || b.dataset.cmd !== 'draw-mode') setTitle(b, keys ? `${t(label)} (${keys})` : label);
         if (b.classList.contains('cv-icon-btn') && b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
       }
       const p = engine.current;
