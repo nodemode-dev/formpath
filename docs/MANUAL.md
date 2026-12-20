@@ -39,7 +39,7 @@ ask it questions.
 - Each tool's options are in the bar along the top.
 - Properties (the column beside the stage) shows what matters for the selection: transform, fill, stroke, opacity
   and quick actions; with nothing selected it shows the document's units, artboards, rulers and grids.
-- Panels dock on the right in groups: Color, Swatches, Gradient, Color Guide, Swatch Library, Linked Palette; Stroke, Transparency, Brushes, Attributes, Brush Library, Brush Strokes; Appearance, Graphic
+- Panels dock on the right in groups: Color, Swatches, Gradient, Color Guide, Swatch Library, Linked Palette; Stroke, Transparency, Brushes, Attributes, Brush Library, Brush Strokes, Style Palette; Appearance, Graphic
   Styles; Symbols, Artboards, Links, Image Trace; Navigator, Info, History, Actions, Variables; Layers; Properties, Transform,
   Align, Pathfinder, Pattern Options; Character, Paragraph, Glyphs. Drag a tab into another group or between groups; Window lists every
   panel and Window > Reset Panels puts them back. Workspaces in the title bar arrange the panels for a kind of work.
@@ -315,8 +315,14 @@ ask it questions.
 - Linked Palette (Window > Linked Palette, Alt+Ctrl+L, a tab in the Color group) uses a colour group of global
   swatches as a palette. Palette from Selection makes a group from the selection's colours and links the objects to
   it; Link Fill and Link Stroke link more; editing an entry's Color repaints every linked object; Select Linked picks
-  them; Delete Entry lets the objects keep their colour or move to another entry. Custom Styles in the same panel
-  keep brush profiles, stamps and tiles in the document; editing one redraws every stroke and fill that uses it.
+  them; Delete Entry lets the objects keep their colour or move to another entry.
+- Style Palette (Window > Style Palette, Alt+Ctrl+Y, a tab in the Stroke group) keeps brush profiles, stamps and tiles
+  in the document and shows them as thumbnails. A click on a kind under New Style makes a style and gives it to the
+  selection: a stamp goes along the line of a Vector Brush stroke or a stroked path, and over the fill of a shape with
+  no stroke. Apply to Stroke, Apply to Fill and Remove from Fill choose; editing a style redraws everything that uses
+  it. Stamp styles have Stamp size, Size variation and its scale, Spacing, Follow the line, Scatter, Angle jitter and
+  drift, Hue and Brightness drift, Pressure sets opacity, Merge overlaps, and for a stamp of several shapes (Mixed
+  shapes, or Selection stamp with Stamp from Selection) One shape per stamp and Random order.
 - Swatch libraries: Window > Swatch Libraries (or the books button in the Swatches panel) opens Color Themes (Brights,
   Pastels, Retro), Skin Tones, Earth Tones, Metals, Web, Grayscale, Gradients (Spectrums, Sky and Water, Fades),
   Patterns (Basic Lines, Dots and Grids), Nature (Seasons), Color Books (Spot Inks) and User Defined in the Swatch
