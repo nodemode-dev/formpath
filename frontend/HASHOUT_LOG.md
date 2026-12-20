@@ -2268,6 +2268,13 @@ Renamed from `vertical`, which collided with the public `vertical` flag for vert
 
 ## src/ui/properties.ts
 
+### src/ui/properties.ts · Properties, Transform and Stroke come from the library's kit
+- refers-to: src/app.ts :: PropertiesPanel, TransformPanel, StrokePanel (from @formai/vector/ui/kit); src/ui/paint-menu.ts :: StrokePanel; src/automation/agent-bridge.ts :: customProfileNames, saveWidthProfile; removed src/ui/shape-fields.ts, src/io/width-profiles.ts, and the moved parts of src/ui/properties.ts and src/ui/panels/stroke.ts
+- kind: rationale
+- logged: v0.76.0 · 2026-12-20
+
+FormMorpheus's Vector Studio had no Properties or Stroke panel because these were FormPath's own code, and the two apps' copies of vector UI drift. The panels now live once in formvector's kit (`ui/kit/panels/properties.ts`, `ui/kit/panels/stroke.ts`, `ui/kit/width-profiles.ts`), moved from here, and FormPath imports them. `PropertiesPanel` takes `{ run }`; FormPath passes no `has`, so every Quick Action shows as before. The width profiles are kept under the same key, `formpath.widthProfiles`, through the kit's storage. What FormPath sees differently: the reference point's buttons are named in the language, the dash fields read Dash and Gap (with the rows FormPath had), and the Transform grid's fields have 2 px more room for their numbers. Align and Pathfinder stay here. The panels' rules in formpath.css are FormPath's and load after kit.css, so where both style a control FormPath's look holds.
+
 ### src/ui/properties.ts · transform precision
 - refers-to: src/ui/properties.ts :: TransformFields.sync
 - kind: rationale

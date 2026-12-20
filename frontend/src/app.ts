@@ -46,8 +46,8 @@ import { typeDefaults } from '@formai/vector/tools/type';
 import { toolOrigin } from '@formai/vector/tools/transform';
 import {
   askForm, BrushLibraryPanel, ColorPanel, ColorPicker, defineGrid, editWidthPoint, GradientPanel, GraphDataWindow, GraphDesignDialog, graphColumnDialog, graphMarkerDialog, graphSizeDialog, graphTypeDialog,
-  installKit, invalidatePaint, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, LayersPanel, OptionsBar, paint as paintOf, PatternOptionsPanel, presetById, presetChoices, previewEdit, Rail, RailDock,
-  saveGridPreset, slotTool, Stage, SwatchesPanel, SwatchLibraryPanel, TextEditor, toolGroups, typing as typingRef, userBrushLibraries, userSwatchLibraries, userSymbolLibraries, type FieldValue, type KitMenuItem,
+  installKit, invalidatePaint, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, LayersPanel, OptionsBar, paint as paintOf, PatternOptionsPanel, presetById, presetChoices, previewEdit, PropertiesPanel, Rail, RailDock,
+  saveGridPreset, slotTool, Stage, StrokePanel, SwatchesPanel, SwatchLibraryPanel, TextEditor, toolGroups, TransformPanel, typing as typingRef, userBrushLibraries, userSwatchLibraries, userSymbolLibraries, type FieldValue, type KitMenuItem,
 } from '@formai/vector/ui/kit';
 import { AboutDialog, ExportDialog, NewDocumentDialog, OpenDialog, ScreensDialog, SettingsDialog, ShortcutsDialog, type ExportChoice } from './ui/app-dialogs';
 import { brandMark } from './ui/brand';
@@ -84,7 +84,7 @@ import { PluginsDialog } from './ui/panels/plugins-dialog';
 import { effectDialog } from './ui/panels/preview-edit';
 import { EffectGallery } from './ui/panels/effect-gallery';
 import { ThreeDPanel } from './ui/panels/three-d';
-import { BrushesPanel, StrokePanel, TransparencyPanel } from './ui/panels/stroke';
+import { BrushesPanel, TransparencyPanel } from './ui/panels/stroke';
 import { ArtboardsPanel, LinksPanel, SymbolLibraryPanel, SymbolsPanel } from './ui/panels/symbols';
 import { SYMBOL_LIBRARIES, symbolLibraryFromDoc, type SymbolLibrary } from '@formai/vector/engine/symbol-libraries';
 import { SYMBOL_REGISTRATIONS, type SymbolRegistration } from '@formai/vector/engine/symbols';
@@ -106,7 +106,7 @@ import { ANCHOR_SCALE, CHECKER_CELL, CHECKER_PAIR, SNAP_ANGLES, applyPrefs, load
 import { HelpBar } from './ui/helpbar';
 import { TaskBar } from './ui/taskbar';
 import { anchorUi } from '@formai/vector/tools/util';
-import { AlignPanel, PathfinderPanel, PropertiesPanel, TransformPanel } from './ui/properties';
+import { AlignPanel, PathfinderPanel } from './ui/properties';
 import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
@@ -302,7 +302,7 @@ export function startApp(): void {
     applyPrefs(engine, prefs);
   }
   const layersP = new LayersPanel(engine, contextMenu);
-  const propsP = new PropertiesPanel(engine, (c) => { commands.run(c); });
+  const propsP = new PropertiesPanel(engine, { run: (c) => { commands.run(c); } });
   const xformP = new TransformPanel(engine), alignP = new AlignPanel(engine), pfP = new PathfinderPanel(engine);
   const charP = new CharacterPanel(engine), paraP = new ParagraphPanel(engine), glyphsP = new GlyphsPanel(engine), tabsP = new TabsPanel(engine);
   typing.redraw = () => { stage.ctx.redraw(); glyphsP.caretMoved(); };
