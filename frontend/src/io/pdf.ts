@@ -18,6 +18,7 @@ import type { BlendMode, CharStyle, Color, Doc, FillRule, Gradient, Mat, Paint, 
 import { colourEmoji, missingGlyphs, outlineText, substituteNotes } from './fonts';
 import { renderRegion } from './raster';
 import { serialize } from './project-io';
+import { lowered } from './lower';
 import { bleedFor, marksActive, marksContent, pageGeometry, pageInfoLine, type PdfMarks } from './pdf-marks';
 import { pdfxParts } from './pdf-x';
 import { outputProfileBytes } from '@formai/vector/engine/color-management';
@@ -603,7 +604,8 @@ export class Painter {
   }
 }
 
-export async function exportPdf(p: Project, o: PdfOptions): Promise<Blob> {
+export async function exportPdf(src: Project, o: PdfOptions): Promise<Blob> {
+  const p = lowered(src);
   const std: PdfStandard = o.standard ?? 'none', rules = standardRules(std), secure = securityActive(o.security) ? o.security : undefined;
   const refusal = pdfRefusal({ standard: std, security: o.security, layers: o.layers });
   if (refusal) throw new Error(refusal);
@@ -707,7 +709,7 @@ export async function exportPdf(p: Project, o: PdfOptions): Promise<Blob> {
   }
   let names = '';
   if (o.preserve && std === 'none' && !secure) {
-    const { manifest, files } = serialize(p);
+    const { manifest, files } = serialize(src);
     const assets: Record<string, string> = {};
     for (const fp of files) { const b = new Uint8Array(await fp.blob.arrayBuffer()); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000)); assets[fp.name] = `data:${fp.blob.type || 'application/octet-stream'};base64,${btoa(bin)}`; }
     const payload = new TextEncoder().encode(JSON.stringify({ formpathPdf: 1, manifest, assets }));

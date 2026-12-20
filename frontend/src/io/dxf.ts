@@ -1,4 +1,5 @@
 import { childrenOf, newDoc, newId } from '@formai/vector/engine/doc';
+import { lowerDoc } from '@formai/vector/engine/kinds';
 import { effectPath, has3d, threeDFaces } from '@formai/vector/engine/effects';
 import { anchor, apply, arcSegmentPath, ellipsePath, flattenSeg, fitCurve, matAngle, matScale, mul, segments, transformPath, isLineSeg, type Seg } from '@formai/vector/engine/geometry';
 import { liveChildren } from '@formai/vector/engine/live';
@@ -509,7 +510,7 @@ class DxfWriter {
 }
 
 export async function exportDxf(p: Project, o: DxfExportOptions, outline: (n: TextNode) => Promise<PathData | null>): Promise<Blob> {
-  const doc = p.doc, r = o.region, k = o.scale / ptPerUnit(o.units);
+  const doc = lowerDoc(p.doc), r = o.region, k = o.scale / ptPerUnit(o.units);
   const X = (x: number): number => (x - r.x) * k, Y = (y: number): number => (r.y + r.h - y) * k;
   const toD: Mat = [k, 0, 0, -k, -r.x * k, (r.y + r.h) * k];
   const shapes: Shape[] = [], labels: Label[] = [];

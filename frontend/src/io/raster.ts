@@ -8,6 +8,7 @@ import { rayTraced } from '@formai/vector/engine/threed';
 import type { Color, Engine, Project, Rect, VNode } from '@formai/vector/engine';
 import { exportRegion, exportSvg } from './svg';
 import { zipFiles } from './zip';
+import { lowered } from './lower';
 import { encodeTiff, type TiffCompression } from './tiff';
 import { outputProfileBytes, printCmykLuts, rgbToCmykBytes, type Lut } from '@formai/vector/engine/color-management';
 import { embedIcc, stampPpi, type IccPayload } from './icc-embed';
@@ -201,7 +202,8 @@ function pixelsOf(c: HTMLCanvasElement): Uint8ClampedArray {
   return g.getImageData(0, 0, c.width, c.height).data;
 }
 
-async function exportOther(p: Project, o: RasterOpts): Promise<Blob> {
+async function exportOther(src: Project, o: RasterOpts): Promise<Blob> {
+  const p = lowered(src);
   const x: RasterExtra = { ...RASTER_EXTRA, ...o.extra }, k = rasterCap(o.region, o.scale).scale, ppi = Math.round(72 * k);
   const want = o.icc ?? !!p.doc.cm, matte = hexRgb(x.matte), base = { ...o, extra: { aa: x.aa } };
   if (o.format === 'gif' || o.format === 'png8') {
