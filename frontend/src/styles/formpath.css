@@ -641,6 +641,7 @@
 .cv-xpanel .cv-btn { justify-content: flex-start; }
 .cv-xpanel .cv-opt-heading { align-self: flex-start; margin-top: var(--space-2); }
 .cv-xpanel [hidden] { display: none; }
+.cv-xpanel-note { margin: var(--space-3) 0 0; line-height: 1.45; }
 .cv-btn-label:empty { display: none; }
 .cv-search-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cv-dd-list { display: flex; flex-direction: column; gap: 1px; }

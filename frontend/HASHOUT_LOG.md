@@ -230,6 +230,13 @@ Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside fo
 
 ## src/app.ts
 
+### src/app.ts · the Linked Palette shows its hint
+- refers-to: src/app.ts :: the extraTabs loop after OptionsBar; src/styles/formpath.css :: .cv-xpanel-note
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+An extra panel carries a `hint`, the sentence that says what it does, and formpath drew only the option rows, so the Linked Palette never said what a linked palette is. The hint is now a `.cv-note` paragraph under the rows, written once when the tab is built, as the Swatch Library, Symbols and Links panels show theirs; the page translator turns it into the chosen language with the rest of the panel.
+
 ### src/app.ts · the formvector extras: Vector Brush, Magnet, Linked Palette
 - refers-to: src/app.ts :: startApp registerExtras(ICONS), extraTabs, the color-group PanelGroup, the extra panel sync after OptionsBar, the panel-* commands' keys; src/ui/options.ts :: OptionsBar.build, OptionGroup; src/ui/dock.ts :: TAB_ICONS linked-palette; src/ui/titlebar-tools.ts :: COMMON_HOMES linked-palette; src/styles/formpath.css :: .cv-xpanel; src/i18n/keys.json and every locale
 - kind: rationale

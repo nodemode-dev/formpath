@@ -379,6 +379,7 @@ export function startApp(): void {
     const g = optionsBar.build(x.module.options(engine), null);
     setHidden(g.node, false);
     x.body.appendChild(g.node);
+    if (x.module.hint) { const note = el('<p class="cv-note cv-xpanel-note"></p>'); setText(note, x.module.hint); x.body.appendChild(note); }
     let frame = 0;
     const sync = (): void => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; for (const fn of g.sync) fn(); }); };
     for (const k of ['options', 'doc', 'selection', 'active', 'colors'] as const) engine.on(k, sync);
