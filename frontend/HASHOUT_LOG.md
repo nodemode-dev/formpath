@@ -272,6 +272,13 @@ A panel opened from the icon column is moved into a fly-out in `#overlay-root`, 
 
 In Japanese and Russian at 1366 wide the menus needed more room than the title bar had: the grid squeezed the menubar's auto column to its min-content, so Japanese labels broke between characters, and the window title, centred over the window, sat on top of the last menus. Menu buttons no longer wrap, the menubar's column can shrink below its content and clips, and `MenuBar.fit` (on a resize of the title bar or a change of labels, in the frame before paint) moves the menus that do not fit, from the right, into a More menu at the end of the bar, where each is a submenu with its own rows. Bars that scroll on phones and tablets keep every menu. The title then takes the room left between the last menu and the zoom controls: it narrows, ellipsizes and, under 48 px, hides. At 1180 wide the bar used to run past the window's right edge in English too; it now ends inside it, with the menus that do not fit under More. Checked in all 25 languages and English at 1366x768, 1470x956 and 1180x820 at scale 2: no menu label wraps, and the title never overlaps a menu.
 
+### src/i18n/locales · the DWG reader's error messages
+- refers-to: src/io/dwg.ts, src/io/dwg-file.ts, src/io/dwg-bits.ts :: DwgError; src/app.ts :: readForeign, the import toast; src/ui/prefs.ts :: ANCHOR_SIZES
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+`./formpath i18n untranslated` listed 19 DWG reader errors (a damaged block, page or hatch, bad compressed data) whose rows held the English sentence in all 25 languages, so opening a damaged DWG toasted English in every language. Their rows are translated through `./formpath i18n import`, one CSV per language; the format words modular char and modular short stay as written. Italian "Extra large" (the anchor size) was English too and is now "Molto grande". The sentences still left in English are the generation prompt pieces from src/io/gen-options.ts, which go to the model and not to the screen, and code fragments the harvester picked up.
+
 ### src/app.ts · the formvector extras: Vector Brush, Magnet, Linked Palette
 - refers-to: src/app.ts :: startApp registerExtras(ICONS), extraTabs, the color-group PanelGroup, the extra panel sync after OptionsBar, the panel-* commands' keys; src/ui/options.ts :: OptionsBar.build, OptionGroup; src/ui/dock.ts :: TAB_ICONS linked-palette; src/ui/titlebar-tools.ts :: COMMON_HOMES linked-palette; src/styles/formpath.css :: .cv-xpanel; src/i18n/keys.json and every locale
 - kind: rationale
