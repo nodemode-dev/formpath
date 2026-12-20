@@ -193,7 +193,7 @@ export class Dock {
   }
   private ensureFly(): HTMLElement {
     if (!this.fly) {
-      this.fly = el('<div class="cv-props-fly cv-dock-fly" hidden></div>');
+      this.fly = el('<div class="cv-props-fly cv-dock-fly cv-kit" hidden></div>');
       (document.getElementById('overlay-root') ?? document.body).appendChild(this.fly);
       document.addEventListener('pointerdown', (e) => { const t = e.target as Node; if (this.flyOpen && !this.fly?.contains(t) && !this.strip?.contains(t) && !this.railStrip.contains(t) && !(t as HTMLElement).closest?.('.cv-menu, .cv-dd-pop, .cv-dialog, .cv-flyout')) this.closeFly(); }, true);
       document.addEventListener('keydown', (e) => { if (this.flyOpen && e.key === 'Escape') this.closeFly(); });

@@ -51,7 +51,7 @@ class Popover {
 }
 
 export class PaintMenu {
-  private readonly pop = new Popover('cv-paint-menu', 'Color');
+  private readonly pop = new Popover('cv-paint-menu cv-kit', 'Color');
   private readonly tabs: Record<'swatches' | 'mixer', { btn: HTMLButtonElement; page: HTMLElement }>;
 
   constructor(private readonly engine: Engine, pickColor: (c: Color) => Promise<Color | null>, libMenu: (anchor: HTMLElement) => void) {
