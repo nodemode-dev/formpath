@@ -1,7 +1,7 @@
 import type { Engine, GroupNode, ImageNode, TraceView } from '@formai/vector/engine';
 import { DEFAULT_TRACE, TRACE_PALETTES, TRACE_PRESETS, TRACE_VIEWS, type TraceOpts } from '../../io/trace';
 import { el, setDisabled, setHidden, setText } from '../dom';
-import { check, empty, page, row, section, seg, selectCtl, slider } from './kit';
+import { check, empty, page, row, section, seg, selectCtl, slider } from '@formai/vector/ui/kit';
 
 type Opts = TraceOpts & { preset: string };
 const PRESETS: ReadonlyArray<readonly [string, string]> = [...Object.keys(TRACE_PRESETS).map((k) => [k, k] as const), ['Custom', 'Custom']];

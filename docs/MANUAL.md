@@ -39,7 +39,7 @@ ask it questions.
 - Each tool's options are in the bar along the top.
 - Properties (the column beside the stage) shows what matters for the selection: transform, fill, stroke, opacity
   and quick actions; with nothing selected it shows the document's units, artboards, rulers and grids.
-- Panels dock on the right in groups: Color, Swatches, Gradient, Color Guide, Swatch Library, Linked Palette; Stroke, Transparency, Brushes, Attributes, Brush Library; Appearance, Graphic
+- Panels dock on the right in groups: Color, Swatches, Gradient, Color Guide, Swatch Library, Linked Palette; Stroke, Transparency, Brushes, Attributes, Brush Library, Brush Strokes; Appearance, Graphic
   Styles; Symbols, Artboards, Links, Image Trace; Navigator, Info, History, Actions, Variables; Layers; Properties, Transform,
   Align, Pathfinder, Pattern Options; Character, Paragraph, Glyphs. Drag a tab into another group or between groups; Window lists every
   panel and Window > Reset Panels puts them back. Workspaces in the title bar arrange the panels for a kind of work.
@@ -65,7 +65,8 @@ ask it questions.
 - Double-click a group to isolate it: everything else dims and new art goes inside the group. Escape or the Exit
   Isolation Mode button leaves.
 - Direct Selection (A): selects anchors, handles and segments. Drag an anchor or handle to move it, drag a segment
-  to reshape the curve, marquee or Shift-click to collect anchors.
+  to reshape the curve, marquee or Shift-click to collect anchors. Falloff in its options bar (0 to 1500 pt) makes
+  the anchors near the ones you drag follow too, less the farther they are; at 0 only the picked anchors move.
 - Group Selection selects a group within a group with each click. Magic Wand (Y) selects every object close to the
   one clicked: check Fill Color, Stroke Color, Stroke Weight, Opacity or Blending Mode in its options and set each
   tolerance (0 to 255 per colour channel, points, percent). Shift-click adds, Alt-click subtracts. Lasso (Q)
@@ -109,7 +110,10 @@ ask it questions.
   overlapping shapes of the same fill. Vector Brush (Shift+F, in the Paintbrush slot) draws a brush stroke that stays
   a stroke: its width follows the pen (or the mouse's speed), the ends taper, Smooth or Rope steadies the line, and a
   stroke that ends where it began closes. Moving, scaling or turning it with any tool keeps it a stroke; Convert to
-  Path in the options bar (or Draw as Paths) turns it into one smooth closed path. Eraser (Shift+E) cuts shapes away, open paths included ([ and ] change its size,
+  Path in the options bar (or Draw as Paths) turns it into one smooth closed path. Snap reach in its options bar (Off,
+  Low, Medium, High) joins a new stroke's ends to nearby strokes, so the lines close for Fill. Stroke Eraser (Shift+Z,
+  in the Eraser slot) cuts brush strokes and fills along the drag; Erase sets what it cuts (Cut Everything, Cut Lines,
+  Cut Fills, Cut Picked, Whole Lines) and [ and ] change its size. Eraser (Shift+E) cuts shapes away, open paths included ([ and ] change its size,
   Alt-drag erases a rectangle); Scissors (C) splits a path at any point you click on it; Knife cuts shapes along a
   freehand line (Alt for a straight cut, Shift+Alt at 45 degrees), only the selected ones when something is selected.
 - Smart guides (Ctrl+U) show alignment to other objects' edges and centres, equal spacing between neighbours (the
@@ -140,6 +144,13 @@ ask it questions.
 - Magnet (Shift+K, in the Warp slot) pulls the points of paths: press and drag, and every anchor inside the circle
   follows, most at the centre and none at the edge, with its handles. It adds no points, so the path keeps exactly
   the anchors it had; each drag is one undo step. [ and ], an Alt-drag or the Radius field change the radius.
+- Fill (Shift+Y, in the Shape Builder slot) paints the closed area you click with the fill colour, as a new shape
+  behind the lines; Shift-drag a lasso to fill every closed area inside it. Fill gaps in its options bar lets it close
+  small openings between line ends. Close Gap (Shift+U, same slot) draws an invisible line across a wider opening:
+  drag from one line end to the other, and Fill treats the area as closed.
+- Brush Strokes (Window > Brush Strokes, Alt+Ctrl+K, a tab in the Stroke group) acts on the selected brush strokes:
+  Smooth Lines (with Smoothing), Thicker, Thinner, Weld (joins two open strokes into one), Split (at the picked point), Merge, Convert to Path
+  and Convert to Stroke (a path back to a stroke along its centre).
 - Object > Transform > Scale Corners decides whether scaling also scales corner radii. Transform Each can scale to
   absolute sizes (Scale mode: Absolute) as well as by percent.
 - Object > Object on Path > Attach to Path spreads the other selected objects along the topmost selected path, evenly

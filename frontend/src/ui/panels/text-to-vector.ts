@@ -5,7 +5,7 @@ import { reportText } from '../../io/gen-repair';
 import { el, setClass, setDisabled, setText } from '../dom';
 import { GenOptionsUi } from './gen-options';
 import { ModelPanel, paintPreview, textArea, tiles } from './generative';
-import { page, row, section, seg } from './kit';
+import { page, row, section, seg } from '@formai/vector/ui/kit';
 import { count } from '../../i18n';
 
 export class TextToVectorPanel extends ModelPanel {

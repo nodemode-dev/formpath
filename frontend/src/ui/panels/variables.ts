@@ -5,7 +5,7 @@ import { exportDataSets, showDataSet } from '../../io/data-merge';
 import { fileText } from '../../io/text-decode';
 import { promptName } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setText, setTitle, setValue } from '../dom';
-import { askForm } from '../form-dialog';
+import { askForm } from '@formai/vector/ui/kit';
 import { icon } from '../icons';
 import { count } from '../../i18n';
 

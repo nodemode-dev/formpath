@@ -1,7 +1,7 @@
 import { CONVERT_KINDS, liveParams, type ConvertKind, type LivePatch } from '@formai/vector/engine/ops/live-shapes';
 import { UNIT_PT, type Engine, type PathNode } from '@formai/vector/engine';
 import { el, q, setHidden, setText } from './dom';
-import { numField, row, selectCtl, type Ctl } from './panels/kit';
+import { numField, row, selectCtl, type Ctl } from '@formai/vector/ui/kit';
 
 type Kind = 'rect' | 'ellipse' | 'polygon' | 'star' | 'line';
 

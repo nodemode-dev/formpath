@@ -9,7 +9,7 @@ import { zipFiles } from '../../io/zip';
 import type { Command, Commands } from '../commands';
 import { anyDialogOpen, confirmAction, promptName } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setText, setTitle } from '../dom';
-import { askForm, formHooks, type Field, type FieldValue } from '../form-dialog';
+import { askForm, formHooks, type Field, type FieldValue } from '@formai/vector/ui/kit';
 import { icon } from '../icons';
 import { count } from '../../i18n';
 

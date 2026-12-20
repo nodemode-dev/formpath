@@ -21,7 +21,7 @@ export const SIDE_PANELS: readonly DockPanel[] = [
 
 export const TAB_ICONS: Record<string, string> = {
   properties: 'panelProps', layers: 'layers', libraries: 'library', color: 'pColor', swatches: 'swatchGrid', gradient: 'pGradient', 'color-guide': 'pGuide', 'swatch-library': 'pSwatchLib', 'linked-palette': 'xPalette',
-  stroke: 'pStroke', transparency: 'pTransparency', brushes: 'pBrushes', attributes: 'pAttributes', 'brush-library': 'pBrushLib',
+  stroke: 'pStroke', transparency: 'pTransparency', brushes: 'pBrushes', attributes: 'pAttributes', 'brush-library': 'pBrushLib', 'brush-strokes': 'xVectorBrush',
   appearance: 'pAppearance', 'graphic-styles': 'pStyles', 'three-d': 'p3d', symbols: 'pSymbols', artboards: 'pArtboards', links: 'pLinks', 'image-trace': 'pTrace', 'symbol-library': 'pSymbolLib',
   'shape-fill': 'pGenerate', 'generate-patterns': 'pGenerate', 'text-to-vector': 'pGenerate', navigator: 'panelNav', info: 'pInfo', history: 'history', actions: 'pActions', variables: 'pVariables', 'asset-export': 'pAssets',
   transform: 'pTransform', align: 'alignLeftEdge', pathfinder: 'pPathfinder', 'pattern-options': 'pPattern', character: 'pChar', paragraph: 'pPara', 'character-styles': 'pCharStyles', 'paragraph-styles': 'pParaStyles', glyphs: 'pGlyphs', tabs: 'pTabs', retype: 'pFontMatch',

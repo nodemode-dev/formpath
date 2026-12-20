@@ -1,4 +1,5 @@
 import { nodeLabel, ownLabel } from '@formai/vector/engine/doc';
+import { t as tr } from '../../i18n';
 import { effectDef } from '@formai/vector/engine/effects';
 import { basicAppearance, emptyAppearance, fill, NONE, solid, stroke, BLACK, WHITE } from '@formai/vector/engine/paint';
 import { renderNode } from '@formai/vector/engine/render';
@@ -6,9 +7,7 @@ import type { Appearance, Color, Effect, Engine, GraphicStyle, Paint, VNode } fr
 import { STYLE_LIBRARIES } from '@formai/vector/engine/style-libraries';
 import { el, patchList, q, setClass, setDisabled, setHidden, setOwnText, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
-import { askForm } from '../form-dialog';
-import { paintCss } from '../rail';
-import { selectCtl } from './kit';
+import { askForm, paintCss, selectCtl } from '@formai/vector/ui/kit';
 import { effectDialog, type EffectSlot } from './preview-edit';
 
 type RowKind = 'stroke' | 'fill' | 'effect' | 'item-effect' | 'contents' | 'opacity';
@@ -159,7 +158,7 @@ export class AppearancePanel {
     const n = this.target(), count = this.engine.selected().length, layer = n?.kind === 'layer';
     if (!n || n.id !== this.pickedFor) { this.picked = null; this.pickedFor = n?.id ?? null; }
     const linked = this.engine.graphicStyleOf(n), style = linked ? this.engine.doc?.styles.find((s) => s.id === linked)?.name ?? '' : '';
-    setOwnText(q(this.head, '.cv-appp-kind'), n ? (layer ? 'Layer' : count > 1 ? 'Mixed Objects' : n.kind === 'path' ? 'Path' : n.kind === 'text' ? 'Type' : nodeLabel(n)) : 'No Selection', !!n && !layer && count <= 1 && n.kind !== 'path' && n.kind !== 'text' && ownLabel(n));
+    setOwnText(q(this.head, '.cv-appp-kind'), n ? (layer ? 'Layer' : count > 1 ? 'Mixed Objects' : n.kind === 'path' ? 'Path' : n.kind === 'text' ? 'Type' : ownLabel(n) ? nodeLabel(n) : tr(nodeLabel(n))) : 'No Selection', !!n && !layer && count <= 1 && n.kind !== 'path' && n.kind !== 'text' && ownLabel(n));
     setOwnText(q(this.head, '.cv-appp-name'), n && (layer || count === 1) ? [layer ? nodeLabel(n) : n.name ?? '', style].filter(Boolean).join(' · ') : '', !!n && (layer || count === 1) && !!n.name);
     patchList<Row>(this.list, this.rows(), {
       key: (r) => r.key,

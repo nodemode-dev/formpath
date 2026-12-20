@@ -6,9 +6,8 @@ import type { Engine, ExportAsset, ExportAssetItem, VNode } from '@formai/vector
 import { parseScale, type AssetItem } from '../../io/raster';
 import { el, patchList, q, setClass, setDisabled, setHidden, setText, setTitle } from '../dom';
 import { enhanceSelect } from '../dropdown';
-import { askForm } from '../form-dialog';
+import { askForm, empty, page, row, section } from '@formai/vector/ui/kit';
 import { icon } from '../icons';
-import { empty, page, row, section } from './kit';
 
 const FORMATS: ReadonlyArray<readonly [string, string]> = [['png', 'PNG'], ['png8', 'PNG-8'], ['gif', 'GIF'], ['jpg', 'JPG'], ['webp', 'WebP'], ['bmp', 'BMP'], ['psd', 'PSD'], ['tiff', 'TIFF'], ['svg', 'SVG'], ['pdf', 'PDF']];
 

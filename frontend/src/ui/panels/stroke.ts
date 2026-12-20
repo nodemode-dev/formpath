@@ -5,10 +5,10 @@ import { anchor, toPath2D } from '@formai/vector/engine/geometry';
 import { cssColor, firstStroke, parseColor, rgb, solid, stroke as makeStroke } from '@formai/vector/engine/paint';
 import { BLEND_MODES, type BlendMode, type BrushDef, type Engine, type PathData, type StrokeItem } from '@formai/vector/engine';
 import { BRISTLE_SHAPES } from '@formai/vector/engine/types';
-import { askForm, type Field } from '../form-dialog';
+import { askForm, type Field } from '@formai/vector/ui/kit';
 import { el, patchList, q, setChecked, setClass, setDisabled, setHidden, setText, setTitle } from '../dom';
 import { icon } from '../icons';
-import { check, numField, row, section, seg, selectCtl, slider, type Ctl } from './kit';
+import { check, numField, row, section, seg, selectCtl, slider, type Ctl } from '@formai/vector/ui/kit';
 
 function currentStroke(e: Engine): StrokeItem {
   for (const n of e.selected()) {

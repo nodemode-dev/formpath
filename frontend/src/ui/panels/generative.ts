@@ -8,7 +8,7 @@ import { rankFonts, recognize, retypeNode, sourceFromImage, sourceFromOutlines, 
 import { api } from '../../io/api';
 import { renderRegion } from '../../io/raster';
 import { el, patchList, q, setClass, setDisabled, setHidden, setText } from '../dom';
-import { check, page, row, section, seg, selectCtl, slider } from './kit';
+import { check, page, row, section, seg, selectCtl, slider } from '@formai/vector/ui/kit';
 import { count } from '../../i18n';
 
 export async function paintPreview(cv: HTMLCanvasElement, p: Project, node: VNode, tile: Rect | null = null): Promise<void> {

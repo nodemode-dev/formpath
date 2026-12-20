@@ -8,7 +8,7 @@ import { generativePalettes, modelState, RECOLOR_SAMPLES } from '../../io/genera
 import { Dialog } from '../dialogs';
 import { el, patchList, q, setClass, setDisabled, setHidden, setStyleVar, setText, setTitle } from '../dom';
 import { icon } from '../icons';
-import { selectCtl, seg } from './kit';
+import { selectCtl, seg } from '@formai/vector/ui/kit';
 import { count } from '../../i18n';
 
 interface Row extends RecolorRow { id: number }

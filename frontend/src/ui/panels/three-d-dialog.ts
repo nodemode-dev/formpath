@@ -6,7 +6,7 @@ import { geomBounds } from '@formai/vector/engine/bounds';
 import { LIGHTING_PRESETS, lightingPreset, lightsToParam, rotator, ROTATION_PRESETS, SURFACE_CHOICES, surfaceSpecs, surfacesToParam, type SurfSpec } from '@formai/vector/engine/threed';
 import type { Effect, Engine } from '@formai/vector/engine';
 import { Dialog } from '../dialogs';
-import { formHooks, type FieldValue } from '../form-dialog';
+import { formHooks, type FieldValue } from '@formai/vector/ui/kit';
 import { el, q, setClass, setHidden, setText } from '../dom';
 import { enhanceSelect } from '../dropdown';
 import { icon } from '../icons';

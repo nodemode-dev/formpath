@@ -21,7 +21,7 @@ import { parseScale, RASTER_EXTRA, type RasterExtra } from '../io/raster';
 import { DEFAULT_MARKS, type PdfMarks } from '../io/pdf-marks';
 import { INTENTS, profileList, refOf, refreshProfiles, resolveProfile, type ProfileInfo } from '@formai/vector/engine/color-management';
 import type { ProfileRef } from '@formai/vector/engine/types';
-import { seg } from './panels/kit';
+import { seg } from '@formai/vector/ui/kit';
 import { DEFAULT_COMPRESSION, DEFAULT_PERMISSIONS, pdfRefusal, securityActive, standardFrom, standardRules, STANDARD_LABELS, STANDARD_NOTES, type PdfChanges, type PdfCompression, type PdfPrinting, type PdfSecurity, type PdfStandard } from '../io/pdf-std';
 
 const UNIT_K: Record<Units, number> = { pt: 1, px: 1, mm: 72 / 25.4, cm: 72 / 2.54, in: 72, pc: 12 };

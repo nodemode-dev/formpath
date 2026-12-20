@@ -2,9 +2,8 @@ import type { Engine, TextNode } from '@formai/vector/engine';
 import { charOverridden, paraOverridden, type TextStyleKind } from '@formai/vector/engine/ops/text-styles';
 import { styleAt } from '@formai/vector/engine/text';
 import { el, patchList, q, setClass, setHidden, setText } from '../dom';
-import { askForm } from '../form-dialog';
+import { askForm, typing } from '@formai/vector/ui/kit';
 import { icon } from '../icons';
-import { typing } from '../text-editor';
 
 interface Row { id: string; name: string }
 

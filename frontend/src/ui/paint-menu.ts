@@ -3,10 +3,8 @@ import { firstStroke } from '@formai/vector/engine/paint';
 import { el, setClass, setHidden, setStyleVar, setText } from './dom';
 import { icon } from './icons';
 import { t } from '../i18n';
-import { ColorPanel, SwatchesPanel } from './panels/color';
+import { ColorPanel, numField, paintCss, SwatchesPanel } from '@formai/vector/ui/kit';
 import { StrokePanel } from './panels/stroke';
-import { numField } from './panels/kit';
-import { paintCss } from './rail';
 
 export interface PaintMenuEvent { slot: 'fill' | 'stroke'; anchor: HTMLElement }
 
