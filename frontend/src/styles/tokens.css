@@ -136,6 +136,7 @@
   --z-menu: 200;
   --z-temp: 500;
   --z-companion: 800;
+  --z-fly: 900;
   --z-modal: 1000;
   --z-settings: 1500;
   --z-context: 2000;
@@ -228,6 +229,7 @@ body.nm-home .nm-canvas-surface { display: none !important; }
   --cv-action-violet: #8b5cf6;
   --z-toast: 3000;
   --z-window-edge: var(--z-overlay-modal);
+  --kit-z-menu: var(--z-context);
 }
 
 body.theme-light { color-scheme: light; }

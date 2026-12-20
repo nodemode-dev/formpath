@@ -2,6 +2,10 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.75.1 · 2026-12-20
+
+- Menus and lists open above the panel they come from. In a panel opened from the icon column, the Character panel's font list, the Appearance panel's effect menu and the lists in Stroke, Graphic Styles and the swatch libraries opened under the panel and could not be used.
+
 ## 0.75.0 · 2026-12-20
 
 FormPath and FormMorpheus now share one vector UI and the same vector tools, and every string of the interface is translated in all 25 languages.

@@ -3011,6 +3011,13 @@ Ranking runs in the engine service, which already reads the font files; the fron
 
 The Properties column, panel tabs and Layers list drew on top of the home screen. The home screen is `position: fixed` and asked for a high layer, but it was mounted inside `.cv-stage-col`, which is `position: relative; z-index: var(--z-base)` and therefore a stacking context at layer 0: nothing inside it can rise above the stage column's siblings, and the Properties column at a higher layer won. A bigger number could not fix it. The home screen now mounts on `.cv-app`, which creates no stacking context, at the named layer `--z-home-screen` (150): above the workspace chrome (`--z-chrome`, 100) so it covers every panel, below menus (`--z-menu`, the overlay root) and dialogs (`--z-modal`) so the File menu and New Document open over it, and below the task bar and floating windows, which the person opens. The stage column keeps its own context, which is what keeps the canvas overlays inside the stage.
 
+### src/ui/dock.ts · popups opened under the dock fly-out
+- refers-to: src/ui/dock.ts :: Dock.ensureFly; src/styles/panels.css :: .cv-props-fly, .cv-menu; src/styles/shell.css :: .cv-flyout, .cv-dd-pop; src/styles/tokens.css :: --z-fly, --kit-z-menu
+- kind: rationale
+- logged: v0.75.1 · 2026-12-20
+
+A Windows user's video: in a panel opened from the icon column, the Character panel's font list and the Appearance panel's effect menu opened under the panel. Every popup is a child of `#overlay-root`, so they stack against each other inside its context. The fly-out sat at `--z-context` (2000), the same layer as the dropdown lists. Since a tie goes to whichever is later in the page, and the fly-out is added on its first opening, after the lists made at start-up, it won. `.cv-menu` and `.cv-flyout` set no layer at all (0), and the kit's menus used `--z-menu` (200). So everything that opens from inside a fly-out drew below it. The fly-out now has its own layer, `--z-fly` (900): above floating windows (`--z-companion`), below dialogs (`--z-modal`), so a dialog it opens covers it. Menus, flyouts, dropdown lists and the kit's menus (`--kit-z-menu`) all sit at `--z-context`, above it. With the old layers, 11 of the 61 popups opened from the Character, Stroke, Graphic Styles and Swatch Library fly-outs were fully covered, measured by what is under each popup's points. With the new layers, none were.
+
 ### src/ui/home-files.ts · the empty line is reserved before the library answers
 - refers-to: src/ui/home-files.ts :: HomeFiles.render (empty)
 - kind: fix
