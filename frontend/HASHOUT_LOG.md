@@ -230,6 +230,13 @@ Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside fo
 
 ## src/app.ts
 
+### src/ui/dock.ts, src/ui/titlebar-tools.ts, src/styles/formpath.css · the Style Palette
+- refers-to: src/ui/dock.ts :: TAB_ICONS styles; src/ui/titlebar-tools.ts :: COMMON_HOMES styles; src/styles/formpath.css :: .cv-xpanel .cv-opt > span:first-child, input[type="range"], label.cv-opt:has(checkbox), .cv-opt.cv-opt-tiles; src/i18n/locales; ../docs/MANUAL.md; ../.docs/wiki
+- kind: rationale
+- logged: v0.76.0 · 2026-12-20
+
+formvector 0.3.4 moves the custom styles out of the Linked Palette into their own registered panel, the Style Palette (`styles`, Alt+Ctrl+Y), with thumbnails and the stamp settings a FormMorpheus tester asked for after Moho's Stroke Brushes. formpath registers every extra panel already, so the panel needs a home and an icon: the Stroke group beside Brush Strokes, `xStyle`. Alt+Ctrl+Y was free. formpath draws registered panels with its own `.cv-xpanel` rules, so three kit rules are repeated there: a row's label keeps one line and the slider gives way (it wrapped "Stamp size" at 260 px), a checkbox row starts with its box, and the thumbnail grid's row is a column so the grid takes the panel's width (it was one tile wide at the right edge). Line boil's settings do not show: formpath has no timeline and never turns it on. Checked at 1470x956 with the CPU throttled 4x, in English and German: Hearts from New Style covers a black rectangle with hearts, Stars along a Vector Brush stroke with Size variation, Angle jitter and Brightness drift vary in size, turn and shade, and the 19 kinds show as thumbnails.
+
 ### src/app.ts · the vector UI comes from formvector's kit
 - refers-to: src/app.ts :: SHELL (.cv-app cv-kit, the empty rail aside), startApp installKit, kitCommands and kitMenu, useVectorLanguage, Rail and RailDock, toolColumns, tools-float, applyScreen; index.html :: the kit.css link; src/styles/shell.css :: .cv-main > .cv-rail, --cv-rail-w; src/styles/formpath.css :: .cv-seg button line-height; every module that imported the removed files; src/i18n/ignore.json; ../.docs/wiki/UI-Shell.md; ../.claude/skills/formpath-skillset/sub-skills/ui-shell/SUB-SKILL.md
 - kind: rationale
@@ -2325,6 +2332,13 @@ The default dock matches the Essentials workspace: Color, Layers, Appearance sho
 
 ## src/ui/titlebar-tools.ts
 
+### src/ui/titlebar-tools.ts · Canvas Only and Window, Workspace
+- refers-to: src/ui/titlebar-tools.ts :: WORKSPACES canvas, Workspace.props, chooseWorkspace, saveWorkspace; src/app.ts :: arrange, capture, syncDockColumn, workspace-* commands, the Window menu's Workspace submenu; src/styles/shell.css :: --cv-resizer-w
+- kind: rationale
+- logged: v0.76.0 · 2026-12-20
+
+A FormMorpheus tester asked for a canvas-only workspace, and both apps get one. Canvas Only is a built-in workspace like the others: every panel goes on the thin icon rail (`layout.rail`, opening each as a popup as the rail already does), the dock's column is empty, the Properties column is off (`props: false`) and the rulers are off. A dock column with no panel in it now gives its width and the resizer's to the canvas (`syncDockColumn`, `--cv-resizer-w`); before, an empty dock left 300 px of blank column. `props` is kept in captured and saved workspaces, so a saved layout brings the Properties column back as it was. Window, Workspace lists the built-in workspaces, Save Workspace... (the title bar's New Workspace... flow, now `saveWorkspace`) and Reset Workspace; the title bar's list stays the place for saved ones. Tab (Show or Hide Panels) then hides the rail and tools as before.
+
 ### src/ui/titlebar-tools.ts · WORKSPACES
 - refers-to: src/ui/titlebar-tools.ts :: WORKSPACES essentials
 - kind: rationale
@@ -2865,6 +2879,13 @@ A corner is an optional `corner: { type, r, mode? }` on an anchor, stored in the
 The Direct Selection tool draws a circle-and-dot widget inside every corner of the selected paths, on the bisector at the centre of the fillet and never closer than 14 pixels, from frames cached per `PathData`. A drag previews through `beginDrag` and `dragTo` and commits once, so it is one undo step; when the dragged anchor is part of the anchor selection, every selected corner takes the radius, otherwise only that one does. Alt-click without movement cycles round, inverted, chamfer on the same targets and keeps a zero radius so the type is remembered. Double-click runs the `corners-dialog` command, which edits through `previewEdit`; with `type`, `radius` or `mode` parameters it applies them directly, which is the route the agent bridge uses through run_command. The radius is in document units (percent when relative). `expand-corners` replaces the anchors with the derived ones in one step. The existing Selection tool widgets for live rectangles and polygons are untouched.
 
 ## src/i18n/index.ts
+
+### src/i18n/index.ts · labels with and without "...", a canvas's label, names the harvest takes for code
+- refers-to: src/i18n/index.ts :: lookup (the "..." fallbacks), attrs and walk (CANVAS); src/ui/app-dialogs.ts :: the New dialog's preset names; src/i18n/keep.json; ../setup/i18n.py :: KEEP, harvest; src/app.ts :: the perspective plane labels
+- kind: rationale
+- logged: v0.76.0 · 2026-12-20
+
+A sweep of every menu and dialog in German found 201 strings in English; most had rows. `lookup` set aside a final "." or ":" but never "...", so "Drop Shadow..." missed "Drop Shadow"'s row and the whole Effect menu stayed English; it now looks up the label without its "..." and puts them back. The other way, the Keyboard Shortcuts list names commands without their "..." ("Make with Warp"), and those find the menu's row ("Make with Warp..." and its "...") as well. A canvas is skipped for its drawing but its title and aria-label are interface text (the print preview's "Page preview"). The New dialog cut a preset's size off its English label before the translator saw it ("Business card"), so the label is translated first. Names built at run time had no keys: the perspective planes now carry theirs in full, the warp styles come from formvector's `WARP_LABELS`, and UPPERCASE and lowercase, which the harvest takes for a constant and an identifier, are kept by name in `keep.json`, which `harvest` adds to what it finds. After the fixes German shows no interface string in English but file formats, names and words German spells the same.
 
 ### src/i18n/index.ts · formvector 0.3.0's strings, history names, node labels and the W and H labels
 - refers-to: src/i18n/keys.json and every locale; src/i18n/ignore.json; src/i18n/index.ts :: SKIP; ../setup/i18n.py :: READOUTS, wanted; src/app.ts :: the undo and redo labels, useVectorLanguage; src/ui/panels/navigator.ts :: HistoryPanel.fill; src/ui/status.ts, src/ui/properties.ts, src/ui/panels/appearance.ts :: the node label
