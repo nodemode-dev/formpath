@@ -641,6 +641,10 @@
 .cv-xpanel .cv-opt-group { flex-direction: column; align-items: stretch; gap: var(--space-2); }
 .cv-xpanel .cv-opt-group > * { flex: none; }
 .cv-xpanel .cv-opt { display: flex; justify-content: space-between; min-height: 26px; }
+.cv-xpanel .cv-opt > span:first-child { flex: none; white-space: nowrap; }
+.cv-xpanel .cv-opt > input[type="range"] { flex: 1 1 auto; width: auto; min-width: 48px; }
+.cv-xpanel label.cv-opt:has(> input[type="checkbox"]) { justify-content: flex-start; gap: var(--space-2); }
+.cv-xpanel .cv-opt.cv-opt-tiles { flex-direction: column; align-items: stretch; gap: var(--space-1); }
 .cv-xpanel .cv-btn { justify-content: flex-start; }
 .cv-xpanel .cv-opt-heading { align-self: flex-start; margin-top: var(--space-2); }
 .cv-xpanel [hidden] { display: none; }
