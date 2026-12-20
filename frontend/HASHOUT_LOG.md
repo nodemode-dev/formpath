@@ -2737,6 +2737,13 @@ Added for the vector stage and the paint chips; `src/ui/palette.ts` reads them.
 
 ## src/styles/formpath.css
 
+### src/styles/formpath.css · slider label column sizes to its label
+- refers-to: src/styles/formpath.css :: .cv-kit-slider, .cv-kit-slider > .cv-pf-label, .cv-3dp, .cv-shapefillp / .cv-patgenp / .cv-t2vp, .cv-charp-axes slider columns
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+The kit slider's label column was a fixed 58 px (78 or 88 px in some panels) and its label never wrapped, so a long label ran under the range input: Russian Непрозрачность in Properties overlapped its slider. The label column is now `minmax(<old width>, max-content)` and the range track keeps at least 64 px, so the label column grows to its text first; only when the panel is too narrow for both does the label wrap (`overflow-wrap: anywhere`, hyphens) instead of colliding. Pure CSS, so nothing re-renders. Checked in ru at 1366x768, 1470x956@2 and 1180x820@2 with the CPU throttled 4x.
+
 ### src/styles/formpath.css · scope
 - refers-to: src/styles/formpath.css :: whole file
 - kind: explainer
