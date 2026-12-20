@@ -2751,6 +2751,13 @@ Added for the vector stage and the paint chips; `src/ui/palette.ts` reads them.
 
 The kit slider's label column was a fixed 58 px (78 or 88 px in some panels) and its label never wrapped, so a long label ran under the range input: Russian Непрозрачность in Properties overlapped its slider. The label column is now `minmax(<old width>, max-content)` and the range track keeps at least 64 px, so the label column grows to its text first; only when the panel is too narrow for both does the label wrap (`overflow-wrap: anywhere`, hyphens) instead of colliding. Pure CSS, so nothing re-renders. Checked in ru at 1366x768, 1470x956@2 and 1180x820@2 with the CPU throttled 4x.
 
+### src/styles/formpath.css · field labels grow, then wrap
+- refers-to: src/styles/formpath.css :: .cv-props-field > .cv-pf-label
+- kind: rationale
+- logged: v0.75.0 · 2026-12-19
+
+A field's label (`.cv-pf-label` in `.cv-props-field`) could not shrink or wrap, so in Russian Единицы, Монтажная область, Углы and Преобразовать в could run into their controls in a narrow row. The label now takes its full width when the row has room and, when it does not, wraps between words (`overflow-wrap: break-word`, so a single word never breaks and the control gives way instead). Checked in ru, ja and en at 1366x768, 1470x956@2 and 1180x820@2: the Document and Rectangle properties show no label over a control.
+
 ### src/styles/formpath.css · scope
 - refers-to: src/styles/formpath.css :: whole file
 - kind: explainer
