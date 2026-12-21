@@ -42,6 +42,10 @@ class PrefsBody(BaseModel):
     ollamaBin: str | None = Field(None, max_length=4096)
 
 
+class TourBody(BaseModel):
+    seen: bool
+
+
 def _guard(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
@@ -73,6 +77,21 @@ def get_prefs(request: Request) -> dict:
 def set_prefs(body: PrefsBody, request: Request) -> dict:
     require_local(request)
     return claude_code.save_prefs(body.model_dump(exclude_none=True))
+
+
+@router.get("/tour")
+def tour(request: Request) -> dict:
+    require_local(request)
+    window_key.require(request)
+    return {"seen": claude_code.tour_seen()}
+
+
+@router.post("/tour")
+def set_tour(body: TourBody, request: Request) -> dict:
+    require_local(request)
+    window_key.require(request)
+    claude_code.keep_tour(body.seen)
+    return {"seen": body.seen}
 
 
 @router.post("/open")

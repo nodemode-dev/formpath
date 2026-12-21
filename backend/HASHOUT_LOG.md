@@ -6,7 +6,9 @@ Living context log for `backend/`. In-code comments are near zero; the explanati
 
 ```text
 backend/
-├── formpath_engine.py           PyInstaller entry for the desktop sidecar, --selfcheck, mcp (the stdio bridge)
+├── formpath_engine.py           PyInstaller entry for the desktop sidecar, --selfcheck, run mcp
+├── engine_start.py              first call of the entry: no WMI question on Windows, `run mcp` in every spelling, --check, the start watch (family file, copied unchanged)
+├── engine_mcp.py                MCP on stdio from the engine: the running app when there is one, the lists by itself when not (family file, copied unchanged)
 ├── formpath_android.py          Chaquopy entry for the Android app: start(home, key), stop, wait
 ├── requirements_android.txt     the engine's packages for Android (Chaquopy)
 ├── boot_backend(.bat)          dev launcher: uvicorn with reload on 127.0.0.1:8230
@@ -24,6 +26,7 @@ backend/
     │   ├── window_key.py       window key guard, launcher claim, signed element addresses
     │   ├── agent_key.py        per-launch agent key file for /mcp, and the mcp-address file
     │   ├── form_secrets.py     the Form family's shared key store (copied unchanged)
+    │   ├── key_index.py        which keys are saved and their last four characters, read without the keychain
     │   └── local_guard.py      middleware: loopback Host and window Origin only
     ├── routers/
     │   ├── system.py           health, version, capabilities
@@ -1252,3 +1255,30 @@ A Claude Code tab starts with `--mcp-config` pointing at a one-use file: `is_ina
 - logged: v0.72.0 · 2026-12-15
 
 Chaquopy imports `formpath_android` and calls `start(home, key)`. It sets the environment before any `app` import (so `config.ANDROID` is read correctly), configures the key store with the Android data key and nothing else, seals any legacy key, and serves uvicorn on a free loopback port in a thread with `h11` and `wsproto` (no compiled extras). A store that cannot be opened stops the start with its message. Terminals, Claude Code tabs, agent programs and installers all pass through `terminal.open_session`, which refuses on Android with one sentence that points to Termux and the Assistant. `ptyprocess` stays in the Android requirements only so `terminal.py` imports. Checked on this computer: `start` served `/api/version`, keys went to `secrets.sealed` with the Android backend named, and a terminal request was refused with the sentence.
+
+## 0.77.0 · the family pass (start on Windows, MCP, keys, the tour)
+
+### engine_start.py, engine_mcp.py, formpath_engine.py, ../setup/freeze_backend(.bat), ../src-tauri/tauri.windows.conf.json · the engine's start and `run mcp`
+- refers-to: engine_start.py :: prepare, no_wmi, watch_start; engine_mcp.py :: serve; formpath_engine.py :: main, mcp; ../setup/agents.py :: packaged_launch; ../agents/manifest.json :: mcp.launch
+- kind: fix
+- logged: v0.77.0 · 2026-12-21
+
+Python 3.12's `platform` asks WMI with no time limit, so on a PC whose WMI never answers the engine hung before its first log line. `prepare()` is the entry's first call, before any `app` import, and answers those questions from the registry and the environment. `watch_start` writes the stacks of a slow start into the engine's log.
+
+`formpath-engine run mcp` is the family's one command; `mcp` and `--mcp` stay. The bridge answered only while the window was open. Now the lists come from the MCP route inside the engine when no app runs, and a tool call opens the app beside the engine. `--check` prints one JSON line. The manifest's `mcp.launch` is written by the agents sync from Tauri's `externalBin`.
+
+A `--onefile` engine unpacks into %TEMP% at every start. On Windows only it is now one folder: the exe as the sidecar, `formpath-engine-files` as a resource beside it.
+
+### app/core/key_index.py, app/services/llm.py · key status without the keychain
+- refers-to: key_index.py; llm.py :: status, open_keys, _keep_key
+- kind: rationale
+- logged: v0.77.0 · 2026-12-21
+
+Showing Preferences opened the keychain for every provider, which can raise a system prompt. `keys.json` holds only the names of saved keys and their last four characters (none for a key under eight characters). The key itself stays in `form_secrets` and is read when a request needs it. Keys saved before this file existed are entered in it once per install, at the first status question of a run, by a marker in the file and not by the file's existence: another key's first use can create the file before.
+
+### app/routers/claude_code.py, app/services/claude_code.py · the dock tour's flag
+- refers-to: claude_code.py :: tour, set_tour; services/claude_code.py :: tour_seen, keep_tour
+- kind: feat
+- logged: v0.77.0 · 2026-12-21
+
+`dockTourSeen` sits in the agent preferences file because the engine's port, and so the page's own storage, can change between starts. It is outside the seal: it grants nothing.
