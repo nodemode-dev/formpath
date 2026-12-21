@@ -17,6 +17,8 @@ if /i "%CMD%"=="desktop" goto desktop
 if /i "%CMD%"=="doctor" ( call setup\doctor.bat & goto :eof )
 if /i "%CMD%"=="check" ( call setup\check.bat & goto :eof )
 if /i "%CMD%"=="counts" goto counts
+if /i "%CMD% %~2"=="run mcp" goto runmcp
+if /i "%CMD% %~2"=="mcp --check" goto mcpcheck
 if /i "%CMD%"=="mcp" set "PYS=setup\mcp_stdio.py"
 if /i "%CMD%"=="mcpb" set "PYS=setup\mcpb.py"
 if /i "%CMD%"=="i18n" set "PYS=setup\i18n.py"
@@ -29,6 +31,14 @@ if /i "%CMD%"=="help" ( call :usage & exit /b 0 )
 echo [formpath] unknown command: %CMD%
 call :usage
 exit /b 2
+:runmcp
+if /i "%~3"=="--check" goto mcpcheck
+setup\python.bat "%~dp0setup\bat_args.py" setup\mcp_stdio.py mcp %3 %4
+:mcpcheck
+set "PY=python"
+if exist backend\venv\Scripts\python.exe set "PY=backend\venv\Scripts\python.exe"
+"%PY%" backend\formpath_engine.py run mcp --check
+exit /b %errorlevel%
 :install
 call setup\install_all.bat %2 %3 %4 %5 %6 %7 %8 %9
 goto :eof
@@ -44,5 +54,5 @@ goto :eof
 :usage
 echo formpath.bat [command]
 echo   boot ^| install ^| install-desktop ^| backend ^| frontend ^| build ^| serve ^| freeze
-echo   desktop dev ^| desktop build ^| doctor ^| check ^| counts [--check] ^| mcp [--attach] ^| mcpb check^|build DIR ^| cli list^|describe^|run ^| claude [args] ^| agents install^|sync ^| clean [--all] ^| help
+echo   desktop dev ^| desktop build ^| doctor ^| check ^| counts [--check] ^| run mcp [--attach] [--check] ^| mcp ^| mcpb check^|build DIR ^| cli list^|describe^|run ^| claude [args] ^| agents install^|sync ^| clean [--all] ^| help
 exit /b 0

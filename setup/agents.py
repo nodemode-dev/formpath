@@ -156,6 +156,13 @@ def skill_entries() -> list[dict]:
     return out
 
 
+def packaged_launch() -> dict:
+    bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["externalBin"]
+    entry = (ROOT / "backend" / "formpath_engine.py").read_text(encoding="utf-8")
+    engine = next((Path(b).name for b in bins if Path(b).name == f"{APP}-engine"), None)
+    return {"launch": {"binary": engine, "args": ["run", "mcp"]}} if engine and "engine_start.prepare()" in entry else {}
+
+
 def manifest_text() -> str:
     facts = engine_facts()
     transports = (["stdio"] if (ROOT / "setup" / "mcp_stdio.py").is_file() else []) + (["http"] if facts["http"] else [])
@@ -163,7 +170,7 @@ def manifest_text() -> str:
         "format": "form-agent-manifest",
         "version": 1,
         "app": APP,
-        "mcp": {"tools": facts["tools"], "read_only": facts["read_only"], "approval_gated": facts["approval_gated"], "transports": transports},
+        "mcp": {"tools": facts["tools"], "read_only": facts["read_only"], "approval_gated": facts["approval_gated"], "transports": transports, **packaged_launch()},
         "skills": skill_entries(),
         "dock": DOCK,
         "extensions": None,

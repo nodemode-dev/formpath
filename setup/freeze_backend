@@ -16,7 +16,13 @@ if [ "$(fp_os)" = windows ]; then
 fi
 ext="$(fp_exe)"
 rm -rf build/pyinstaller dist-engine
-pyinstaller --noconfirm --clean --onefile "${windowed[@]}" --name formpath-engine \
+layout=(--onefile)
+made="dist-engine/formpath-engine${ext}"
+if [ "$(fp_os)" = windows ]; then
+  layout=(--onedir --contents-directory formpath-engine-files)
+  made="dist-engine/formpath-engine/formpath-engine${ext}"
+fi
+pyinstaller --noconfirm --clean "${layout[@]}" "${windowed[@]}" --name formpath-engine \
   --distpath dist-engine --workpath build/pyinstaller --specpath build/pyinstaller \
   --add-data "$root/frontend/dist${sep}frontend_dist" \
   --add-data "$root/THIRD-PARTY-NOTICES.txt${sep}." \
@@ -25,6 +31,10 @@ pyinstaller --noconfirm --clean --onefile "${windowed[@]}" --name formpath-engin
   "$root/backend/formpath_engine.py"
 mkdir -p "$FORMPATH_ROOT/src-tauri/binaries"
 out="$FORMPATH_ROOT/src-tauri/binaries/formpath-engine-${triple}${ext}"
-cp "dist-engine/formpath-engine${ext}" "$out"
-"$out" --selfcheck
+"$made" --selfcheck
+cp "$made" "$out"
+if [ "$(fp_os)" = windows ]; then
+  rm -rf "$FORMPATH_ROOT/src-tauri/binaries/formpath-engine-files"
+  cp -R dist-engine/formpath-engine/formpath-engine-files "$FORMPATH_ROOT/src-tauri/binaries/formpath-engine-files"
+fi
 fp_say "sidecar ready: $out"

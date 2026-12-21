@@ -107,7 +107,8 @@ The window, the terminal and the MCP server run the same command catalogue; the 
 ./formpath cli list                  # list the command catalogue from a terminal
 ./formpath cli describe <command>    # show one command and its arguments
 ./formpath claude                    # Claude Code with FormPath's tools attached
-./formpath mcp                       # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
+./formpath run mcp                   # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
+./formpath run mcp --check           # one line: the server's version and how many tools it lists
 ```
 
 The installed app answers the same way: `formpath-engine mcp` (the engine program inside the app) is an MCP server on stdio that finds the running window by itself.
