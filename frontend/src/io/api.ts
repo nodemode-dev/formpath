@@ -11,7 +11,7 @@ export interface ColorProfileInfo { id: string; name: string; space: string; cla
 export interface SpellHit { word: string; suggestions: string[] }
 export interface SimilarFont { id: string; family: string; style: string; score: number }
 export interface FontOutlines { key: string; upm: number; whole: boolean; glyphs: Record<string, Array<string | number>>; chars?: Record<string, string> }
-export interface LlmProvider { id: string; kind: 'preset' | 'custom'; name: string; base_url: string; model: string; hasKey: boolean; editable: boolean }
+export interface LlmProvider { id: string; kind: 'preset' | 'custom'; name: string; base_url: string; model: string; hasKey: boolean; last4?: string; editable: boolean }
 export interface LlmStatus { configured: boolean; active: string; baseUrl: string; model: string; hasKey: boolean; keyError: string; store: 'system' | 'file'; vision?: boolean; assistant: boolean; providers: LlmProvider[] }
 export interface LlmChange { provider: string; baseUrl?: string; model: string; key?: string | null; forgetKey?: boolean; vision?: boolean; name?: string; assistant?: boolean }
 export interface BridgeItem { id: string; name: string; arguments: Record<string, unknown>; inapp?: boolean; once?: boolean }
@@ -195,6 +195,8 @@ export const api = {
   async claudeStatus(): Promise<ClaudeStatus> { return json(await request('/claude/status')); },
   async claudePrefs(values: Partial<Record<'claudeFolder' | 'claudeFirstMessage' | ProgramPlace, string>>): Promise<Record<string, string>> { return json(await request('/claude/prefs', post(values))); },
   async programPlaces(): Promise<Record<ProgramPlace, string> & { sealBroken: boolean } | null> { try { return await json(await request('/claude/prefs')); } catch { return null; } },
+  async dockTourSeen(): Promise<boolean> { return (await json<{ seen?: unknown }>(await request('/claude/tour'))).seen === true; },
+  async setDockTourSeen(seen: boolean): Promise<void> { await request('/claude/tour', post({ seen })); },
   async claudeOpen(body: { prompt?: string; cols?: number; rows?: number; fresh?: boolean; resume?: string }): Promise<TerminalInfo> { return json(await request('/claude/open', post(body))); },
   async chatState<T>(): Promise<T> { return json(await request('/claude/chat')); },
   async chatSend(text: string, context = '', note = ''): Promise<void> { await request('/claude/chat/send', post({ text, context, note })); },

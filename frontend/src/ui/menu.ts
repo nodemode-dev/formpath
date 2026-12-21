@@ -1,6 +1,8 @@
 import { el, q, setClass, setDisabled, setText } from './dom';
 import { icon } from './icons';
-import type { Commands } from './commands';
+import { comboOf, type Commands } from './commands';
+import { anyDialogOpen } from './dialogs';
+import { MenuBarKeys, standaloneKeys } from './menu-keys';
 
 export type MenuItem = string | '-' | SubMenu;
 export interface SubMenu { label: string; items: MenuItem[] }
@@ -18,6 +20,8 @@ export class PopupMenu {
   private key = '';
   private openSub: PopupMenu | null = null;
   private floor: number | null = null;
+  private subTop = 0;
+  private readonly focusBack: (() => void) | null = null;
   onClose: (() => void) | null = null;
 
   constructor(private readonly commands: Commands, private readonly parent: PopupMenu | null = null, standalone = false) {
@@ -26,9 +30,10 @@ export class PopupMenu {
     document.getElementById('overlay-root')?.appendChild(this.panel);
     this.panel.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    this.list.addEventListener('scroll', () => { this.closeSub(); this.showMore(); }, { passive: true });
+    this.list.addEventListener('scroll', () => { if (this.list.scrollTop !== this.subTop) this.closeSub(); this.showMore(); }, { passive: true });
 
     if (standalone) document.addEventListener('pointerdown', (e) => { if (this.isOpen && !this.contains(e.target as Node)) this.close(); }, true);
+    if (standalone) this.focusBack = standaloneKeys(this);
   }
 
   get isOpen(): boolean { return !this.panel.hidden; }
@@ -46,7 +51,6 @@ export class PopupMenu {
     this.subs = [];
     this.seps = [];
 
-    this.panel.classList.toggle('has-checks', items.some((i) => typeof i === 'string' && i !== '-' && !!this.commands.get(i)?.checked));
     for (const item of items) {
       if (item === '-') { const s = el('<div class="cv-menu-sep"></div>'); this.seps.push(s); this.list.appendChild(s); continue; }
       if (isSub(item)) {
@@ -71,12 +75,33 @@ export class PopupMenu {
     }
   }
 
+  items(): HTMLButtonElement[] { return Array.from(this.list.children).filter((n): n is HTMLButtonElement => n instanceof HTMLButtonElement && !n.disabled); }
+
+  deepest(): PopupMenu { let m: PopupMenu = this; while (m.openSub?.isOpen) m = m.openSub; return m; }
+
+  openSubAt(row: HTMLElement): PopupMenu | null {
+    const s = this.subs.find((x) => x.node === row);
+    if (!s) return null;
+    this.showSub(s.menu, row);
+    return s.menu;
+  }
+
+  leave(): boolean {
+    const p = this.parent;
+    if (!p) return false;
+    const row = p.subs.find((x) => x.menu === this)?.node;
+    p.closeSub();
+    row?.focus();
+    return true;
+  }
+
   private root(): PopupMenu { let m: PopupMenu = this; while (m.parent) m = m.parent; return m; }
 
   private showSub(menu: PopupMenu, row: HTMLElement): void {
     if (this.openSub === menu && menu.isOpen) return;
     this.closeSub();
     this.openSub = menu;
+    this.subTop = this.list.scrollTop;
     setClass(row, 'is-open', true);
     menu.onClose = () => setClass(row, 'is-open', false);
     const r = row.getBoundingClientRect();
@@ -162,6 +187,7 @@ export class PopupMenu {
     this.closeSub();
     if (this.panel.hidden) return;
     this.panel.hidden = true;
+    this.focusBack?.();
     this.onClose?.();
   }
 }
@@ -177,6 +203,7 @@ const itemsOf = (def: MenuDef): MenuItem[] => (typeof def.items === 'function' ?
 export class MenuBar {
   private readonly menus: Array<{ btn: HTMLButtonElement; menu: PopupMenu; def: MenuDef }> = [];
   private openIndex = -1;
+  private readonly keys: MenuBarKeys;
   private frame = 0;
   onFit: (() => void) | null = null;
 
@@ -190,7 +217,7 @@ export class MenuBar {
       host.appendChild(btn);
       const menu = new PopupMenu(commands);
       menu.setItems(itemsOf(def));
-      menu.onClose = () => { if (this.openIndex === i) { this.openIndex = -1; setClass(btn, 'is-open', false); } };
+      menu.onClose = () => { if (this.openIndex === i) { this.openIndex = -1; setClass(btn, 'is-open', false); } this.keys.closed(); };
       btn.addEventListener('pointerdown', (e) => { if (e.button !== 0) return; e.preventDefault(); if (this.openIndex === i) this.close(); else this.open(i); });
       btn.addEventListener('pointerenter', () => { if (this.openIndex >= 0 && this.openIndex !== i) this.open(i); });
       this.menus.push({ btn, menu, def });
@@ -203,6 +230,15 @@ export class MenuBar {
     }, true);
     window.addEventListener('blur', () => this.close());
     window.addEventListener('resize', () => this.close());
+    this.keys = new MenuBarKeys({
+      buttons: () => this.menus.map((m) => m.btn),
+      openIndex: () => this.openIndex,
+      menu: (i) => this.menus[i].menu,
+      open: (i) => this.open(i),
+      close: () => this.close(),
+      blocked: anyDialogOpen,
+      taken: (e) => !!commands.forCombo(comboOf(e)),
+    });
     const queue = (): void => { if (!this.frame) this.frame = requestAnimationFrame(() => this.fit()); };
     new ResizeObserver(queue).observe(host.parentElement ?? host);
     new MutationObserver(queue).observe(host, { childList: true, characterData: true, subtree: true });

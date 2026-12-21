@@ -145,7 +145,8 @@ export class TitleTools {
       if (e.key === 'Enter') { const b = this.results.children[this.picked] as HTMLElement | undefined; if (b) b.click(); }
     });
     document.addEventListener('pointerdown', (e) => { if (!this.pop.hidden && !this.pop.contains(e.target as Node) && !search.contains(e.target as Node)) this.close(); });
-    this.root.append(theme, search, this.claudeBtn, this.shellBtn, ws, lock, this.pop);
+    const prefs = el<HTMLButtonElement>(`<button class="cv-tt-btn" type="button" data-cmd="settings" data-prefs-open title="Preferences" aria-label="Preferences" aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}</button>`);
+    this.root.append(theme, search, ws, lock, this.claudeBtn, this.shellBtn, prefs, this.pop);
     enhanceSelect(ws);
     host.appendChild(this.root);
   }

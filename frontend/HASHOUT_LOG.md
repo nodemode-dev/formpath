@@ -21,6 +21,7 @@ frontend/
     ├── main.ts                 entry, calls startApp
     ├── app.ts                  composition root: panels, dock, stage, files, commands, menus, keys
     ├── version.ts              VERSION constant
+    ├── dock-tour.ts            whether the agent dock's tour is due, kept by the engine
     ├── automation/
     │   └── agent-bridge.ts     runs every MCP tool against the engine
     ├── (engine/, extensions/registry.ts, tools/, ui/cursors.ts, ui/icons-vector.ts moved to formvector in v0.74.0:
@@ -57,7 +58,7 @@ frontend/
     │   └── markdown.ts         manual sections, search, rendering
     ├── types/
     │   └── opentype.d.ts       opentype.js typings
-    ├── ui/                     shell modules (see TOC)
+    ├── ui/                     shell modules (see TOC); menu-keys.ts and prefs-frame.ts are new in v0.77.0
     │   └── panels/             panel modules (see TOC)
     └── styles/                 tokens, shell, panels, dialogs, formpath, light mode, fonts, scrollbars
 ```
@@ -5923,3 +5924,38 @@ The shell starts the engine with `FORMPATH_PORT=0`, so the window's address, and
 - logged: after v0.73.0 · 2026-12-17 · no version change
 
 GHSA-p4f5-76q4-ffq7 (critical): Vite 8.3.0 to 8.3.6 lets a dev server exposed to the network run code sent to it, and `npm audit` failed CI on 8.3.3. Vite moves to 8.3.8, still an exact pin (`npm install --save-exact vite@8.3.8`); 8.3.8 is the newest 8.3 release, so the window stays on the minor it was built and checked with. The dev server was never exposed (`server.host` is false) and Vite does not ship in the app. The lockfile is npm's output; it also moves rolldown 1.2.12 to 1.2.19 and @rolldown/pluginutils 1.0.1 to 1.1.2. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm run build`, `python setup/notices.py --check`.
+
+### src/ui/menu-keys.ts, src/ui/menu.ts, src/styles/panels.css, src/styles/shell.css · the menus from the keyboard
+- refers-to: menu-keys.ts :: MenuBarKeys, standaloneKeys; menu.ts; panels.css, shell.css (tick column, focus)
+- kind: feat
+- logged: v0.77.0 · 2026-12-21
+
+Alt moves to the menu bar, Alt with a letter opens that menu, the arrows walk rows and submenus, Enter runs, Escape goes back one step. A right-click menu takes the same keys. When nothing had focus before a menu opened, Escape blurs the hidden row, or keys would go to a menu nobody sees. The tick column is always kept so rows do not shift.
+
+### src/ui/prefs-frame.ts, src/ui/app-dialogs.ts, src/ui/titlebar-tools.ts, src/styles/dialogs.css · Preferences' two panels
+- refers-to: prefs-frame.ts; app-dialogs.ts :: SettingsDialog (held, dockTour); titlebar-tools.ts (gear); app.ts (Mod+comma)
+- kind: feat
+- logged: v0.77.0 · 2026-12-21
+
+The wired pair can be dragged by either head, the section rail takes the arrow keys, Tab stays inside, and Mod+comma closes what it opened. The gear is the last title tool; the older gear in the zoom group shows only under 720 px, where the title tools are hidden. The selector list in prefs-frame is joined from an array because the string extractor took it for a sentence.
+
+### src/dock-tour.ts, src/dock-adapter.ts, src/app.ts · the dock tour shows once
+- refers-to: dock-tour.ts :: loadDockTour, dockTourDue, setDockTourSeen; dock-adapter.ts :: firstRun
+- kind: fix
+- logged: v0.77.0 · 2026-12-21
+
+The dock module asks `firstRun` last, just before it draws the tour, so the flag is written to the engine at that moment and covers finishing, Skip and closing the dock. If the engine cannot be asked, no tour is shown. The old localStorage flag is carried over once. Preferences has "Show agent dock tour again".
+
+### src/ui/themes.ts, index.html · the 26 family themes
+- refers-to: themes.ts :: THEMES, FIRST_OWN_LOOK; index.html :: PROFILES
+- kind: feat
+- logged: v0.77.0 · 2026-12-21
+
+Graphite, Dusk, Fjord, Aurora and Cocoa were missing, and eight others were hidden as retired. All are offered; formpath's own looks follow under "More looks". The colours are held twice because the boot script runs before any module.
+
+### src/ui/home.ts · Home's side panel in the family's order
+- refers-to: home.ts :: HomeScreen.sidePanel; shell.css
+- kind: feat
+- logged: v0.77.0 · 2026-12-21
+
+The brand block, open documents, Recent before Demos, then Help and Preferences at the foot. The seam takes the arrow keys and a double click resets it; collapsing keeps the width.

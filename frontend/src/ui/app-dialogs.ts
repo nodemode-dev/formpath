@@ -14,6 +14,8 @@ import { toast } from './toast';
 import { desktopEntry, setDesktopEntry } from './desktop-entry';
 import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCALE_PRESETS } from './ui-scale';
 import { outsideAgents } from '../dock-adapter';
+import { onAndroid } from './platform';
+import { prefsFrame, type PrefsFrame } from './prefs-frame';
 import { ARTBOARD_PRESETS } from '@formai/vector/tools/view';
 import { DXF_UNITS, type DxfUnit } from '../io/dxf';
 import type { TiffCompression } from '../io/tiff';
@@ -168,6 +170,9 @@ export class SettingsDialog extends Dialog {
   private pagesEl: HTMLElement | null = null;
   private shell: { frame: HTMLElement; rail: HTMLElement; port: HTMLElement; shade: SVGPathElement; line: SVGPathElement } | null = null;
   private current = '';
+  private held: PrefsFrame | null = null;
+  private readonly tourNote = el('<p class="cv-note" role="status">The short tour of the agent dock shows once, the first time you open the dock.</p>');
+  dockTour: { open(): boolean; again(): boolean } | null = null;
   private spyRaf = 0;
   private wireRaf = 0;
   private spyMuted = 0;
@@ -312,11 +317,17 @@ export class SettingsDialog extends Dialog {
       this.places.set(key, c);
       return row(label, c);
     });
+    const again = el<HTMLButtonElement>('<button class="cv-btn" type="button">Show agent dock tour again</button>');
+    again.addEventListener('click', () => {
+      if (this.dockTour?.open()) this.close();
+      if (this.dockTour?.again() === false) setText(this.tourNote, 'The tour starts the next time you open the agent dock.');
+    });
     add('Plugins',
       grp('Connected Apps', row('NodeMode address', nm)),
       grp('Prompts', row('Use the Assistant', this.llmAssistant), row('Provider', this.llmPick), this.llmNameRow, row('Address', this.llmUrl), row('Model', this.llmModel, this.llmModels), row('API key', this.llmKey), row('The model reads images', this.llmVision), llmButtons, this.llmNote),
       grp('Outside Agents', row('Outside agents (MCP)', agents), nt('Ask each time and Allowed: a question in the window names the agent, the tool and everything it asked; Always covers that one tool until formpath restarts, and file writes, replaces and folders outside the Agent folder and Exports ask every time. Blocked: no agent can change anything, the Claude Code tab and Chat included.'), this.mcpNote),
-      grp('Agent Programs', ...placeRows, this.placeNote));
+      grp('Agent Programs', ...placeRows, this.placeNote),
+      ...(onAndroid() ? [] : [grp('Agent Dock', again, this.tourNote)]));
     const wrap = el('<div class="cv-prefs"></div>');
     wrap.append(pages);
     this.body.appendChild(wrap);
@@ -354,6 +365,7 @@ export class SettingsDialog extends Dialog {
     this.grid.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-theme-id]'); if (!b?.dataset.themeId) return; setTheme(b.dataset.themeId); this.syncTheme(); });
     this.accent.addEventListener('input', () => { setAccent(this.accent.value); this.syncTheme(); });
     this.scrim.addEventListener('keydown', (e) => e.stopPropagation());
+    this.held = prefsFrame({ scrim: this.scrim, frame, head: q(this.scrim, '.cv-dialog-head'), nav: this.nav, spotKey: 'formpath.prefsSpot', close: () => this.close() });
     this.markSection('General');
   }
 
@@ -378,9 +390,14 @@ export class SettingsDialog extends Dialog {
     void api.mcpStatus().then((s) => setText(this.mcpNote, s ? `Lets Claude Code, Codex, Cursor, Antigravity, Grok or another MCP client draw in the open document; each change is an undoable step. Endpoint: ${s.endpoint} (${s.tools} tools). Claude Code: claude mcp add --transport http formpath ${s.endpoint}, or the stdio bridge ./formpath mcp.` : 'The engine is offline: start it with ./formpath boot to connect agents.'));
     if (section && this.sections.has(section)) this.showSection(section);
     this.syncTheme();
-    this.open();
+    if (!this.isOpen) { this.open(this.nav.querySelector<HTMLElement>('.is-active')); this.held?.opened(); }
     if (section && this.sections.has(section)) this.scrollToSection(section, 'auto');
     this.queueWire();
+  }
+
+  override close(): void {
+    super.close();
+    this.held?.closed();
   }
 
   private paintScale(scale: number): void {
@@ -414,7 +431,7 @@ export class SettingsDialog extends Dialog {
     if (this.current === name) return;
     this.current = name;
     for (const [n, page] of this.sections) setClass(page, 'is-current', n === name);
-    for (const tab of Array.from(this.nav.children) as HTMLElement[]) { const on = tab.dataset.section === name; setClass(tab, 'is-active', on); tab.setAttribute('aria-selected', String(on)); }
+    for (const tab of Array.from(this.nav.children) as HTMLElement[]) { const on = tab.dataset.section === name; setClass(tab, 'is-active', on); tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; }
     this.queueWire();
   }
 
@@ -561,7 +578,7 @@ export class SettingsDialog extends Dialog {
     this.llmModel.value = p?.model ?? '';
     this.llmModels.replaceChildren();
     this.llmKey.value = '';
-    this.llmKey.placeholder = p?.hasKey ? 'Saved (type to replace)' : p?.editable ? 'Optional for a service on this computer' : 'Needed for this provider';
+    this.llmKey.placeholder = p?.hasKey ? (p.last4 ? `Saved, ends ${p.last4} (type to replace)` : 'Saved (type to replace)') : p?.editable ? 'Optional for a service on this computer' : 'Needed for this provider';
   }
 
   private async saveLlm(forget: boolean): Promise<LlmStatus | null> {

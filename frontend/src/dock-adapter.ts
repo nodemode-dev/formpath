@@ -1,5 +1,6 @@
 import type { ConsentChoice, ConsentRequest, DockAdapter, DockAppTab, DockChannel, DockOpen, DockOwnChat, DockTerminal, StoredChoice, StoredChoiceState } from './dock/adapter';
 import { jsonLegacy } from './dock/state';
+import { dockTourDue, setDockTourSeen } from './dock-tour';
 import { t } from './i18n';
 import { api, ApiError, asksEachTime, consentOffers, socketTo, type BridgeItem, type TerminalInfo } from './io/api';
 import { keyHeaders } from './io/window-key';
@@ -131,6 +132,7 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
       consentTitle: 'Allow {agent} to make changes in {app}?',
       consentAlwaysAll: 'Always allow this tool, for any outside agent, until {app} restarts',
       grok: 'Grok Build',
+      tourClose: 'Skip',
       tourInstalledBody: `Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. ${AGENT_NAMES} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
       tourReadyBody: `Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. ${AGENT_NAMES} each get a button of their own here when they are on this computer, and More agents installs any that are missing.`,
     },
@@ -158,7 +160,11 @@ export function formpathDock(deps: DockDeps): DockAdapter<OwnKind> {
         return err.status === 409 && /not installed|was not found\. Looked in|but does not start/i.test(err.message) ? 'notInstalled' : null;
       },
     },
-    firstRun: () => !deps.homeShown(),
+    firstRun: () => {
+      if (deps.homeShown() || !dockTourDue()) return false;
+      setDockTourSeen(true);
+      return true;
+    },
     terminal: {
       list: async () => (await api.terminals()).map(record),
       open: async (kind, o) => record(kind === 'shell' ? await api.openTerminal(o.cols, o.rows)
