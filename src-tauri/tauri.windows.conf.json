@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "binaries/formpath-engine-files": "formpath-engine-files"
+    }
+  }
+}

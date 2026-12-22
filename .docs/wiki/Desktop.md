@@ -9,4 +9,4 @@ The desktop app is a Tauri 2 shell (`src-tauri/`) around the same frontend and a
 
 The capability allows `http://127.0.0.1:*` as a remote URL so the native menus work on macOS. `.fpth` files are associated with the app.
 
-Build locally with `./formpath install-desktop` then `./formpath desktop build` (or `desktop dev`). `setup/freeze_backend` freezes the engine with PyInstaller into `src-tauri/binaries/formpath-engine-<target triple>`.
+Build locally with `./formpath install-desktop` then `./formpath desktop build` (or `desktop dev`). `setup/freeze_backend` freezes the engine with PyInstaller into `src-tauri/binaries/formpath-engine-<target triple>`. On Windows the engine is a program with its folder beside it (`formpath-engine-files`, which `tauri.windows.conf.json` puts in the installer), so nothing is unpacked at each start.

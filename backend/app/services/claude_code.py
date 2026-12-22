@@ -75,6 +75,14 @@ def places() -> dict:
     return {SETTINGS[kind]: _pref(SETTINGS[kind]) for kind in SETTINGS} | {"sealBroken": prefs()["sealBroken"]}
 
 
+def tour_seen() -> bool:
+    return raw_prefs().get("dockTourSeen") is True
+
+
+def keep_tour(seen: bool) -> None:
+    prefs_file().write_text(json.dumps({**raw_prefs(), "dockTourSeen": seen}, indent=2), encoding="utf-8")
+
+
 def _pref(key: str) -> str:
     value = prefs().get(key)
     return value.strip() if isinstance(value, str) else ""

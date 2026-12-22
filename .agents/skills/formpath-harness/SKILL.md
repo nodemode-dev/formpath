@@ -9,7 +9,7 @@ formpath is a vector illustration editor that runs on this computer; its MCP ser
 
 For changing formpath's own code (adding or fixing a tool, a panel, a file format, the engine service or the desktop build) use the `formpath-skillset` skill instead; this pack is only for drawing through the MCP server.
 
-Where the tools are: on a computer, `./formpath mcp` in a checkout or `formpath-engine mcp` in the installed app (it finds the running window through the `mcp-address` file in formpath's data folder). OpenCode, Claude Code, Codex, Cursor, Antigravity and Grok Build tabs inside formpath's dock get the tools without any setup. On Android there is no stdio bridge: an agent in Termux reaches the engine of the running app, and other Form apps signed with the same key find it through its engine provider. The tools and the rules in this pack are the same everywhere.
+Where the tools are: on a computer, `./formpath run mcp` in a checkout or `formpath-engine run mcp` in the installed app (`--check` after either prints one line with its version and how many tools it lists; it finds the running window through the `mcp-address` file in formpath's data folder). OpenCode, Claude Code, Codex, Cursor, Antigravity and Grok Build tabs inside formpath's dock get the tools without any setup. On Android there is no stdio bridge: an agent in Termux reaches the engine of the running app, and other Form apps signed with the same key find it through its engine provider. The tools and the rules in this pack are the same everywhere.
 
 ## How this pack is laid out
 

@@ -2,6 +2,8 @@
 
 formpath's engine serves an MCP endpoint at `POST /mcp` (stateless JSON-RPC). `./formpath mcp` is a stdio bridge to it for Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode and other clients, and starts the engine when it is not running.
 
+The command is the same in every Form app: `./formpath run mcp` here, `formpath-engine run mcp` for the engine inside the installed app (`mcp` and `--mcp` work too). `--check` after it prints one line with the app, its version and how many tools it lists. The installed engine lists its tools with formpath closed, and opens formpath when a tool needs it.
+
 ```text
 agent -> ./formpath mcp (stdio) -> POST /mcp -> window long-poll POST /api/mcp/bridge/next -> AgentBridge.run() -> engine
 ```

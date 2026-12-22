@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version 0.76.0" src="https://img.shields.io/badge/version-0.76.0-eef0f4?style=flat-square">
+  <img alt="version 0.77.0" src="https://img.shields.io/badge/version-0.77.0-eef0f4?style=flat-square">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript%20%2B%20Vite-vanilla-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python and FastAPI" src="https://img.shields.io/badge/Python%20%2B%20FastAPI-engine-009688?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v0.76.0" src="https://img.shields.io/badge/status-Live%20--%20v0.76.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v0.77.0" src="https://img.shields.io/badge/status-Live%20--%20v0.77.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -107,7 +107,8 @@ The window, the terminal and the MCP server run the same command catalogue; the 
 ./formpath cli list                  # list the command catalogue from a terminal
 ./formpath cli describe <command>    # show one command and its arguments
 ./formpath claude                    # Claude Code with FormPath's tools attached
-./formpath mcp                       # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
+./formpath run mcp                   # MCP server on stdio for Claude Code, Codex, OpenCode, Cursor, Antigravity and Grok Build
+./formpath run mcp --check           # one line: the server's version and how many tools it lists
 ```
 
 The installed app answers the same way: `formpath-engine mcp` (the engine program inside the app) is an MCP server on stdio that finds the running window by itself.

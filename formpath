@@ -19,8 +19,9 @@ usage: ./formpath [command] [options]
   doctor              check the toolchain, installs and ports
   check               typecheck and build the frontend, compile and self-check the engine
   counts [--check]    the README's code sizes (--check: exit 1 if README.md has drifted)
-  mcp [--attach]      formpath over MCP's stdio transport, for Claude Code, Codex, Cursor, Antigravity, Grok and other MCP clients
-                      (--attach: never start the engine; only ping until it answers)
+  run mcp [--attach]  formpath over MCP's stdio transport, for Claude Code, Codex, Cursor, Antigravity, Grok and other MCP clients
+                      (--attach: never start the engine; only ping until it answers; --check: print one line and stop)
+  mcp                 the same as run mcp
   mcpb check|build DIR  validate the Claude Desktop extension, or write DIR/formpath-<version>.mcpb
   cli list|describe|run   the command catalogue from a terminal: list it, describe one, run one on the open window
   i18n extract|check|missing|export|import   the interface's languages: harvest strings, check every language, review as CSV
@@ -33,6 +34,13 @@ EOF
 }
 cmd="${1:-boot}"
 [ $# -gt 0 ] && shift
+if [ "$cmd" = run ] && [ "${1:-}" = mcp ]; then cmd=mcp; shift; fi
+if [ "$cmd" = mcp ] && [ "${1:-}" = --check ]; then
+  py=python3
+  [ -x backend/venv/Scripts/python.exe ] && py=backend/venv/Scripts/python.exe
+  [ -x backend/venv/bin/python ] && py=backend/venv/bin/python
+  exec "$py" backend/formpath_engine.py run mcp --check
+fi
 case "$cmd" in
   boot|dev) exec setup/boot_all "$@" ;;
   install) exec setup/install_all "$@" ;;

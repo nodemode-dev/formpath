@@ -110,6 +110,7 @@ import { AlignPanel, PathfinderPanel } from './ui/properties';
 import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
+import { loadDockTour, setDockTourSeen } from './dock-tour';
 import { addDockTab, assistantTab, dockTabs } from './ui/dock-tabs';
 import { handOut, installAndroid, sendOut } from './ui/android';
 import { onAndroid } from './ui/platform';
@@ -161,7 +162,7 @@ const SHELL = `<div class="cv-app cv-kit">
 <button class="cv-icon-btn" type="button" data-cmd="fit">${icon('fitView', 16)}</button>
 <span class="cv-sep"></span>
 <button class="cv-icon-btn" type="button" data-cmd="assistant">${icon('agent', 16)}</button>
-<button class="cv-icon-btn" type="button" data-cmd="settings">${icon('settings', 16)}</button>
+<button class="cv-icon-btn" type="button" data-cmd="settings" data-prefs-open aria-haspopup="dialog" aria-expanded="false">${icon('settings', 16)}</button>
 </div>
 </header>
 <div class="cv-main">
@@ -433,6 +434,7 @@ export function startApp(): void {
   installAndroid({ open: (f) => openFiles([f]), settings: () => settings.show('Plugins') });
   termDock.onTab = () => titleTools.syncDock(termDock.isOpen(), termDock.activeKind());
   termDock.mount(root, q(root, '.cv-status'));
+  void loadDockTour({ read: () => api.dockTourSeen(), write: (seen) => api.setDockTourSeen(seen) });
   termDock.onTab();
   stage.onPointerDoc = (pt) => { status.setPointer(pt); infoP.setPointer(pt); };
 
@@ -1180,6 +1182,7 @@ export function startApp(): void {
   const newDoc = new NewDocumentDialog(engine);
   const openDialog = new OpenDialog({ openLibrary, openFiles });
   const settings = new SettingsDialog((pr) => { prefs = pr; applyPrefs(engine, pr); applyUiPrefs(pr); recoveryDelay = pr.recoverySeconds * 1000; home.sync(); });
+  settings.dockTour = { open: () => termDock.isOpen(), again: () => { const now = termDock.isOpen(); setDockTourSeen(now); if (now) void termDock.guide(); return now; } };
   settings.workspaceLock = { get: () => dock.locked, set: (on) => { dock.locked = on; } };
   const shortcuts = new ShortcutsDialog(commands, () => toolList().filter((t) => t.shortcut).map((t) => ({ label: t.label, key: t.shortcut as string })));
   const about = new AboutDialog();
@@ -1794,7 +1797,7 @@ export function startApp(): void {
     { id: 'recolor', label: 'Recolor Art...', enabled: sel, run: () => void recolorDialog() },
     ...(['invert', 'grayscale', 'cmyk', 'rgb'] as const).map((k) => ({ id: `colors-${k}`, label: { invert: 'Invert Colors', grayscale: 'Convert to Grayscale', cmyk: 'Convert to CMYK', rgb: 'Convert to RGB' }[k], enabled: sel, run: () => { const ids = engine.targetIds(); engine.edit({ invert: 'Invert Colors', grayscale: 'Convert to Grayscale', cmyk: 'Convert to CMYK', rgb: 'Convert to RGB' }[k], (d) => recolorDoc(d, ids, RECOLOR[k](0))); } })),
     { id: 'shortcuts', label: 'Keyboard Shortcuts...', keys: ['Alt+Shift+Mod+K'], run: () => shortcuts.show() },
-    { id: 'settings', label: 'Preferences...', keys: ['Mod+K'], run: () => settings.show() },
+    { id: 'settings', label: 'Preferences...', keys: ['Mod+K', 'Mod+,'], run: () => settings.show() },
 
     { id: 'transform-again', label: 'Transform Again', keys: ['Mod+D'], enabled: () => sel() && !!engine.lastTransform, run: () => engine.transformAgain() },
     { id: 'move-dialog', label: 'Move...', keys: ['Shift+Mod+M'], enabled: sel, run: () => void transformDialog('move') },

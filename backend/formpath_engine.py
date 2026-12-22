@@ -5,6 +5,9 @@ import socket
 import sys
 from pathlib import Path
 
+import engine_mcp
+import engine_start
+
 if sys.stdin is None:
     sys.stdin = open(os.devnull, encoding="utf-8")
 if sys.stdout is None:
@@ -71,6 +74,7 @@ def serve() -> int:
         print(f"formpath cannot use its data folder: {err}", file=sys.stderr)
         return 5
     startup.keep_errors(logs)
+    starting = engine_start.watch_start("formpath")
     log = logging.getLogger("formpath")
     if startup.alone():
         beside = startup.app_beside(Path(sys.executable))
@@ -111,6 +115,7 @@ def serve() -> int:
     signal.signal(signal.SIGTERM, leave)
     server = uvicorn.Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info"))
     runtime.start_logging(data)
+    starting.set()
     try:
         server.run()
     finally:
@@ -118,25 +123,24 @@ def serve() -> int:
     return 0 if server.started else 3
 
 
-def mcp(rest: list[str]) -> int:
-    import runpy
+def mcp() -> int:
+    from app.core import startup
 
-    bridge = os.path.join(resource_dir(), "mcp_stdio.py")
-    if not os.path.isfile(bridge):
-        bridge = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "setup", "mcp_stdio.py")
-    if getattr(sys, "frozen", False):
-        os.environ["FORMPATH_MCP_ATTACH"] = "1"
-    sys.argv = [bridge, *rest]
-    runpy.run_path(bridge, run_name="__main__")
-    return 0
+    def route():
+        from app.routers import mcp
+
+        return mcp.router
+
+    return engine_mcp.serve("FormPath", route, startup)
 
 
 def main() -> int:
+    asked = engine_start.prepare()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    if asked:
+        return mcp()
     if "--selfcheck" in sys.argv:
         return selfcheck()
-    if sys.argv[1:2] == ["mcp"]:
-        return mcp(sys.argv[2:])
     try:
         return serve()
     except Exception:

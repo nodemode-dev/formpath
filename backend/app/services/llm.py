@@ -6,7 +6,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from app.core import config, form_secrets
+from app.core import config, form_secrets, key_index
 from app.services import providers
 
 RULE = "Reply with the rewritten prompt only: no preamble, no quotes, no explanation."
@@ -96,7 +96,8 @@ def open_keys() -> None:
 
 def _key(pid: str) -> str | None:
     try:
-        return keys().get(providers.key_ref(pid))
+        keys()
+        return key_index.get(providers.key_ref(pid))
     except form_secrets.SecretsError as exc:
         raise LlmError(f"formpath cannot read the saved key: {exc}", 500) from None
 
@@ -111,17 +112,16 @@ def _row(s: dict, pid: str | None = None) -> dict:
 def status() -> dict:
     s = settings()
     problem, rows = "", []
-    for row in s["providers"]["list"]:
-        try:
-            has = bool(keys().get(row["key_ref"]))
-        except form_secrets.SecretsError as exc:
-            has, problem = False, str(exc)
-        rows.append({k: row[k] for k in ("id", "kind", "name", "base_url", "model")} | {"hasKey": has, "editable": providers.editable(row)})
-    active = _row(s)
     try:
-        store = keys().where()["store"]
+        keys()
+        key_index.adopt()
     except form_secrets.SecretsError as exc:
-        store, problem = "file", str(exc)
+        problem = str(exc)
+    for row in s["providers"]["list"]:
+        has, last4 = key_index.summary(row["key_ref"])
+        rows.append({k: row[k] for k in ("id", "kind", "name", "base_url", "model")} | {"hasKey": has, "last4": last4, "editable": providers.editable(row)})
+    active = _row(s)
+    store = key_index.store()
     return {"configured": bool(active["base_url"] and active["model"]), "active": active["id"], "baseUrl": active["base_url"], "model": active["model"],
             "hasKey": next(r["hasKey"] for r in rows if r["id"] == active["id"]), "keyError": problem, "store": store, "vision": s["vision"],
             "assistant": s["assistant"]["enabled"], "providers": rows}
@@ -139,12 +139,13 @@ def _address(base_url: str, row: dict) -> str:
 
 def _keep_key(pid: str, key: str | None, forget: bool) -> None:
     try:
+        keys()
         if forget:
-            keys().delete(providers.key_ref(pid))
+            key_index.delete(providers.key_ref(pid))
         elif key is not None and key.strip():
             if len(key.strip()) > 4096 or any(c.isspace() for c in key.strip()):
                 raise LlmError("That does not look like an API key.", 422)
-            keys().set(providers.key_ref(pid), key.strip())
+            key_index.put(providers.key_ref(pid), key.strip())
     except form_secrets.SecretsError as exc:
         raise LlmError(f"formpath could not keep the key: {exc}", 500) from None
 
