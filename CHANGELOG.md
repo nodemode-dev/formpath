@@ -2,6 +2,18 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.77.0 · 2026-12-21
+
+- An AI agent can list formpath's tools while its window is closed: `formpath-engine run mcp`, or `./formpath run mcp` from a source copy. A tool that needs the window opens formpath. `run mcp --check` prints one line that says it works. The older `mcp` still works.
+- Menus work from the keyboard: Alt goes to the menu bar, Alt with a letter opens a menu, the arrow keys move, Enter chooses and Escape closes. Right-click menus take the same keys.
+- Preferences: drag either of the two joined panels, move through the sections with the arrow keys, and press Ctrl+comma (Cmd+comma on a Mac) to close it again. The gear that opens it is now the last button in the title bar.
+- The agent dock's tour shows once, the first time you open the dock, and stays away after restarts and updates. Preferences, Plugins has **Show agent dock tour again**.
+- All 26 themes of the Form apps, with five new ones: Graphite, Dusk, Fjord, Aurora and Cocoa. formpath's own looks follow under More looks.
+- Home: open documents are listed in the side panel, recent files come before the demos, and Help and Preferences are at the foot. Double-click the panel's edge to reset its width.
+- Preferences shows the last four characters of a saved key, and showing them no longer asks your system's password store.
+- Windows: two ways a start could hang are closed. The engine no longer asks the system information service (WMI), which may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for formpath. The engine is installed as a folder that does not unpack itself at every start.
+- Not verified: the Windows changes on a real Windows PC, macOS, and an installed package.
+
 ## 0.76.0 · 2026-12-20
 
 - **Canvas Only**, a new workspace: every panel on the thin icon rail, each opening as a popup, no Properties column and no rulers, and the dock's column given to the canvas. Tab then hides the rail and the tools too. Window, **Workspace** lists the workspaces with **Save Workspace...** and Reset Workspace.
