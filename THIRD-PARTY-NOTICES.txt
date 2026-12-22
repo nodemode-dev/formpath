@@ -4061,9 +4061,9 @@ Note: Kept as the paintbrush and hand icons in frontend/src/ui/icons.ts.
 [[ file apache-2.0.txt: shared text T4 ]]
 
 ==============================================================================
-library: formvector 0.3.4
+library: formvector 0.3.7
 Licence: Apache-2.0
-Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/formvector-0.3.4
+Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/formvector-0.3.7
 Note: Fetched by setup/formvector.py, checked against the sha256 in frontend/formvector.json, unpacked into frontend/vendor/formvector and built into the window; the archive's own THIRD-PARTY-NOTICES lists the works it carries.
 [[ file apache-2.0.txt: shared text T4 ]]
 
