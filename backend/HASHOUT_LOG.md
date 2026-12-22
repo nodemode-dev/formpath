@@ -1263,6 +1263,8 @@ Chaquopy imports `formpath_android` and calls `start(home, key)`. It sets the en
 - kind: fix
 - logged: v0.77.0 · 2026-12-21
 
+**The pipe from the window (2026-12-21).** `own_stdin()`, called by `prepare()`, moves stdin to a private descriptor and gives 0 the null device before anything loads. On Windows the C runtime locks descriptor 0 while a read waits; NumPy's OpenBLAS (its Fortran runtime looks at stdin as it loads), or a program that inherits the pipe, then waits for ever. This, not WMI, is what stopped FormWav 2.48.5: no report has shown the WMI hang described below, so that part is a precaution. GFORTRAN_STDIN_UNIT=-1 is set with `os.putenv`, so programs given a copy of `os.environ` do not get it. Checked on Linux with a shim that adds Windows' lock; not run on Windows.
+
 Python 3.12's `platform` asks WMI with no time limit, so on a PC whose WMI never answers the engine hung before its first log line. `prepare()` is the entry's first call, before any `app` import, and answers those questions from the registry and the environment. `watch_start` writes the stacks of a slow start into the engine's log.
 
 `formpath-engine run mcp` is the family's one command; `mcp` and `--mcp` stay. The bridge answered only while the window was open. Now the lists come from the MCP route inside the engine when no app runs, and a tool call opens the app beside the engine. `--check` prints one JSON line. The manifest's `mcp.launch` is written by the agents sync from Tauri's `externalBin`.
