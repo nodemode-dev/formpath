@@ -29,7 +29,7 @@ Put the private key in formcompiler's `TAURI_SIGNING_PRIVATE_KEY` secret and the
 
 ## Cutting a release
 
-1. **The work.** Work branches land on `main` through pull requests merged with a merge commit, never squashed.
+1. **The work.** Work branches land on `main` through pull requests merged with a merge commit, never squashed. The build bundles the formvector that `frontend/formvector.json` pins; `python3 setup/formvector_update.py` prints whether formai-binaries has a newer one, and [[Formvector]] says how to move the pin.
 2. **The release commit.** The last commit of a series is `chore(release): X.Y.Z`. The v0.73.0 release commit (`git show --stat aa58917`) changed these, and every release changes the same set:
 
    | File | What changes |
