@@ -2213,9 +2213,9 @@ export function startApp(): void {
     if (h) { const id = engine.selectableFor(h.id); if (!p.selection.has(id)) engine.select([id]); }
     contextMenu.openAt(e.clientX, e.clientY);
   });
-  document.addEventListener('contextmenu', (e) => {
-    if (e.defaultPrevented || e.shiftKey || (e.target as HTMLElement).closest?.('input,textarea,[contenteditable="true"],.xterm,.ft-md,.fp-chat-msg')) return;
-    e.preventDefault();
+  document.body.addEventListener('contextmenu', (e) => {
+    const at = e.target as HTMLElement, picked = window.getSelection();
+    if (at.closest('.ft-md, .fp-chat-msg') && picked && !picked.isCollapsed && picked.containsNode(at, true)) e.stopPropagation();
   });
   new Tabs(q(root, '.cv-tab-strip'), engine, (id) => void requestClose(id), q(root, '.cv-tb-doc'));
 

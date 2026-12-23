@@ -2,6 +2,10 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.77.1 · 2026-12-23
+
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print) in the places that still had it: sliders, checkboxes, colour swatches, Chat messages with nothing selected, and anywhere with Shift held. Text fields and the terminal keep Cut, Copy and Paste, selected text in Chat keeps Copy, and formpath's own right-click menus work as before.
+
 ## 0.77.0 · 2026-12-21
 
 - An AI agent can list formpath's tools while its window is closed: `formpath-engine run mcp`, or `./formpath run mcp` from a source copy. A tool that needs the window opens formpath. `run mcp --check` prints one line that says it works. The older `mcp` still works.
