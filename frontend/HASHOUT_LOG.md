@@ -58,7 +58,7 @@ frontend/
     │   └── markdown.ts         manual sections, search, rendering
     ├── types/
     │   └── opentype.d.ts       opentype.js typings
-    ├── ui/                     shell modules (see TOC); menu-keys.ts and prefs-frame.ts are new in v0.77.0
+    ├── ui/                     shell modules (see TOC); menu-keys.ts and prefs-frame.ts are new in v0.77.0, browser-menu.ts in v0.77.1
     │   └── panels/             panel modules (see TOC)
     └── styles/                 tokens, shell, panels, dialogs, formpath, light mode, fonts, scrollbars
 ```
@@ -5959,3 +5959,12 @@ Graphite, Dusk, Fjord, Aurora and Cocoa were missing, and eight others were hidd
 - logged: v0.77.0 · 2026-12-21
 
 The brand block, open documents, Recent before Demos, then Help and Preferences at the foot. The seam takes the arrow keys and a double click resets it; collapsing keeps the width.
+
+### src/ui/browser-menu.ts, src/main.ts, src/app.ts, public/splash.html · one rule for the browser's right-click menu
+- refers-to: src/ui/browser-menu.ts (new, the family file, copied whole) :: hideBrowserMenu, keepsBrowserMenu; src/main.ts; src/app.ts :: startApp, body contextmenu; public/splash.html
+- kind: fix
+- logged: v0.77.1 · 2026-12-23
+
+The document listener from v0.71.1 kept the browser's menu on every `input`, on Chat and Markdown text even with nothing selected, and everywhere with Shift held, so Back and Reload still showed. The family's module replaces it. It keeps the menu only where text is typed, because `closest("input")` alone also keeps it on sliders, checkboxes and colour swatches. The terminal is kept because xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste. Android is skipped: a long press selects text there and no browser menu exists. The Shift way through is gone. The browser demos run the same main.ts in other people's browsers, where right-click belongs to the visitor, so a page with `data-demo-id` on its root (written by vite.demo.config.ts) skips the call.
+
+Text in Chat can be copied but not typed, so the module alone would take Copy away. The listener on `document.body` in app.ts stops the event before it reaches the module's listener on `document`, only when the block under the pointer holds selected text. The module's listener runs last, so the canvas, Layers, the tool rail and the home cards open their own menus as before.
