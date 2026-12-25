@@ -10,6 +10,7 @@ import { api } from './api';
 import { applyEffects, constraints, enforcePalette, type Constraints, type GenCommon } from './gen-options';
 import { emptyReport, extractSvg, finishNodes, reportLines, repairSvg, seamCheck, seamlessWrap, type Report, type SeamCheck } from './gen-repair';
 import { importSvg } from './svg';
+import { numberList } from './svg-numbers';
 import { count } from '../i18n';
 
 export { extractSvg } from './gen-repair';
@@ -35,7 +36,7 @@ async function svgNodes(text: string, vw: number, vh: number, c: Constraints, sc
   const svg = extractSvg(text);
   if (!svg) throw new Error('The model did not answer with SVG.');
   const fixed = repairSvg(svg, vw, vh), dom = new DOMParser().parseFromString(fixed.svg, 'image/svg+xml'), root = dom.documentElement;
-  const vb = (root.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
+  const vb = numberList(root.getAttribute('viewBox'));
   const hasVb = vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0;
   if (!hasVb) root.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
   root.setAttribute('width', String(hasVb ? vb[2] : vw)); root.setAttribute('height', String(hasVb ? vb[3] : vh));

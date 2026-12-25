@@ -36,6 +36,7 @@ frontend/
     │   ├── svg-refs.ts         SVG import: patterns, masks, clip paths and markers
     │   ├── svg-filter.ts       SVG import: filter chains to live effects
     │   ├── svg-text.ts         SVG import: text, tspans and text on a path to live type
+    │   ├── svg-numbers.ts      SVG import: lists of numbers and lengths, also without separators
     │   ├── text-decode.ts      bytes of a text file to a string: byte order marks, UTF-8, then a legacy charset
     │   ├── pdf.ts              PDF writer and native reader
     │   ├── raster.ts           region rendering, PNG, JPEG, WebP, screens zip
@@ -5997,3 +5998,10 @@ Six advisories (high) cover domutils 4.0.2 and older, and `npm audit` failed CI 
 - logged: v0.77.2 · 2026-12-25
 
 A FormPath SVG or EPS carries its whole document, and `placeFile` put those nodes in with the ids they had. Placing the file twice, or into the document it came from, gave two objects one id: an edit reached only one of them and the engine refused to save. `freshNodes` clones with the library's `cloneNode` and then follows the new ids in what points at them: text threads (`next`), Interlace zones and Shape Crafter merges. `cloneNode` 0.3.4 leaves those alone; if a later library remaps them itself, the lookup here finds nothing to change. Symbols and patterns are added once by id, as paste does. Open, recovery and the library keep the saved ids, because `view.activeLayer` points at them.
+
+### src/io/svg-numbers.ts, src/io/svg.ts, src/io/svg-refs.ts, src/io/svg-text.ts, src/io/generative.ts, src/io/gen-repair.ts · number lists without separators
+- refers-to: src/io/svg-numbers.ts :: lengthList, numberList; src/io/svg.ts :: parseTransform, shapeD, vbMat, importSvg (vb, dash)
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+SVG lets a number follow another with nothing between them when it starts with a sign or a point (`translate(10-5)`, `rotate(.5.5.5)`), and optimisers write it that way. The lists were split on spaces and commas, so such a pair became NaN and the shape had no geometry. Every list now goes through one matcher, the pattern `parseSvgD` uses plus an optional unit. gen-repair still refuses `points` that hold anything but numbers.

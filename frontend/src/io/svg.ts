@@ -19,6 +19,7 @@ import { outlineText } from './fonts';
 import { docFromManifest, serialize } from './project-io';
 import { lowered } from './lower';
 import { cssFilterEffects, filterChain, filterEffects, filterPrimitives, type FilterScale } from './svg-filter';
+import { lengthList, numberList } from './svg-numbers';
 import { clipOf, fitViewBox, markers, maskOf, patternPaint, refId, userBox, type MarkerOut, type RefCtx } from './svg-refs';
 import { importText, textFromHint, type TextEnv } from './svg-text';
 
@@ -410,7 +411,7 @@ function parseTransform(s: string | null): Mat {
   const re = /(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/g;
   let k: RegExpExecArray | null;
   while ((k = re.exec(s))) {
-    const a = k[2].split(/[\s,]+/).filter(Boolean).map(Number);
+    const a = numberList(k[2]);
     let t: Mat = [1, 0, 0, 1, 0, 0];
     switch (k[1]) {
       case 'matrix': t = [a[0], a[1], a[2], a[3], a[4], a[5]]; break;
@@ -463,7 +464,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
       return { doc: docFromManifest(manifest), assets: imgAssets, native: true, title: name, leftOut: [] };
     } catch { }
   }
-  const vb = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
+  const vb = numberList(svg.getAttribute('viewBox'));
   const dim = (s: string | null, d: number): number => (s && !/(%|em|ex)\s*$/.test(s) ? len(s, d) : d);
   const W = dim(svg.getAttribute('width'), vb[2] || 612), H = dim(svg.getAttribute('height'), vb[3] || 792);
   let root: Mat = [1, 0, 0, 1, 0, 0];
@@ -552,7 +553,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
       case 'circle': { const r = A('r'); return r > 0 ? ellipsePath(A('cx') - r, A('cy') - r, 2 * r, 2 * r) : null; }
       case 'ellipse': { const rx = A('rx'), ry = A('ry'); return rx > 0 && ry > 0 ? ellipsePath(A('cx') - rx, A('cy') - ry, 2 * rx, 2 * ry) : null; }
       case 'line': return linePath(A('x1'), A('y1'), A('x2'), A('y2'));
-      case 'polyline': case 'polygon': { const v = (e.getAttribute('points') ?? '').trim().split(/[\s,]+/).map(Number); const pts = []; for (let i = 0; i + 1 < v.length; i += 2) pts.push({ x: v[i], y: v[i + 1] }); return pts.length > 1 ? polyToPath(pts, n === 'polygon') : null; }
+      case 'polyline': case 'polygon': { const v = numberList(e.getAttribute('points')); const pts = []; for (let i = 0; i + 1 < v.length; i += 2) pts.push({ x: v[i], y: v[i + 1] }); return pts.length > 1 ? polyToPath(pts, n === 'polygon') : null; }
     }
     return null;
   };
@@ -639,7 +640,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     const items: VNode['ap']['items'] = [];
     if (fillP.type !== 'none' && !(tag === 'line' || tag === 'polyline' && st.fill === undefined)) items.push(fill(fillP, (st['fill-opacity'] ? parseFloat(st['fill-opacity']) : 1) * alphaOf(st.fill)));
     if (strokeP.type !== 'none') {
-      const dash = st['stroke-dasharray'] && st['stroke-dasharray'] !== 'none' ? st['stroke-dasharray'].split(/[\s,]+/).map((v) => len(v) * scale).filter((v) => Number.isFinite(v)) : [];
+      const dash = st['stroke-dasharray'] && st['stroke-dasharray'] !== 'none' ? lengthList(st['stroke-dasharray']).map((v) => len(v) * scale) : [];
       items.push(stroke(strokeP, len(st['stroke-width'], 1) * scale, { cap: st['stroke-linecap'] === 'round' ? 'round' : st['stroke-linecap'] === 'square' ? 'square' : 'butt', join: st['stroke-linejoin'] === 'round' ? 'round' : st['stroke-linejoin'] === 'bevel' ? 'bevel' : 'miter', miter: parseFloat(st['stroke-miterlimit'] ?? '4') || 4, dash, opacity: (st['stroke-opacity'] ? parseFloat(st['stroke-opacity']) : 1) * alphaOf(st.stroke) }));
     }
     let mk: MarkerOut | null = null;
@@ -667,7 +668,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
   };
   const rawD = new WeakMap<VNode, string>();
   const vbMat = (el: Element, w: string | null, h: string | null, m: Mat): Mat => {
-    const v = (el.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number);
+    const v = numberList(el.getAttribute('viewBox'));
     if (v.length !== 4 || !v.every(Number.isFinite) || !(v[2] > 0 && v[3] > 0)) return m;
     const L = (s: string | null, d: number): number => (s && !s.trim().endsWith('%') ? len(s, d) : d);
     return mul(m, fitViewBox(v, L(w, v[2]), L(h, v[3]), el.getAttribute('preserveAspectRatio')));
