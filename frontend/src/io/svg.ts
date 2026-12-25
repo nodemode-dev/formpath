@@ -15,7 +15,7 @@ import { clipGeometry, docArtBounds, gradientGeom, knockoutShape, knocksOut, ren
 import { gradientStrokeArt, strokeRegion, type GradientStrokeArt, type StrokePiece } from '@formai/vector/engine/stroke-gradient';
 import { glyphBox, glyphMat, glyphOutline, glyphShape, layoutText, weightOf, DEFAULT_CHAR } from '@formai/vector/engine/text';
 import { BLEND_MODES, type AppearanceItem, type Doc, type Effect, type Gradient, type GroupNode, type ImageNode, type LayerNode, type Mat, type OpacityMask, type Paint, type PathData, type PathNode, type PatternDef, type Project, type Rect, type StrokeItem, type TextNode, type VNode } from '@formai/vector/engine';
-import { outlineText } from './fonts';
+import { outlineTextRuns, type OutlineRun } from './fonts';
 import { docFromManifest, serialize } from './project-io';
 import { lowered } from './lower';
 import { cssFilterEffects, filterChain, filterEffects, filterPrimitives, type FilterScale } from './svg-filter';
@@ -43,7 +43,7 @@ class Writer {
   private patArts = new Map<string, string>();
   private ko = false;
   readonly emitted = new Set<string>();
-  constructor(private readonly p: Project, private readonly o: SvgOptions, private readonly images: Map<string, string>, private readonly outlines: Map<string, PathData>) {}
+  constructor(private readonly p: Project, private readonly o: SvgOptions, private readonly images: Map<string, string>, private readonly outlines: Map<string, OutlineRun[]>) {}
   get doc(): Doc { return this.p.doc; }
   id(prefix: string): string { this.n++; return `${prefix}${this.n}`; }
   defsXml(): string { return this.defs.length ? `<defs>${this.defs.join('')}</defs>` : ''; }
@@ -235,9 +235,12 @@ class Writer {
   text(n: TextNode): string {
     const outlined = this.outlines.get(n.id);
     if (outlined) {
-      const st = n.spans[0]?.style ?? DEFAULT_CHAR, b = selectionBounds(this.doc, [n]);
-      const f = this.paint(st.fill, b), s = st.stroke.type !== 'none' ? ` stroke="${this.paint(st.stroke, b).v}" stroke-width="${num(st.strokeWidth)}"` : '';
-      return `<path d="${this.d(outlined)}" fill="${f.v}"${s}/>`;
+      const b = selectionBounds(this.doc, [n]);
+      const parts = outlined.map(({ d, style: st }) => {
+        const f = this.paint(st.fill, b), s = st.stroke.type !== 'none' ? ` stroke="${this.paint(st.stroke, b).v}" stroke-width="${num(st.strokeWidth)}"` : '';
+        return `<path d="${this.d(d)}" fill="${f.v}"${s}/>`;
+      });
+      return parts.length > 1 ? `<g>${parts.join('')}</g>` : parts.join('');
     }
     const lay = layoutText(n), b = selectionBounds(this.doc, [n]), pr = this.o.precision;
     const runs: string[] = [];
@@ -378,9 +381,9 @@ export async function exportSvg(src: Project, o: SvgOptions): Promise<string> {
   const images = new Map<string, string>();
   for (const key of Object.keys(p.doc.images)) { const b = p.assets.get(key); if (b && !isMeshMime(p.doc.images[key].mime)) images.set(key, await blobToDataUrl(b)); }
   for (const key of textureImageKeys(p.doc)) { const b = p.assets.get(key); if (b && !p.bitmaps.has(key)) try { p.bitmaps.set(key, await createImageBitmap(b)); } catch { } }
-  const outlines = new Map<string, PathData>();
+  const outlines = new Map<string, OutlineRun[]>();
   if (o.outlineText) {
-    const swapped = o.swapped ?? new Set<string>(), visit = async (n: VNode): Promise<void> => { if (n.kind === 'text') { const d = await outlineText(n, swapped); if (d) outlines.set(n.id, d); } for (const c of childrenOf(n) ?? []) await visit(c); };
+    const swapped = o.swapped ?? new Set<string>(), visit = async (n: VNode): Promise<void> => { if (n.kind === 'text') { const d = await outlineTextRuns(n, swapped); if (d) outlines.set(n.id, d); } for (const c of childrenOf(n) ?? []) await visit(c); };
     for (const l of p.doc.layers) await visit(l);
   }
   const w = new Writer(p, o, images, outlines);

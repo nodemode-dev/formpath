@@ -327,25 +327,37 @@ function commandsToPath(cmds: PathCommand[], m: Mat): PathData {
   return transformPath(out, m);
 }
 
-export async function outlineText(n: TextNode, swapped?: Set<string>): Promise<PathData | null> {
+export interface OutlineRun { d: PathData; style: CharStyle }
+const sameInk = (a: CharStyle, b: CharStyle): boolean => a === b || ((a.strokeWidth === b.strokeWidth || a.stroke.type === 'none') && JSON.stringify([a.fill, a.stroke]) === JSON.stringify([b.fill, b.stroke]));
+
+export async function outlineTextRuns(n: TextNode, swapped?: Set<string>): Promise<OutlineRun[] | null> {
   const lay = layoutText(n);
-  const out: SubPath[] = [];
+  const out: OutlineRun[] = [];
+  const put = (d: PathData, style: CharStyle): void => {
+    const last = out[out.length - 1];
+    if (last && sameInk(last.style, style)) last.d.push(...d);
+    else if (d.length) out.push({ d: [...d], style });
+  };
   for (const g of lay.glyphs) {
     if (g.ch === ' ' || g.ch === '\t') continue;
     const local: Mat = mul(glyphMat(g), [(g.size * g.style.hscale) / 100, 0, 0, (g.size * g.style.vscale) / 100, 0, 0]);
     if (g.parts) {
       const fst = g.face ?? g.style, pf = await fontFor(fst.font, fst.style);
       if (!pf) return null;
-      for (const p of g.parts) out.push(...transformPath(variedGlyph(pf, p.gid, fst).d, mul(n.mode === 'path' ? local : mul(n.xf, local), [1, 0, 0, 1, p.x, p.y])));
+      for (const p of g.parts) put(transformPath(variedGlyph(pf, p.gid, fst).d, mul(n.mode === 'path' ? local : mul(n.xf, local), [1, 0, 0, 1, p.x, p.y])), g.style);
       continue;
     }
     const face = await exportFace(g.style, swapped);
     if (!face) return null;
     const ch = g.mir ?? g.ch, pick = await glyphOrFallback(ch, face.style, face.font, faceGlyph(face, ch, g.gid));
     if (pick.skip) continue;
-    out.push(...transformPath(variedGlyph(pick.font, pick.gid, pick.style).d, n.mode === 'path' ? local : mul(n.xf, local)));
+    put(transformPath(variedGlyph(pick.font, pick.gid, pick.style).d, n.mode === 'path' ? local : mul(n.xf, local)), g.style);
   }
   return out;
+}
+
+export async function outlineText(n: TextNode, swapped?: Set<string>): Promise<PathData | null> {
+  return (await outlineTextRuns(n, swapped))?.flatMap((r) => r.d) ?? null;
 }
 
 const ready = new Map<string, Font | null>();

@@ -15,7 +15,7 @@ import { gradientAt, perceptualStops, resolvePaint, toCmyk, toRgb } from '@forma
 import { clipGeometry, gradientGeom, knockoutShape, knocksOut } from '@formai/vector/engine/render';
 import { gradientStrokeArt, strokeGradient, strokeRegion, type GradientStrokeArt, type StrokePiece } from '@formai/vector/engine/stroke-gradient';
 import type { BlendMode, CharStyle, Color, Doc, FillRule, Gradient, Mat, Paint, PathData, PatternDef, Project, Rect, StrokeItem, VNode } from '@formai/vector/engine';
-import { colourEmoji, missingGlyphs, outlineText, substituteNotes } from './fonts';
+import { colourEmoji, missingGlyphs, outlineTextRuns, substituteNotes, type OutlineRun } from './fonts';
 import { renderRegion } from './raster';
 import { serialize } from './project-io';
 import { lowered } from './lower';
@@ -146,7 +146,7 @@ export class Painter {
   nested = 0;
   readonly offenders: string[] = [];
   private readonly alphaOf = new Map<string, boolean>();
-  constructor(private readonly pdf: PdfFile, private readonly p: Project, private readonly o: PdfOptions, private readonly cmyk: boolean, private readonly outlines: Map<string, PathData>, private readonly live: LiveFonts, private readonly plans: Map<string, LiveText>) {}
+  constructor(private readonly pdf: PdfFile, private readonly p: Project, private readonly o: PdfOptions, private readonly cmyk: boolean, private readonly outlines: Map<string, OutlineRun[]>, private readonly live: LiveFonts, private readonly plans: Map<string, LiveText>) {}
   get doc(): Doc { return this.p.doc; }
   name(prefix: string): string { this.n++; return `${prefix}${this.n}`; }
 
@@ -500,7 +500,7 @@ export class Painter {
     if (flat !== null) return flat;
     if (this.needsRaster(n)) return this.rasterize(n);
     const inKo = this.ko, ko = knocksOut(n, inKo), ais = inKo && !!n.knockoutShape;
-    const kids = childrenOf(n), multi = !!kids || n.ap.items.filter((i) => i.visible).length > 1 || n.ap.items.some((i) => i.visible && i.kind === 'stroke' && (!!i.brush || !!strokeGradient(this.doc, i))) || (n.kind === 'text' && n.spans.some((s) => s.style.stroke.type !== 'none' && s.style.strokeWidth > 0));
+    const kids = childrenOf(n), multi = !!kids || n.ap.items.filter((i) => i.visible).length > 1 || n.ap.items.some((i) => i.visible && i.kind === 'stroke' && (!!i.brush || !!strokeGradient(this.doc, i))) || (n.kind === 'text' && ((this.outlines.get(n.id)?.length ?? 0) > 1 || n.spans.some((s) => s.style.stroke.type !== 'none' && s.style.strokeWidth > 0)));
     const masked = !!n.mask && !n.mask.disabled;
     const asForm = masked || ((n.opacity < 1 || n.blend !== 'normal') && multi) || ko || (inKo && multi);
     this.ko = n.kind === 'group' || n.kind === 'layer' ? ko : false;
@@ -580,11 +580,11 @@ export class Painter {
             return ink;
           });
         }
-        const d = this.outlines.get(n.id), st = n.spans[0]?.style;
-        if (!d || !st) return '';
         const b = selectionBounds(this.doc, [n]);
-        const fill = this.paint(st.fill, false, b, page), stroke = st.stroke.type !== 'none' && st.strokeWidth > 0 ? this.paint(st.stroke, true, b, page) : null;
-        return [fill ? `q ${fill}\n${this.path(d)}\nf Q` : '', stroke ? `q ${stroke} ${f(st.strokeWidth)} w 1 j\n${this.path(d)}\nS Q` : ''].filter(Boolean).join('\n');
+        return (this.outlines.get(n.id) ?? []).flatMap(({ d, style: st }) => {
+          const fill = this.paint(st.fill, false, b, page), stroke = st.stroke.type !== 'none' && st.strokeWidth > 0 ? this.paint(st.stroke, true, b, page) : null;
+          return [fill ? `q ${fill}\n${this.path(d)}\nf Q` : '', stroke ? `q ${stroke} ${f(st.strokeWidth)} w 1 j\n${this.path(d)}\nS Q` : ''];
+        }).filter(Boolean).join('\n');
       }
       case 'image': {
         const blob = this.p.assets.get(n.src);
@@ -611,11 +611,11 @@ export async function exportPdf(src: Project, o: PdfOptions): Promise<Blob> {
   const refusal = pdfRefusal({ standard: std, security: o.security, layers: o.layers });
   if (refusal) throw new Error(refusal);
   const pdf = new PdfFile();
-  const outlines = new Map<string, PathData>();
+  const outlines = new Map<string, OutlineRun[]>();
   const live = new LiveFonts(), plans = new Map<string, LiveText>(), wantLive = o.liveText !== false, missing = new Set<string>(), swapped = new Set<string>();
   const visit = async (n: VNode, plain: boolean): Promise<void> => {
     if (n.kind === 'text') {
-      const d = await outlineText(n, swapped);
+      const d = await outlineTextRuns(n, swapped);
       if (d) {
         outlines.set(n.id, d);
         for (const ch of await missingGlyphs(n, swapped)) missing.add(ch);

@@ -6,6 +6,7 @@ import { mixOklab, resolvePaint, toCmyk, toRgb } from '@formai/vector/engine/pai
 import { gradientGeom } from '@formai/vector/engine/render';
 import { instanceArt } from '@formai/vector/engine/symbolism';
 import type { Artboard, BlendMode, Color, Doc, Gradient, ImageNode, LayerNode, Mat, Paint, PathData, Project, Rect, StrokeItem, Swatch, VNode } from '@formai/vector/engine';
+import type { OutlineRun } from './fonts';
 import { pixelsOf } from './pdf-image';
 
 /** The 256 colour palette Illustrator writes ahead of the 8 bit %AI7_Thumbnail pixels; the same bytes in every file. */
@@ -49,7 +50,7 @@ const dateLine = (d: Date): string => `${d.getUTCMonth() + 1}/${d.getUTCDate()}/
 export interface AiPrivateInput {
   p: Project;
   boards: number[];
-  outlines: Map<string, PathData>;
+  outlines: Map<string, OutlineRun[]>;
   title: string;
   version: string;
   deflate: (d: Uint8Array) => Promise<Uint8Array>;
@@ -82,7 +83,7 @@ class Emit {
   private readonly swatchByName: Map<string, string>;
   private ox = 0;
   private oy = 0;
-  constructor(private readonly doc: Doc, private readonly outlines: Map<string, PathData>, private readonly a0: Artboard, root?: Emit) {
+  constructor(private readonly doc: Doc, private readonly outlines: Map<string, OutlineRun[]>, private readonly a0: Artboard, root?: Emit) {
     this.ids = root ? root.ids : new Map();
     this.gradients = root ? root.gradients : new Map();
     this.swatchByName = root ? root.swatchByName : new Map();
@@ -220,11 +221,12 @@ class Emit {
         return;
       }
       case 'text': {
-        const d = this.outlines.get(n.id), st = n.spans[0]?.style;
-        if (!d || !st) { this.note('type that could not be outlined'); return; }
+        const runs = this.outlines.get(n.id), name = n.name || n.spans.map((s) => s.text).join('').slice(0, 40);
+        if (!runs) { this.note('type that could not be outlined'); return; }
         this.note('type (written as outlines, the live text stays in the formpath data)');
-        const ap = { ...n.ap, items: [{ kind: 'fill' as const, paint: st.fill, opacity: 1, blend: 'normal' as const, visible: true, effects: [] }, ...(st.stroke.type !== 'none' && st.strokeWidth > 0 ? [{ kind: 'stroke' as const, paint: st.stroke, width: st.strokeWidth, cap: 'butt' as const, join: 'miter' as const, miter: 10, align: 'center' as const, dash: [], dashOffset: 0, dashCorners: false, startArrow: 'none', endArrow: 'none', arrowScale: [100, 100] as [number, number], arrowAlign: 'tip' as const, profile: null, brush: null, opacity: 1, blend: 'normal' as const, visible: true, effects: [] }] : [])] };
-        this.shape({ ...n, ap, name: n.name || n.spans.map((s) => s.text).join('').slice(0, 40) }, d, 'nonzero', layerLocked);
+        if (runs.length > 1) { this.lockState(n, layerLocked); this.line('0 Ae'); this.line('u'); }
+        for (const { d, style: st } of runs) this.shape({ ...n, name, ap: { ...n.ap, items: [{ kind: 'fill' as const, paint: st.fill, opacity: 1, blend: 'normal' as const, visible: true, effects: [] }, ...(st.stroke.type !== 'none' && st.strokeWidth > 0 ? [{ kind: 'stroke' as const, paint: st.stroke, width: st.strokeWidth, cap: 'butt' as const, join: 'miter' as const, miter: 10, align: 'center' as const, dash: [], dashOffset: 0, dashCorners: false, startArrow: 'none', endArrow: 'none', arrowScale: [100, 100] as [number, number], arrowAlign: 'tip' as const, profile: null, brush: null, opacity: 1, blend: 'normal' as const, visible: true, effects: [] }] : [])] } }, d, 'nonzero', layerLocked);
+        if (runs.length > 1) { this.line('U'); this.artDict(name); }
         return;
       }
       case 'image': { this.raster(n, layerLocked); return; }
@@ -262,7 +264,7 @@ class Emit {
       case 'compound': return { ...n, children: n.children.map((c) => ({ ...c, d: mv(c.d) })) };
       case 'group': case 'layer': return { ...n, children: n.children.map((c) => this.moved(c, m)) };
       case 'image': return { ...n, xf: mul(m, n.xf) };
-      case 'text': { const d = this.outlines.get(n.id); if (!d) return n; const id = `${n.id}~${this.outlines.size}`; this.outlines.set(id, mv(d)); return { ...n, id }; }
+      case 'text': { const runs = this.outlines.get(n.id); if (!runs) return n; const id = `${n.id}~${this.outlines.size}`; this.outlines.set(id, runs.map((r) => ({ ...r, d: mv(r.d) }))); return { ...n, id }; }
       case 'symbol': return { ...n, xf: mul(m, n.xf) };
       default: { const kids = childrenOf(n); return kids ? withChildren(n, kids.map((c) => this.moved(c, m))) : n; }
     }

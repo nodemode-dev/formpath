@@ -15,7 +15,7 @@ import { fontsChanged, plainText, textNode } from '@formai/vector/engine/text';
 import { toolHost, toolList, type Tool } from '@formai/vector/tools/registry';
 import { setFontSource } from '@formai/vector/tools/host';
 import { api, type Capabilities, type OpenedProject } from './io/api';
-import { aliasesOf, ensureFace, families, installShaping, onFontsLoaded, outlineText, stylesOf, substituteNotes, systemFonts } from './io/fonts';
+import { aliasesOf, ensureFace, families, installShaping, onFontsLoaded, outlineText, outlineTextRuns, stylesOf, substituteNotes, systemFonts } from './io/fonts';
 import { exportPdf, readPdfNative } from './io/pdf';
 import { buildPrintPdf, printPdf } from './io/print';
 import { PrintDialog } from './ui/print-dialog';
@@ -981,7 +981,7 @@ export function startApp(): void {
       const cad = c.cad ?? { version: '2000', units: 'mm', scale: 1, text: 'text', lineweights: false };
       const region = scope === 'selection' ? regionOf(engine, 'selection') : scope === 'art' ? exportRegion(p, 'art') : scope === 'all' ? exportRegion(p, 'all') : exportRegion(p, ab);
       if (!region) return null;
-      return told(await (c.format === 'dwg' ? exportDwg : exportDxf)(p, { region, ...cad, ids: scope === 'selection' ? engine.targetIds() : undefined }, async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineText(n, swapped); }));
+      return told(await (c.format === 'dwg' ? exportDwg : exportDxf)(p, { region, ...cad, ids: scope === 'selection' ? engine.targetIds() : undefined }, async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineTextRuns(n, swapped); }));
     }
     const region = scope === 'selection' ? regionOf(engine, 'selection') : scope === 'art' ? exportRegion(p, 'art') : scope === 'all' ? exportRegion(p, 'all') : exportRegion(p, ab);
     if (!region) return null;
