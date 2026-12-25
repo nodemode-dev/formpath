@@ -437,6 +437,12 @@ function alphaOf(v: string | undefined): number {
   return Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1;
 }
 
+const cssBlocks = (css: string): RegExpMatchArray[] => [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[^{};]+(?:;|\{(?:[^{}]*\{[^{}]*\})*[^{}]*\})/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+function cssRank(sel: string): number {
+  const s = sel.trim().replace(/\[[^\]]*\]/g, '.a'), n = (re: RegExp): number => s.match(re)?.length ?? 0;
+  return n(/#[\w-]+/g) * 1e6 + n(/[.:][\w-]+/g) * 1e3 + n(/(?:^|[\s>+~])[a-z][\w-]*/gi);
+}
+
 export interface SvgImport { doc: Doc; assets: Map<string, Blob>; native: boolean; title: string; leftOut: string[] }
 
 function dataUrlToBlob(u: string): Blob | null {
@@ -473,18 +479,18 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
   const assets = new Map<string, Blob>();
   const ids = new Map<string, Element>();
   for (const e of Array.from(svg.querySelectorAll('[id]'))) ids.set(e.getAttribute('id') ?? '', e);
-  const cssRules = new Map<string, Style>();
+  const cssRules = new Map<Element, Array<{ rank: number; decls: Style }>>();
   for (const st of Array.from(svg.querySelectorAll('style'))) {
-    const re = /([^{}]+)\{([^}]*)\}/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(st.textContent ?? ''))) for (const sel of m[1].split(',')) { const k = sel.trim(); if (/^\.[\w-]+$/.test(k)) cssRules.set(k.slice(1), { ...(cssRules.get(k.slice(1)) ?? {}), ...styleOf(m[2]) }); }
+    for (const m of cssBlocks(st.textContent ?? '')) for (const sel of m[1].split(',')) for (const e of selected(sel.trim())) cssRules.set(e, [...(cssRules.get(e) ?? []), { rank: cssRank(sel), decls: styleOf(m[2]) }]);
   }
-  function styleOf(s: string): Style { const o: Style = {}; for (const part of s.split(';')) { const i = part.indexOf(':'); if (i > 0) o[part.slice(0, i).trim()] = part.slice(i + 1).trim(); } return o; }
+  for (const list of cssRules.values()) list.sort((a, b) => a.rank - b.rank);
+  function selected(sel: string): Element[] { try { return Array.from(dom.querySelectorAll(sel)); } catch { return []; } }
+  function sheetStyle(e: Element): Style { return Object.assign({}, ...(cssRules.get(e) ?? []).map((r) => r.decls)) as Style; }
+  function styleOf(s: string): Style { const o: Style = {}; for (const part of s.split(';')) { const i = part.indexOf(':'); if (i > 0) o[part.slice(0, i).trim()] = part.slice(i + 1).replace(/!\s*important\s*$/i, '').trim(); } return o; }
   const own = (e: Element): Style => {
     const s: Style = {};
     for (const a of Array.from(e.attributes)) if (INHERITED.has(a.name) || OWN_ONLY.has(a.name)) s[a.name] = a.value;
-    for (const c of (e.getAttribute('class') ?? '').split(/\s+/)) if (c && cssRules.has(c)) Object.assign(s, cssRules.get(c));
-    Object.assign(s, styleOf(e.getAttribute('style') ?? ''));
+    Object.assign(s, sheetStyle(e), styleOf(e.getAttribute('style') ?? ''));
     if (s.marker) { for (const k of ['marker-start', 'marker-mid', 'marker-end']) if (s[k] === undefined) s[k] = s.marker; }
     return s;
   };
@@ -505,7 +511,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     while (true) { const h: string = (el0.getAttribute('href') ?? el0.getAttribute('xlink:href') ?? '').replace(/^#/, ''); const nx: Element | null = h ? ids.get(h) ?? null : null; if (!nx || chain.includes(nx)) break; chain.push(nx); el0 = nx; }
     const attr = (k: string): string | null => { for (const c of chain) { const v = c.getAttribute(k); if (v !== null) return v; } return null; };
     const stopsEl = chain.map((c) => Array.from(c.querySelectorAll('stop'))).find((s) => s.length) ?? [];
-    const stops = stopsEl.map((s) => { const st = { ...styleOf(s.getAttribute('style') ?? '') }; const off = s.getAttribute('offset') ?? '0'; const c = parseColor(st['stop-color'] ?? s.getAttribute('stop-color') ?? '#000') ?? { kind: 'rgb' as const, r: 0, g: 0, b: 0 }; return stop(off.endsWith('%') ? parseFloat(off) / 100 : parseFloat(off) || 0, c, parseFloat(st['stop-opacity'] ?? s.getAttribute('stop-opacity') ?? '1') * alphaOf(st['stop-color'] ?? s.getAttribute('stop-color') ?? undefined)); });
+    const stops = stopsEl.map((s) => { const st = { ...sheetStyle(s), ...styleOf(s.getAttribute('style') ?? '') }; const off = s.getAttribute('offset') ?? '0'; const c = parseColor(st['stop-color'] ?? s.getAttribute('stop-color') ?? '#000') ?? { kind: 'rgb' as const, r: 0, g: 0, b: 0 }; return stop(off.endsWith('%') ? parseFloat(off) / 100 : parseFloat(off) || 0, c, parseFloat(st['stop-opacity'] ?? s.getAttribute('stop-opacity') ?? '1') * alphaOf(st['stop-color'] ?? s.getAttribute('stop-color') ?? undefined)); });
     if (stops.length < 2) return stops[0] ? solid(stops[0].color) : null;
     const user = attr('gradientUnits') === 'userSpaceOnUse', gt = parseTransform(attr('gradientTransform'));
     const b = bboxOf(), ub = user ? null : uboxOf?.() ?? null;

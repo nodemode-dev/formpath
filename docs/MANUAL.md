@@ -725,7 +725,7 @@ ask it questions.
 - SVG export keeps gradients, patterns, clipping, masks, symbols (as symbol and use; an instance with overrides or
   9-slice scaling gets its own symbol) and type (as text or outlined), and can embed
   formpath's editing data so formpath reopens it fully editable. SVG import reads paths, shapes, transforms, CSS
-  classes, gradients, clip paths, use and symbol, text and embedded images, with top-level groups becoming layers.
+  rules, gradients, clip paths, use and symbol, text and embedded images, with top-level groups becoming layers.
 - PDF export writes every artboard as a page with real vector paths, gradients as smooth shadings, transparency and
   blend modes, outlined type and images; effects a PDF cannot express are rasterised at the document's resolution.
   It carries formpath's editing data, so formpath reopens its own PDFs fully editable.

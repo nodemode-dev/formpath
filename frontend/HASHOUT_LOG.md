@@ -6012,3 +6012,10 @@ SVG lets a number follow another with nothing between them when it starts with a
 - logged: v0.77.2 · 2026-12-25
 
 The walk started at the root's children with an empty inherited style, so `fill="none" stroke="currentColor"` on `<svg>`, which is how outline icon sets are written, was never read and every line icon came in as black shapes. The children now inherit what the root carries. `walkNode` keeps only `INHERITED` when it goes down, so opacity, clip and filter on the root do not become properties of each child; those stay unread, as before.
+
+### src/io/svg.ts · stylesheet rules by selector, rank and order
+- refers-to: src/io/svg.ts :: importSvg (cssRules, selected, sheetStyle, styleOf, own), cssBlocks, cssRank, gradPaint stops
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+The sheet was a map from one class name to its declarations, applied in the order of the element's class attribute: with two classes the wrong one won, and id, element and combined selectors were dropped, so art styled by them came in black. Each rule is now matched once with the parser's own `querySelectorAll` (which does the combinators), and an element's rules are applied by rank (ids, then classes, then element names) and then in sheet order; the `style` attribute still comes last. A selector the parser refuses is skipped, as CSS asks. Comments and at-rules are cut out first: a comment or `@charset` before a rule hid that rule, and rules inside `@media (prefers-color-scheme: dark)` must not apply. `!important` is dropped from the value, not given its extra weight. Gradient stops read the sheet too.
