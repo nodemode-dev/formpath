@@ -628,5 +628,5 @@ export function dwgFromDxf(f: DxfFile, lineweights: boolean): DwgOut {
 export async function exportDwg(p: Project, o: DxfExportOptions, outline: (n: TextNode) => Promise<OutlineRun[] | null>): Promise<Blob> {
   const dxf = await exportDxf(p, { ...o, version: '2000' }, outline);
   const file = parseDxf(await dxf.text());
-  return new Blob([writeDwg(dwgFromDxf(file, o.lineweights)) as BlobPart], { type: 'application/acad' });
+  return new Blob([writeDwg(dwgFromDxf(file, true)) as BlobPart], { type: 'application/acad' });
 }

@@ -6063,3 +6063,10 @@ Artboard names need not be unique, and two entries of one name in a ZIP leave on
 - logged: v0.77.2 · 2026-12-25
 
 One path stood for a whole text object, painted with the style of its first span. `outlineTextRuns` gives a run for each stretch of glyphs with the same fill, stroke and stroke weight, and every writer paints run by run; gradients still span the whole text, because the box is the text's. Type in one ink is one run, and its SVG, EPS and PDF are byte for byte what they were. In a PDF, translucent type of more than one run goes into a group, so letters that touch do not darken. `outlineText` stays for one path (the page information line). Create Outlines still takes only the first colour: `Engine.createOutlines` of formvector 0.3.4 has no place for runs. 0.5.1 takes them in the same shape, and then `makeOutlines` in app.ts returns `outlineTextRuns(n)`.
+
+### src/io/dwg-write.ts · a DWG always holds the lineweights
+- refers-to: src/io/dwg-write.ts :: exportDwg, dwgFromDxf
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+`dwgFromDxf` asks whether lineweights are written at all; `exportDwg` handed it the export option "Scale lineweights", which only says whether they grow with the drawing scale. With the option off, its default, every line of a DWG came out in the default weight while the DXF had the real ones. The scaling itself is done before, in `exportDxf`.
