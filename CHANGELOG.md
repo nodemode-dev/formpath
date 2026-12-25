@@ -2,6 +2,25 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.78.2 · 2026-12-25
+
+A fix release: saving, copying, undo and what goes through SVG, PDF, EPS and DWG. formvector 0.8.0, from 0.6.1.
+
+- Documents with Vector Brush strokes save into the library, package and reopen. Before, each of these stopped with a message about an unknown kind of object.
+- Placing the same formpath SVG or EPS twice gives two separate objects. Before, they shared their ids: an edit could reach the wrong copy and the document could not be saved into the library. Documents that already have the fault are repaired when they open.
+- Art pasted into another document brings the pictures inside symbols and masks, the patterns of type and custom styles along. Before, they were missing and the new document could not be saved into the library.
+- Undo after typing in two texts takes back only the last one. Before, it emptied both.
+- Type in several colours keeps them all in Create Outlines, in 3D effects and when it is exported as outlines (SVG, EPS, PDF, .ai, DXF and DWG). Before, all of it took the first colour.
+- Export for Screens, Asset Export and an EPS of every artboard write one file for each, also when names repeat, and a new artboard never gets a name that is taken. Before, files were missing from the unpacked ZIP.
+- Simplify keeps arcs curved and corners sharp. Before, an arc of two anchors became a straight line and a rectangle a blob. Outline Stroke and Offset Path keep small round shapes in place.
+- The Inside drawing mode (Shift+D) draws inside the selected shape. Before, new art landed beside it.
+- Object > Path > **Clean Up** removes stray points, unpainted objects and empty text in one undo step and says how many. Clipping paths, guides, objects a variable or an export asset names, and hidden or locked objects stay. Before, it did nothing, for agents as well.
+- A Repeat Grid scales its gaps and turns in place, and a copied Interlace keeps its weave. Before, the gaps kept their size, a rotated grid jumped away and the copy was plain.
+- Opening an SVG: icons that set their paint on the svg element open as strokes, not as black shapes; numbers written without a space before a minus sign or a point no longer lose the shape; stylesheets apply by class, id, element and combined selectors in CSS order; dash offsets, oval radial gradients and off-centre highlights come in.
+- An exported SVG leaves out template layers and layers with Print off, as PDF, EPS and picture exports do, and with type as outlines the type inside symbols is outlined too.
+- Strokes aligned outside or inside come back from a PDF or EPS with their width and alignment, also from files made before. An outside stroke no longer adds an invisible object 20,000 pt wide.
+- A DWG keeps the weight of every line, also when Scale lineweights is off.
+
 ## 0.78.0 · 2026-12-25
 
 formpath has the same vector tools as FormMorpheus's Vector Studio again: formvector 0.6.0, from 0.3.4.
