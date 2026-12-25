@@ -62,6 +62,13 @@ ask it questions.
   rotation it stays turned with the object until Object > Transform > Reset Bounding Box. Dragging
   moves; Alt-drag copies; arrow keys nudge by the keyboard increment (Shift ten times as far). Ctrl-click (Cmd-click
   on macOS) again on the same spot to select the object behind, and again to go further back.
+- A brush line and the fill inside it are selected and moved as one shape. Where several lines make the shape,
+  double-click the fill to select it with all of them. Direct Selection and Group Selection still pick one part.
+- Select by, in the options bar of Selection and Direct Selection, has Rectangle and Freehand. With Freehand you draw a
+  loop: what lies wholly inside is selected, and with Include Intersection also what the loop only touches. Shift adds,
+  Alt takes away.
+- Right-click the canvas or a row in Layers for Cut, Copy, Paste, grouping, arranging and, last, Clear, which deletes
+  the selection as the Delete key does.
 - Double-click a group to isolate it: everything else dims and new art goes inside the group. Escape or the Exit
   Isolation Mode button leaves.
 - Direct Selection (A): selects anchors, handles and segments. Drag an anchor or handle to move it, drag a segment
@@ -106,14 +113,20 @@ ask it questions.
   options bar); with Shapes, click a shape inside the group to select it and drag to move it (the Direct Selection
   tool and the Shape section of Properties edit it too), and the faces recompute. Expand (options bar, Properties,
   or Object > Shape > Expand Shaper Group) turns the group into plain paths; Ungroup gives the shapes back.
-- Paintbrush (B) draws strokes with the current brush. Blob Brush (Shift+B) draws filled shapes that merge with
+- Paintbrush (B) draws strokes with the current brush. Brush, in its options bar, has Basic and the document's brushes,
+  the ones in the Brushes panel. The Pencil, the Paintbrush and the Blob Brush show the line as it will be while you
+  draw, with a ring of its width at the pointer. Blob Brush (Shift+B) draws filled shapes that merge with
   overlapping shapes of the same fill. Vector Brush (Shift+F, in the Paintbrush slot) draws a brush stroke that stays
   a stroke: its width follows the pen (or the mouse's speed), the ends taper, Smooth or Rope steadies the line, and a
   stroke that ends where it began closes. Moving, scaling or turning it with any tool keeps it a stroke; Convert to
-  Path in the options bar (or Draw as Paths) turns it into one smooth closed path. Snap reach in its options bar (Off,
-  Low, Medium, High) joins a new stroke's ends to nearby strokes, so the lines close for Fill. Stroke Eraser (Shift+Z,
-  in the Eraser slot) cuts brush strokes and fills along the drag; Erase sets what it cuts (Cut Everything, Cut Lines,
-  Cut Fills, Cut Picked, Whole Lines) and [ and ] change its size. Eraser (Shift+E) cuts shapes away, open paths included ([ and ] change its size,
+  Path in the options bar (or Draw as Paths) turns it into one smooth closed path. Brush Style in its options bar draws
+  with a style: Plain, the styles of the document's Style Palette, and the built-in ones (Tapered, Rough, Calligraphic,
+  Dashed, Zigzag, Wavy, Dots along, Stars, Hearts, Leaves, Diamonds, Flowers, Drops, Mixed shapes), which come into the
+  Style Palette with their first stroke. Snap (Off, Low, Medium, High; one setting for the Vector Brush, Pencil,
+  Paintbrush, Eraser and Stroke Eraser) joins a line's ends to nearby lines, so they close for Fill, and a small box
+  shows where. Stroke Eraser (Shift+Z,
+  in the Eraser slot) cuts brush strokes and fills while you drag; Erase sets what it cuts (Cut Everything, Cut Lines,
+  Cut Fills, Cut Picked, Whole Lines) and [ and ] change its size. Eraser (Shift+E) cuts shapes and brush strokes away while you drag, open paths included ([ and ] change its size,
   Alt-drag erases a rectangle); Scissors (C) splits a path at any point you click on it; Knife cuts shapes along a
   freehand line (Alt for a straight cut, Shift+Alt at 45 degrees), only the selected ones when something is selected.
 - Smart guides (Ctrl+U) show alignment to other objects' edges and centres, equal spacing between neighbours (the
@@ -144,10 +157,12 @@ ask it questions.
 - Magnet (Shift+K, in the Warp slot) pulls the points of paths: press and drag, and every anchor inside the circle
   follows, most at the centre and none at the edge, with its handles. It adds no points, so the path keeps exactly
   the anchors it had; each drag is one undo step. [ and ], an Alt-drag or the Radius field change the radius.
-- Fill (Shift+Y, in the Shape Builder slot) paints the closed area you click with the fill colour, as a new shape
-  behind the lines; Shift-drag a lasso to fill every closed area inside it. Fill gaps in its options bar lets it close
-  small openings between line ends. Close Gap (Shift+U, same slot) draws an invisible line across a wider opening:
-  drag from one line end to the other, and Fill treats the area as closed.
+- Fill (Shift+Y, in the Shape Builder slot) paints the closed area you click with the fill colour; Shift-drag a lasso
+  to fill every closed area inside it. A Pencil, Paintbrush or Pen line that runs all round the area takes the colour
+  as its own fill. Between Vector Brush strokes, or several lines, the fill is a new shape behind them. Either way the
+  line and its fill move together with the Selection tool. Fill gaps in the options bar lets it close openings that
+  look small on the screen. Close Gap (Shift+U, same slot) draws an invisible line across a wider opening: drag from
+  one end of a pencil, paintbrush, pen or brush line to the other, and Fill treats the area as closed.
 - Brush Strokes (Window > Brush Strokes, Alt+Ctrl+K, a tab in the Stroke group) acts on the selected brush strokes:
   Smooth Lines (with Smoothing), Thicker, Thinner, Weld (joins two open strokes into one), Split (at the picked point), Merge, Convert to Path
   and Convert to Stroke (a path back to a stroke along its centre).
@@ -439,8 +454,14 @@ ask it questions.
 - Rasterize (Effect > Rasterize) shows the object as pixels at a resolution you pick, optionally on white with a
   margin. Effect > Document Raster Effects Settings sets the resolution raster effects are written at in PDF and SVG.
 - Brushes: calligraphic, scatter, art, bristle and pattern brushes apply to any stroke from the Brushes panel. New
-  Brush makes a calligraphic or bristle brush, or a scatter, art or pattern brush from the selected art; double-click a
-  brush for its options and colorization.
+  Brush, there and in the Paintbrush's options bar, makes a calligraphic or bristle brush, or a scatter, art or pattern
+  brush from the selected art, and shows it while you set it up; a Vector Brush stroke is art too. Double-click a brush,
+  or press Brush Options, for its options and colorization.
+  - Keep in My Brushes, on at first, keeps the brush for every document: the Paintbrush's Brush list has it from then on.
+    My Brushes is under User Defined in the Brush Libraries menu, and Delete Brush in its panel takes a brush out.
+  - A brush of your own for the Vector Brush is a style: New Style in its options bar makes one from a built-in kind,
+    starting from the style in use, or from the selected art with Selection stamp. Keep in My Styles keeps it for every
+    document; the Style Palette has the same box and lists My Styles.
   - Bristle brushes paint with many thin, semi-transparent bristles: Shape (Round or Flat Point, Blunt, Curve, Angle,
     and Fan), Size, Bristle Length, Density and Thickness, Paint Opacity and Stiffness. With a pen tablet the
     Paintbrush records pressure, which widens the bristles (and calligraphic brushes) as you press.
@@ -452,7 +473,7 @@ ask it questions.
   - Window > Brush Libraries (or the books button in the Brushes panel) opens Arrows, Borders, Decorative Scatter,
     Artistic Ink, Bristle Brushes and User Defined in the Brush Library panel; click a brush to add it and apply it.
     Save Brushes writes the document's brushes as a .fpth library (also kept under User Defined), and Open Brush
-    Library loads the brushes of any .fpth. Brush strokes look the same on screen, in SVG and PDF, and after Expand
+    Library loads the brushes of any .fpth. FormMorpheus reads and writes the same files. Brush strokes look the same on screen, in SVG and PDF, and after Expand
     Appearance.
 
 ## Type

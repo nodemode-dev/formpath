@@ -17,9 +17,9 @@ Tools live in formvector's `tools/` (`@formai/vector/tools`, source in formai-bi
 | `graph.ts` | Column, Stacked Column, Bar, Stacked Bar, Line, Area, Scatter, Pie and Radar Graph (live graph groups from `engine/graph.ts`; the Graph Data window is formpath's `frontend/src/ui/panels/graph-data.ts`) |
 | `type.ts` | Type, Area Type, Type on a Path, Vertical Type, Vertical Area Type, Vertical Type on a Path, Touch Type |
 | `view.ts` | Hand, Rotate View, Zoom, Artboard |
-| `extras/vbrush/` | Vector Brush (Shift+F, Paintbrush slot): a `stroke` node (centre line, widths, style); Convert to Path; Snap reach |
+| `extras/vbrush/` | Vector Brush (Shift+F, Paintbrush slot): a `stroke` node (centre line, widths, style); Brush Style; Convert to Path; the Snap it shares with the Pencil, Paintbrush and erasers (`snap-ends.ts`) |
 | `extras/erase/` | Stroke Eraser (Shift+Z, Eraser slot): cuts strokes and fills, five Erase modes |
-| `extras/fill/` | Fill (Shift+Y) and Close Gap (Shift+U), Shape Builder slot: fill closed areas between lines, invisible gap lines |
+| `extras/fill/` | Fill (Shift+Y) and Close Gap (Shift+U), Shape Builder slot: fill closed areas between lines, invisible gap lines; `shapes.ts` tells the Selection tool which line and fill make one shape |
 | `extras/magnet/` | Magnet (Shift+K, Warp slot): pulls anchors and handles inside the circle by (1-(d/r)^2)^3 and adds no points |
 | `extras/palette/` | The Linked Palette panel module (not a tool); formpath shows it as a tab in the Color group |
 | `extras/strokes/` | The Brush Strokes panel module; a tab in the Stroke group |

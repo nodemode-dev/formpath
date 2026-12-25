@@ -231,6 +231,20 @@ Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside fo
 
 ## src/app.ts
 
+### formvector.json, src/app.ts, src/i18n, ../setup/i18n.py · formvector 0.6.0, from 0.3.4
+- refers-to: formvector.json; src/app.ts :: contextMenu, BrushesPanel, brush-new, brush-options, brush-style-new; src/ui/panels/stroke.ts :: BrushesPanel (removed); src/i18n/keys.json, locales; ../setup/i18n.py :: VECTOR_UNUSED, harvest; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt; ../docs/MANUAL.md; ../.docs/wiki
+- kind: feat (a tester's report: the brush lists differ between formpath and FormMorpheus)
+- logged: v0.78.0 · 2026-12-25
+
+FormMorpheus had taken five library releases formpath had not, so the same tool behaved differently in the two apps. The pin moves to 0.6.0, where the Paintbrush's empty Brush box and the Vector Brush's one-entry Brush Style list are fixed for both. The option bar, the canvas and the exporters read the new tools through what was there.
+
+- The Brushes panel was formpath's own in `src/ui/panels/stroke.ts`. FormMorpheus needed the same one, so it is the kit's now, with the forms, and formpath's copy is gone. The Brush Libraries panel stays registered from here.
+- formpath gives the library's `toolHost.run` its own commands, so the library's option bar buttons need commands of the same ids here: `brush-new`, `brush-options` and `brush-style-new` call the kit's forms.
+
+- The library's `fx/` and `motion/` (FormMorpheus's effects and timeline maths) are not used here and are not built into the window, so the string harvest leaves them out; it had taken 115 strings from them, pieces of shader code among them.
+- Fourteen new strings and two gone, with the library's own rows in all 25 languages, read in with `./formpath i18n import`.
+- The right-click menu ends with Clear. The library's own menu, which FormMorpheus shows, has had Delete since 0.5.0; formpath has a menu of its own and the Edit menu's word for it.
+
 ### src/ui/dock.ts, src/ui/titlebar-tools.ts, src/styles/formpath.css · the Style Palette
 - refers-to: src/ui/dock.ts :: TAB_ICONS styles; src/ui/titlebar-tools.ts :: COMMON_HOMES styles; src/styles/formpath.css :: .cv-xpanel .cv-opt > span:first-child, input[type="range"], label.cv-opt:has(checkbox), .cv-opt.cv-opt-tiles; src/i18n/locales; ../docs/MANUAL.md; ../.docs/wiki
 - kind: rationale
@@ -2518,7 +2532,7 @@ Define Grid is a previewEdit form, so every change previews by re-projecting the
 - kind: rationale
 - logged: v0.12.0 · 2026-10-07
 
-New Brush asks the type and name, then the type's options, the same dialog Brush Options uses. Scatter, art and pattern brushes take the selected artwork: groups are flattened and every stroke is expanded into filled shapes first, because the brush engine draws filled pieces only, then the art moves to the origin. New brushes keep the art's own colours (colorization None), as Illustrator does. Deleting a brush that is in use leaves those strokes as plain strokes. The panel draws each brush along the same S-curve through the real brush geometry instead of a sketch of its type, at a stroke weight that fits its art in the row; a row redraws only when its brush's definition changes (`data-sig`).
+Since v0.78.0 this panel is formvector's (`ui/kit/panels/brushes.ts`), in one form with a picture of the brush. New Brush asks the type and name, then the type's options, the same dialog Brush Options uses. Scatter, art and pattern brushes take the selected artwork: groups are flattened and every stroke is expanded into filled shapes first, because the brush engine draws filled pieces only, then the art moves to the origin. New brushes keep the art's own colours (colorization None), as Illustrator does. Deleting a brush that is in use leaves those strokes as plain strokes. The panel draws each brush along the same S-curve through the real brush geometry instead of a sketch of its type, at a stroke weight that fits its art in the row; a row redraws only when its brush's definition changes (`data-sig`).
 
 ### src/ui/panels/stroke.ts · Transparency panel knockout and mask controls
 - refers-to: src/ui/panels/stroke.ts :: TransparencyPanel, triCheck; src/styles/formpath.css :: .cv-transp-mask
