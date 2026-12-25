@@ -1216,7 +1216,7 @@ export class AgentBridge {
           const op = str('operation') as Parameters<Engine['pathOp']>[0];
           if (op === 'clean_up') { const n = cleanUp(e, Array.isArray(a.ids) && a.ids.length ? this.ids(a) : undefined); return text(n ? `Removed ${n} ${n === 1 ? 'object' : 'objects'}: stray points, unpainted objects or empty text.` : 'Nothing to clean up: no stray points, unpainted objects or empty text.', { removed: n, selection: e.selectedIds() }); }
           const ok = e.pathOp(op, { offset: has('offset') ? num('offset', 10) : undefined, joins: has('joins') ? (str('joins') as 'miter') : undefined, miterLimit: has('miter_limit') ? num('miter_limit', 4) : undefined, precision: has('precision') ? num('precision', 50) : undefined, axis: has('axis') ? (str('axis') as 'both') : undefined, rows: has('rows') ? Math.round(num('rows', 2)) : undefined, columns: has('columns') ? Math.round(num('columns', 2)) : undefined, gutter: has('gutter') ? num('gutter', 10) : undefined }, this.ids(a));
-          return ok ? text(`${op.replace(/_/g, ' ')} done.`, { selection: e.selectedIds() }) : fail('Nothing changed: check that the objects are paths.');
+          return ok ? text(`${op.replace(/_/g, ' ')} done.`, { selection: e.selectedIds() }) : fail(op === 'simplify' ? 'Nothing changed: at this precision the paths have no points to spare, or the objects are not paths.' : 'Nothing changed: check that the objects are paths.');
         }
         case 'shape_builder': {
           const pts = (Array.isArray(a.points) ? a.points : []).map((q) => (Array.isArray(q) ? { x: Number(q[0]), y: Number(q[1]) } : { x: Number((q as Pt).x), y: Number((q as Pt).y) }));

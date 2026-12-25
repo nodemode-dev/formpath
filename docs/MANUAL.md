@@ -551,9 +551,10 @@ ask it questions.
   View > Show Text Threads draws the links. Area type in a circle or any closed shape flows inside the shape.
 - Text wrap: select an object above area type in the same layer and choose Object > Text Wrap > Make; the paragraphs
   run around it. Text Wrap Options sets the offset and Invert Wrap, which flows the type inside the object.
-- Type > Create Outlines turns type into paths, letter by letter, in a group. Change Case sets upper, lower, title or
-  sentence case. Find and Replace searches every text object. Find Font lists the fonts the document uses, selects
-  the type that uses one, and replaces a family and style everywhere.
+- Type > Create Outlines turns type into a compound path; type in several colours becomes a group with one for each
+  run of letters painted alike. Change Case sets upper, lower, title or sentence case. Find and Replace searches every
+  text object. Find Font lists the fonts the document uses, selects the type that uses one, and replaces a family and
+  style everywhere.
 - Font Match (Type > Font Match) finds the font of outlined type or of text in a placed image and makes it live type again.
   Select the outlines (or an image, plus a rectangle over it to read only that region) and click Find Fonts. If your
   language model reads images, it reads the words and describes the typeface first; without it, formpath reads

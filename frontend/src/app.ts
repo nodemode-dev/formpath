@@ -3,7 +3,7 @@ import { CORNER_TYPES } from '@formai/vector/engine/corners';
 import { firstCorner, setCornersOp } from '@formai/vector/engine/ops/corner-ops';
 import { CONVERT_KINDS } from '@formai/vector/engine/ops/live-shapes';
 import { Engine, UNIT_PT, type Color, type CornerSpec, type Doc, type ExportAsset, type ImageNode, type Pt, type Rect, type TraceView, type Units, type VNode } from '@formai/vector/engine';
-import { allNodes, findNode, nodeLabel, newId, updateNodes } from '@formai/vector/engine/doc';
+import { allNodes, cloneNodes, findNode, nodeLabel, newId, updateNodes } from '@formai/vector/engine/doc';
 import { EFFECTS } from '@formai/vector/engine/effects';
 import { reflectAbout, rotateAbout, scaleAbout, shearAbout, translate, mul, rectPath } from '@formai/vector/engine/geometry';
 import { transformNodes } from '@formai/vector/engine/ops/objects';
@@ -15,7 +15,7 @@ import { fontsChanged, plainText, textNode } from '@formai/vector/engine/text';
 import { toolHost, toolList, type Tool } from '@formai/vector/tools/registry';
 import { setFontSource } from '@formai/vector/tools/host';
 import { api, type Capabilities, type OpenedProject } from './io/api';
-import { aliasesOf, ensureFace, families, installShaping, onFontsLoaded, outlineText, outlineTextRuns, stylesOf, substituteNotes, systemFonts } from './io/fonts';
+import { aliasesOf, ensureFace, families, installShaping, onFontsLoaded, outlineTextRuns, stylesOf, substituteNotes, systemFonts } from './io/fonts';
 import { exportPdf, readPdfNative } from './io/pdf';
 import { buildPrintPdf, printPdf } from './io/print';
 import { PrintDialog } from './ui/print-dialog';
@@ -25,7 +25,6 @@ import { exportDwg } from './io/dwg-write';
 import { DwgUnsupportedError, parseDwg } from './io/dwg';
 import { exportEps, readEpsNative } from './io/eps';
 import { claimFileName } from './io/file-names';
-import { freshNodes } from './io/fresh-ids';
 import { readEpsVector } from './io/ps-read';
 import { PdfPasswordError, PdfSession, readPdfVector } from './io/pdf-read';
 import { readAiModern } from './io/ai-modern';
@@ -681,7 +680,7 @@ export function startApp(): void {
     if (foreign || /\.svgz?$/i.test(f.name) || f.type === 'image/svg+xml') {
       const r = foreign ? await readForeign(f, dxf) : await importSvg(await svgText(f), f.name);
       if (!r) return null;
-      const kids = freshNodes(r.doc.layers.flatMap((l) => l.children));
+      const kids = cloneNodes(r.doc.layers.flatMap((l) => l.children));
       if (!kids.length) return null;
       for (const [k, b] of r.assets) p.assets.set(k, b);
       const g: VNode = { id: newId('g'), kind: 'group', clip: false, children: kids, opacity: 1, blend: 'normal', ap: { items: [], effects: [] }, name: f.name };
@@ -1074,7 +1073,7 @@ export function startApp(): void {
   }
 
   async function makeOutlines(ids?: string[]): Promise<boolean> {
-    return engine.task(() => engine.createOutlines(async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineText(n); }, ids));
+    return engine.task(() => engine.createOutlines(async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineTextRuns(n); }, ids));
   }
 
   const traceRuns = new Map<string, AbortController>();

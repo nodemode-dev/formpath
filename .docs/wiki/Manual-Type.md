@@ -25,7 +25,7 @@ Type in formpath stays live text until you outline it, and outlines through the 
 
 ## Finishing
 
-- Type, **Create Outlines** turns type into paths, letter by letter, in a group. The menu shows Shift+Ctrl+O for it, which is the same key as File, Open from Disk...; see [[Troubleshooting]].
+- Type, **Create Outlines** turns type into a compound path; type in several colours becomes a group with one for each run of letters painted alike. The menu shows Shift+Ctrl+O for it, which is the same key as File, Open from Disk...; see [[Troubleshooting]].
 - Type, **Change Case**: UPPERCASE, lowercase, Title Case, Sentence case.
 - Type, **Find Font...** lists the document's fonts and replaces one with another; **Find and Replace...** searches the text.
 - Type, **Font Match** (shown when generative features are on) finds the font of outlined type or of text in a placed image and makes it live type again.
