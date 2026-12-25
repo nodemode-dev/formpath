@@ -45,8 +45,8 @@ import { pendingShape, shapeAt } from '@formai/vector/tools/draw';
 import { typeDefaults } from '@formai/vector/tools/type';
 import { toolOrigin } from '@formai/vector/tools/transform';
 import {
-  askForm, BrushLibraryPanel, ColorPanel, ColorPicker, defineGrid, editWidthPoint, GradientPanel, GraphDataWindow, GraphDesignDialog, graphColumnDialog, graphMarkerDialog, graphSizeDialog, graphTypeDialog,
-  installKit, invalidatePaint, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, LayersPanel, OptionsBar, paint as paintOf, PatternOptionsPanel, presetById, presetChoices, previewEdit, PropertiesPanel, Rail, RailDock,
+  askForm, BrushesPanel, BrushLibraryPanel, brushOptions, ColorPanel, ColorPicker, defineGrid, editWidthPoint, GradientPanel, GraphDataWindow, GraphDesignDialog, graphColumnDialog, graphMarkerDialog, graphSizeDialog, graphTypeDialog,
+  installKit, invalidatePaint, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, LayersPanel, newBrush, newLineStyle, OptionsBar, paint as paintOf, PatternOptionsPanel, presetById, presetChoices, previewEdit, PropertiesPanel, Rail, RailDock,
   saveGridPreset, slotTool, Stage, StrokePanel, SwatchesPanel, SwatchLibraryPanel, TextEditor, toolGroups, TransformPanel, typing as typingRef, userBrushLibraries, userSwatchLibraries, userSymbolLibraries, type FieldValue, type KitMenuItem,
 } from '@formai/vector/ui/kit';
 import { AboutDialog, ExportDialog, NewDocumentDialog, OpenDialog, ScreensDialog, SettingsDialog, ShortcutsDialog, type ExportChoice } from './ui/app-dialogs';
@@ -84,7 +84,7 @@ import { PluginsDialog } from './ui/panels/plugins-dialog';
 import { effectDialog } from './ui/panels/preview-edit';
 import { EffectGallery } from './ui/panels/effect-gallery';
 import { ThreeDPanel } from './ui/panels/three-d';
-import { BrushesPanel, TransparencyPanel } from './ui/panels/stroke';
+import { TransparencyPanel } from './ui/panels/stroke';
 import { ArtboardsPanel, LinksPanel, SymbolLibraryPanel, SymbolsPanel } from './ui/panels/symbols';
 import { SYMBOL_LIBRARIES, symbolLibraryFromDoc, type SymbolLibrary } from '@formai/vector/engine/symbol-libraries';
 import { SYMBOL_REGISTRATIONS, type SymbolRegistration } from '@formai/vector/engine/symbols';
@@ -2082,6 +2082,9 @@ export function startApp(): void {
     { id: 'br-user-none', label: 'No saved libraries yet', enabled: () => false, run: () => undefined },
     { id: 'br-lib-other', label: 'Open Brush Library...', run: () => { libKind = 'brush'; libInput.accept = '.fpth'; libInput.click(); } },
     { id: 'br-lib-save', label: 'Save Brushes...', enabled: has, run: () => void saveBrushLibrary() },
+    { id: 'brush-new', label: 'New Brush', enabled: has, run: () => void newBrush(engine) },
+    { id: 'brush-options', label: 'Brush Options', enabled: has, run: () => void brushOptions(engine) },
+    { id: 'brush-style-new', label: 'New Style', enabled: has, run: () => void newLineStyle(engine) },
     { id: 'reset-panels', label: 'Reset Workspace', run: () => { PanelGroup.resetStates(); titleTools.applyWorkspace(titleTools.workspaceId(), true); } },
     ...WORKSPACES.map((w) => ({ id: `workspace-${w.id}`, label: w.label, checked: () => titleTools.workspaceId() === w.id, run: () => titleTools.chooseWorkspace(w.id) })),
     { id: 'workspace-save', label: 'Save Workspace...', run: () => titleTools.saveWorkspace() },
@@ -2204,7 +2207,7 @@ export function startApp(): void {
     engine.on('projects', () => { void native.build().catch(() => undefined); });
     shortcuts.onSaved = () => { void native.build().catch(() => undefined); };
   }
-  contextMenu.setItems(['undo', 'redo', '-', 'cut', 'copy', 'paste', 'paste-in-place', '-', 'group', 'ungroup', 'ungroup-all', 'isolate', '-', { label: 'Transform', items: ['transform-again', '-', 'move-dialog', 'rotate-dialog', 'reflect-dialog', 'scale-dialog', 'shear-dialog', 'transform-each', '-', 'reset-bounding-box'] }, { label: 'Arrange', items: ['bring-to-front', 'bring-forward', 'send-backward', 'send-to-back', 'send-to-layer'] }, { label: 'Select', items: ['select-above', 'select-below'] }, '-', 'make-clip', 'release-clip', 'compound-make', 'create-outlines', 'outline-stroke', 'expand-appearance', '-', 'collect-layer', 'new-symbol', { label: 'Collect for Export', items: ['collect-single', 'collect-multiple'] }]);
+  contextMenu.setItems(['undo', 'redo', '-', 'cut', 'copy', 'paste', 'paste-in-place', '-', 'group', 'ungroup', 'ungroup-all', 'isolate', '-', { label: 'Transform', items: ['transform-again', '-', 'move-dialog', 'rotate-dialog', 'reflect-dialog', 'scale-dialog', 'shear-dialog', 'transform-each', '-', 'reset-bounding-box'] }, { label: 'Arrange', items: ['bring-to-front', 'bring-forward', 'send-backward', 'send-to-back', 'send-to-layer'] }, { label: 'Select', items: ['select-above', 'select-below'] }, '-', 'make-clip', 'release-clip', 'compound-make', 'create-outlines', 'outline-stroke', 'expand-appearance', '-', 'collect-layer', 'new-symbol', { label: 'Collect for Export', items: ['collect-single', 'collect-multiple'] }, '-', 'clear']);
   stageEl.addEventListener('contextmenu', (e) => {
     const p = engine.current;
     if (!p || anyDialogOpen()) return;
