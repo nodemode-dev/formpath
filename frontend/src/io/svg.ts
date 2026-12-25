@@ -717,8 +717,8 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     if (solo && !(mask && solo.mask) && !(fx && solo.ap.effects.length)) { out.push({ ...solo, ...(mask ? { mask } : {}), ap: { ...solo.ap, effects: fx ?? solo.ap.effects } } as VNode); return; }
     out.push({ id: newId('g'), kind: 'group', clip: false, children: tmp, opacity: 1, blend: 'normal', ap: { items: [], effects: fx ?? [] }, ...(mask ? { mask } : {}) });
   };
-  const top: VNode[] = [];
-  for (const c of Array.from(svg.children)) walk(c, {}, root, top, 0);
+  const top: VNode[] = [], rootStyle = own(svg);
+  for (const c of Array.from(svg.children)) walk(c, rootStyle, root, top, 0);
   const groups = top.filter((n) => n.kind === 'group');
   const layers: LayerNode[] = [];
   const bare = (g: VNode): boolean => g.kind === 'group' && !g.clip && g.opacity === 1 && g.blend === 'normal' && !g.mask && !g.ap.effects.length;

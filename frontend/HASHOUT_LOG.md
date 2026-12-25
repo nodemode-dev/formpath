@@ -6005,3 +6005,10 @@ A FormPath SVG or EPS carries its whole document, and `placeFile` put those node
 - logged: v0.77.2 · 2026-12-25
 
 SVG lets a number follow another with nothing between them when it starts with a sign or a point (`translate(10-5)`, `rotate(.5.5.5)`), and optimisers write it that way. The lists were split on spaces and commas, so such a pair became NaN and the shape had no geometry. Every list now goes through one matcher, the pattern `parseSvgD` uses plus an optional unit. gen-repair still refuses `points` that hold anything but numbers.
+
+### src/io/svg.ts · paint on the root svg element
+- refers-to: src/io/svg.ts :: importSvg (rootStyle)
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+The walk started at the root's children with an empty inherited style, so `fill="none" stroke="currentColor"` on `<svg>`, which is how outline icon sets are written, was never read and every line icon came in as black shapes. The children now inherit what the root carries. `walkNode` keeps only `INHERITED` when it goes down, so opacity, clip and filter on the root do not become properties of each child; those stay unread, as before.
