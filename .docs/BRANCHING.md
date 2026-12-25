@@ -1,8 +1,8 @@
 # Branching and release model
 
 - **main** is always releasable. CI (`.github/workflows/ci.yml`) must pass before anything lands. No force-push to main.
-- **Work branches** are short-lived and named by intent: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`. Rebase on main before merging.
-- **Commits** follow Conventional Commits with the version in the summary, for example `fix(frontend): keep dialog focus inside the scrim (0.9.1)`. The commit identity is `nodemode-ai <mackin@nodemode.ai>`.
+- **Work branches** are short-lived and named by intent: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, `chore/<topic>`. When main has moved, merge it into the branch; never rewrite commits that are already on GitHub.
+- **Commits** follow Conventional Commits with the version in the summary, for example `fix(frontend): keep dialog focus inside the scrim (0.9.1)`. The maintainers' commit identity is `nodemode-ai <mackin@nodemode.ai>`; contributors commit under their own name (see `CONTRIBUTING.md`).
 - **Versions** are `v*.*.*` with dots, everywhere: `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/version.ts`, `backend/app/__init__.py`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json`, the README version badge, the README status badge (`Live - vX.Y.Z`) and the deliverable zip names. Bump all of them in the same commit.
 - **Pull requests** merge into main with a merge commit, through the owner's `fpush` or `formpr`. Never squash and never rebase-merge. The last commit of a release series is `chore(release): X.Y.Z`.
 - **Tags** read `v` and three numbers with dots (`v0.73.0`) and belong to main only; formcompiler sets them at the commit it built.
