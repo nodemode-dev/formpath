@@ -24,6 +24,8 @@ USAGE = """./formpath i18n <command>
   import LANG FILE.csv read a reviewed CSV back into frontend/src/i18n/locales/LANG.json"""
 
 SKIP_DIRS = {"i18n", "automation", "demos"}
+# FormMorpheus's effects and timeline maths, which formpath does not use
+VECTOR_UNUSED = {"fx", "motion"}
 AGENT_TEXT = re.compile(r"\b(description|when)\s*:\s*(?:'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`)")
 SINGLE = re.compile(r"'((?:[^'\\\n]|\\.)*)'")
 TEMPLATE = re.compile(r"`((?:[^`\\]|\\.)*)`", re.S)
@@ -164,9 +166,9 @@ def harvest() -> list[str]:
     keys: set[str] = set()
     if not (VECTOR / "index.ts").is_file():
         raise SystemExit("frontend/vendor/formvector is missing, so the vector tools' strings cannot be read; run python3 setup/formvector.py")
-    for root in (SRC, VECTOR):
+    for root, skip in ((SRC, SKIP_DIRS), (VECTOR, SKIP_DIRS | VECTOR_UNUSED)):
         for path in sorted(root.rglob("*.ts")):
-            if SKIP_DIRS & set(path.relative_to(root).parts):
+            if skip & set(path.relative_to(root).parts):
                 continue
             harvest_file(path.read_text(encoding="utf-8"), keys)
     for path in [ROOT / "frontend" / "index.html"]:

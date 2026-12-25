@@ -2,6 +2,24 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.78.0 · 2026-12-25
+
+formpath has the same vector tools as FormMorpheus's Vector Studio again: formvector 0.6.0, from 0.3.4.
+
+- **Brushes of your own, for every document.** The Paintbrush's option bar has **New Brush** and **Brush Options**, with a picture of the brush that follows every setting. **Keep in My Brushes** puts one in the Brush list of every document.
+- The Vector Brush's option bar has **New Style**, which can make a stamp of the selected artwork. **Keep in My Styles** keeps a style for every document.
+- Brush files saved here open in FormMorpheus, and the other way round. A Vector Brush stroke can be made into a brush too.
+- **A line and the fill inside it are selected and moved together.** The Selection tool took only the one you clicked. Direct Selection and Group Selection still pick one part; double-click a fill to take all the lines round it.
+- **Fill** gives a Pencil, Paintbrush or Pen line that runs all round the area the colour itself, so it is one object. **Close Gap** finds the ends of those lines too, **Fill gaps** closes what looks small on the screen on a large artboard as well, and the tool says so when no fill colour is chosen.
+- **Brush Style** on the Vector Brush has the built-in styles from the start: Tapered, Rough, Calligraphic, Dashed, Zigzag, Wavy, Dots along, Stars, Hearts, Leaves, Diamonds, Flowers, Drops and Mixed shapes. Before, it held only Plain until you made a style in the Style Palette.
+- **Brush** on the Paintbrush says Basic when no brush is chosen. The box was empty.
+- The Pencil, Paintbrush, Blob Brush and Vector Brush show the line as it will be while you draw it, with a ring of its width at the pointer. The Eraser and the Stroke Eraser erase while you drag, and the Eraser cuts brush strokes too.
+- A small box shows where a line will join another one. One **Snap** setting serves the Vector Brush, Pencil, Paintbrush and both erasers. It starts at Low and takes the place of the Vector Brush's Snap reach.
+- **Select by** Freehand on Selection and Direct Selection: draw a loop round what you want. **Include Intersection** also picks what the loop touches.
+- The right-click menu ends with **Clear**, which deletes the selection.
+- Clicks on a clipping mask pick what is drawn there, and a line wider than 80 pt is picked out to its edge.
+- Not verified: a pen tablet, macOS, Windows, and an installed package.
+
 ## 0.77.1 · 2026-12-23
 
 - Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print) in the places that still had it: sliders, checkboxes, colour swatches, Chat messages with nothing selected, and anywhere with Shift held. Text fields and the terminal keep Cut, Copy and Paste, selected text in Chat keeps Copy, and formpath's own right-click menus work as before.
