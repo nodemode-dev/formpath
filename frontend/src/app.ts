@@ -113,6 +113,7 @@ import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
 import { loadDockTour, setDockTourSeen } from './dock-tour';
+import { cleanUp } from './clean-up';
 import { addDockTab, assistantTab, dockTabs } from './ui/dock-tabs';
 import { handOut, installAndroid, sendOut } from './ui/android';
 import { onAndroid } from './ui/platform';
@@ -1861,7 +1862,7 @@ export function startApp(): void {
     { id: 'remove-anchors', label: 'Remove Anchor Points', enabled: () => !!engine.current?.anchors.size, run: () => engine.deleteAnchors() },
     { id: 'divide-below', label: 'Divide Objects Below', enabled: sel, run: () => engine.pathOp('divide_objects_below') },
     { id: 'split-grid', label: 'Split Into Grid...', enabled: sel, run: () => void splitGridDialog() },
-    { id: 'clean-up', label: 'Clean Up', enabled: has, run: () => engine.pathOp('clean_up', {}, allNodes(engine.doc as Doc).filter((n) => n.kind !== 'layer').map((n) => n.id)) },
+    { id: 'clean-up', label: 'Clean Up', enabled: has, run: () => { const n = cleanUp(engine); toast(n ? count(n, 'Cleaned up {0} object.', 'Cleaned up {0} objects.') : 'Nothing to clean up.'); } },
     { id: 'close-path', label: 'Close Path', enabled: sel, run: () => engine.pathOp('close') },
     { id: 'make-pattern', label: 'Make Pattern', enabled: () => sel() && !engine.patternSession, run: () => { if (engine.enterPatternEdit(null)) showPanel('pattern-options'); } },
     { id: 'generate-patterns', label: 'AI Patterns...', enabled: has, run: () => showPanel('generate-patterns') },

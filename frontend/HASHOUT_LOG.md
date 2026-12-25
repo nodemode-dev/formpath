@@ -22,6 +22,7 @@ frontend/
     ├── app.ts                  composition root: panels, dock, stage, files, commands, menus, keys
     ├── version.ts              VERSION constant
     ├── dock-tour.ts            whether the agent dock's tour is due, kept by the engine
+    ├── clean-up.ts             Object > Path > Clean Up: what counts as clutter, and its removal
     ├── automation/
     │   └── agent-bridge.ts     runs every MCP tool against the engine
     ├── (engine/, extensions/registry.ts, tools/, ui/cursors.ts, ui/icons-vector.ts moved to formvector in v0.74.0:
@@ -6048,3 +6049,10 @@ PDF and PostScript have no stroke alignment, so an outside stroke is drawn at do
 - logged: v0.77.2 · 2026-12-25
 
 Artboard names need not be unique, and two entries of one name in a ZIP leave one file once it is unpacked. Each artboard now claims a name of its own first, so "Card 2.png" and "Card 2@2x.png" still pair up by their suffix; then each file claims its full name, for two rows with the same format and suffix. Names are compared without case, for Windows and macOS. Assets keep their "-2" style.
+
+### src/clean-up.ts, src/app.ts, src/automation/agent-bridge.ts · Clean Up removes clutter and says how much
+- refers-to: src/clean-up.ts :: cleanUp, clutter; src/app.ts :: clean-up; src/automation/agent-bridge.ts :: path_operation; ../backend/app/routers/mcp.py :: path_operation
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+`pathOp('clean_up')` of formvector 0.3.4 returns the document unchanged, and nothing said so. The library's own `cleanDoc` cannot be used in its place: it counts the unpainted path that clips a group as clutter, so Clean Up would take every clipping mask apart. The rule lives here instead and leaves alone whatever has no paint for a reason: clipping paths and sublayers that clip, guides, shapes that type wraps around, the edges inside Fill Regions, Interlace, Shape Crafter, graph and compound shape groups, the children of a group painted as one, empty frames of a text thread, and everything locked. A fill whose eye is off counts as paint. The menu cleans the whole document; an agent that passes `ids` cleans those objects and what is in them. The toast says "Cleaned up", because "Removed {0} objects." would be caught by the older sentence "Removed {0} {1}." and come out half translated.
