@@ -6070,3 +6070,10 @@ One path stood for a whole text object, painted with the style of its first span
 - logged: v0.77.2 · 2026-12-25
 
 `dwgFromDxf` asks whether lineweights are written at all; `exportDwg` handed it the export option "Scale lineweights", which only says whether they grow with the drawing scale. With the option off, its default, every line of a DWG came out in the default weight while the DXF had the real ones. The scaling itself is done before, in `exportDxf`.
+
+### src/io/fresh-ids.ts, src/io/project-io.ts · repeated ids are repaired when a document opens
+- refers-to: src/io/fresh-ids.ts :: distinctIds; src/io/project-io.ts :: docFromManifest
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+Documents that got repeated ids from placing one file twice were still refused by Save into the library and Package, and an edit still reached the wrong copy. `docFromManifest`, the one door for every saved or recovered document, now keeps the first object of an id and gives the later ones new ids through `freshNodes`, all repeats of one list together so that their threads and weaves stay joined; a symbol listed twice is kept once. A document without repeats keeps every id, so `view.activeLayer` and export assets still match.

@@ -1,6 +1,7 @@
 import { allNodes, newDoc } from '@formai/vector/engine/doc';
 import type { Artboard, Doc, Project } from '@formai/vector/engine';
 import type { FilePart } from './api';
+import { distinctIds } from './fresh-ids';
 
 export const FORMAT = 'com.nodemode.formpath';
 export const FORMAT_VERSION = 1;
@@ -35,7 +36,7 @@ export function docFromManifest(manifest: Record<string, unknown>): Doc {
     const r = Array.isArray(a.rect) && a.rect.length === 4 ? a.rect : [a.x ?? 0, a.y ?? 0, a.w ?? 612, a.h ?? 792];
     return { id: a.id ?? `ab${i}`, name: a.name ?? `Artboard ${i + 1}`, x: Number(r[0]), y: Number(r[1]), w: Math.max(1, Number(r[2])), h: Math.max(1, Number(r[3])), bg: a.bg ?? null };
   });
-  return {
+  return distinctIds({
     ...base,
     ...raw,
     version: 1,
@@ -52,7 +53,7 @@ export function docFromManifest(manifest: Record<string, unknown>): Doc {
     grid: raw.grid ?? base.grid,
     images: raw.images ?? {},
     rasterPpi: raw.rasterPpi ?? 300,
-  } as Doc;
+  } as Doc);
 }
 
 export async function deserialize(manifest: Record<string, unknown>, fetchAsset: (name: string) => Promise<Blob>): Promise<{ doc: Doc; assets: Map<string, Blob>; view: Manifest['view'] | null }> {
