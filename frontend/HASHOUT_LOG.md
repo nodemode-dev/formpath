@@ -50,6 +50,7 @@ frontend/
     │   ├── generative.ts       Generative Shape Fill and Text to Pattern on the Assistant's model, SVG sanitising
     │   ├── retype.ts           Retype: letter masks, font ranking by shape overlap, live text in place
     │   ├── fonts.ts            bundled and installed fonts, outlines
+    │   ├── fresh-ids.ts        copies of nodes with new ids, for art placed into an open document
     │   ├── recovery.ts         crash recovery store
     │   └── zip.ts              zip read and write
     ├── plugins/
@@ -5989,3 +5990,10 @@ Text in Chat can be copied but not typed, so the module alone would take Copy aw
 - logged: v0.77.1, before its release · 2026-12-23 · no version change
 
 Six advisories (high) cover domutils 4.0.2 and older, and `npm audit` failed CI on them. domutils comes with linkedom, which only `tests/` uses; nothing of it is in the window or the installers. linkedom 0.18.14 and the newer 0.18.15 ask for htmlparser2 10, which holds the old domutils 3, so `overrides` gives linkedom htmlparser2 12.0.0. The lockfile is npm's output: domutils 4.1.2, dom-serializer 3.2.0 with entities 9.0.0 under it, and the six packages nested under htmlparser2 10 are gone. `npm update domutils` changes nothing, because dom-serializer has to move with it; both entries were taken out of the lockfile and `npm install --package-lock-only` wrote them again. The override can go once linkedom asks for a newer htmlparser2 itself. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm test` (71 passed, 1 skipped, as before), `npm run build`, `python setup/notices.py --check`.
+
+### src/io/fresh-ids.ts, src/app.ts · placed documents get new object ids
+- refers-to: src/io/fresh-ids.ts :: freshNodes; src/app.ts :: placeFile
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+A FormPath SVG or EPS carries its whole document, and `placeFile` put those nodes in with the ids they had. Placing the file twice, or into the document it came from, gave two objects one id: an edit reached only one of them and the engine refused to save. `freshNodes` clones with the library's `cloneNode` and then follows the new ids in what points at them: text threads (`next`), Interlace zones and Shape Crafter merges. `cloneNode` 0.3.4 leaves those alone; if a later library remaps them itself, the lookup here finds nothing to change. Symbols and patterns are added once by id, as paste does. Open, recovery and the library keep the saved ids, because `view.activeLayer` points at them.

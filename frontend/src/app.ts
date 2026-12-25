@@ -24,6 +24,7 @@ import { decodeText } from './io/text-decode';
 import { exportDwg } from './io/dwg-write';
 import { DwgUnsupportedError, parseDwg } from './io/dwg';
 import { exportEps, readEpsNative } from './io/eps';
+import { freshNodes } from './io/fresh-ids';
 import { readEpsVector } from './io/ps-read';
 import { PdfPasswordError, PdfSession, readPdfVector } from './io/pdf-read';
 import { readAiModern } from './io/ai-modern';
@@ -678,14 +679,14 @@ export function startApp(): void {
     if (foreign || /\.svgz?$/i.test(f.name) || f.type === 'image/svg+xml') {
       const r = foreign ? await readForeign(f, dxf) : await importSvg(await svgText(f), f.name);
       if (!r) return null;
-      const kids = r.doc.layers.flatMap((l) => l.children);
+      const kids = freshNodes(r.doc.layers.flatMap((l) => l.children));
       if (!kids.length) return null;
       for (const [k, b] of r.assets) p.assets.set(k, b);
       const g: VNode = { id: newId('g'), kind: 'group', clip: false, children: kids, opacity: 1, blend: 'normal', ap: { items: [], effects: [] }, name: f.name };
       const bounds = engine.boundsOf(g);
       const dx = (at ? at.x : center.x - bounds.w / 2) - bounds.x, dy = (at ? at.y : center.y - bounds.h / 2) - bounds.y;
       const moved = transformNodes({ ...p.doc, layers: [{ ...p.doc.layers[0], children: [g] }] }, [g.id], translate(dx, dy)).doc.layers[0].children[0];
-      engine.edit('Place', (d) => ({ ...d, images: { ...d.images, ...r.doc.images }, symbols: [...d.symbols, ...r.doc.symbols], patterns: [...d.patterns, ...r.doc.patterns] }));
+      engine.edit('Place', (d) => ({ ...d, images: { ...d.images, ...r.doc.images }, symbols: [...d.symbols, ...r.doc.symbols.filter((s) => !d.symbols.some((x) => x.id === s.id))], patterns: [...d.patterns, ...r.doc.patterns.filter((s) => !d.patterns.some((x) => x.id === s.id))] }));
       return engine.addNodes('Place', [moved])[0] ?? null;
     }
     const s = await imageSize(f), key = imageKey(f), w = width ?? s.w, h = (w / s.w) * s.h;
