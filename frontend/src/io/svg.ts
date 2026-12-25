@@ -385,6 +385,7 @@ export async function exportSvg(src: Project, o: SvgOptions): Promise<string> {
   if (o.outlineText) {
     const swapped = o.swapped ?? new Set<string>(), visit = async (n: VNode): Promise<void> => { if (n.kind === 'text') { const d = await outlineTextRuns(n, swapped); if (d) outlines.set(n.id, d); } for (const c of childrenOf(n) ?? []) await visit(c); };
     for (const l of p.doc.layers) await visit(l);
+    for (const s of p.doc.symbols) await visit(s.art);
   }
   const w = new Writer(p, o, images, outlines);
   const picked = o.ids?.map((id) => findNode(p.doc, id)).filter((n): n is VNode => !!n) ?? null;
