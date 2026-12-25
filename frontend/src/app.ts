@@ -24,6 +24,7 @@ import { decodeText } from './io/text-decode';
 import { exportDwg } from './io/dwg-write';
 import { DwgUnsupportedError, parseDwg } from './io/dwg';
 import { exportEps, readEpsNative } from './io/eps';
+import { claimFileName } from './io/file-names';
 import { freshNodes } from './io/fresh-ids';
 import { readEpsVector } from './io/ps-read';
 import { PdfPasswordError, PdfSession, readPdfVector } from './io/pdf-read';
@@ -968,8 +969,8 @@ export function startApp(): void {
     if (c.format === 'eps') {
       const one = (region: Rect, title: string): Promise<Blob> => exportEps(p, { region, cmyk: c.cmyk ?? p.doc.colorMode === 'cmyk', preserve: c.preserve, ppi: p.doc.rasterPpi || 300, title, version: VERSION, swapped });
       if (scope === 'all' && p.doc.artboards.length > 1) {
-        const files: Array<{ name: string; blob: Blob }> = [];
-        for (const a of p.doc.artboards) files.push({ name: `${p.name}-${a.name}.eps`.replace(/[\\/:*?"<>|]+/g, '-'), blob: await one(a, `${p.name} ${a.name}`) });
+        const files: Array<{ name: string; blob: Blob }> = [], used = new Set<string>();
+        for (const a of p.doc.artboards) files.push({ name: claimFileName(`${p.name}-${a.name}.eps`.replace(/[\\/:*?"<>|]+/g, '-'), used), blob: await one(a, `${p.name} ${a.name}`) });
         return told(await zipFiles(files));
       }
       const r = scope === 'selection' ? regionOf(engine, 'selection') : scope === 'art' ? exportRegion(p, 'art') : exportRegion(p, ab);

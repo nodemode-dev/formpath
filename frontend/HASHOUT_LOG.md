@@ -6041,3 +6041,10 @@ The writer had all three, the reader none of them. The gradient's circle goes th
 - logged: v0.77.2 · 2026-12-25
 
 PDF and PostScript have no stroke alignment, so an outside stroke is drawn at double width under an even-odd clip of a frame and the shape. The frame was 20,000 pt across, and both readers kept it as an unpainted path, so Fit All shrank the art to a dot. The frame is now the shape's own bounds plus the furthest a mitre can reach. On reading, a clip group that holds one centred stroke under its own outline becomes that path with the stroke inside, and under a frame around the outline outside, at half the width; it draws the same and older files come back right too. A frame that is too tight for the stroke is a real crop and stays. Any other clip rectangle over four times the page on both sides is cut back to the page and the art under it, which changes nothing that shows.
+
+### src/io/raster.ts, src/app.ts · one file for each artboard, asset and size in an export ZIP
+- refers-to: src/io/raster.ts :: exportForScreens, exportAssetsZip; src/app.ts :: exportBlob (EPS, every artboard); src/io/file-names.ts :: claimFileName
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+Artboard names need not be unique, and two entries of one name in a ZIP leave one file once it is unpacked. Each artboard now claims a name of its own first, so "Card 2.png" and "Card 2@2x.png" still pair up by their suffix; then each file claims its full name, for two rows with the same format and suffix. Names are compared without case, for Windows and macOS. Assets keep their "-2" style.

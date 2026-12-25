@@ -6,6 +6,7 @@ import { inflate, isEmptyRect } from '@formai/vector/engine/geometry';
 import { BLACK, hex, toRgb, WHITE } from '@formai/vector/engine/paint';
 import { rayTraced } from '@formai/vector/engine/threed';
 import type { Color, Engine, Project, Rect, VNode } from '@formai/vector/engine';
+import { claimFileName } from './file-names';
 import { exportRegion, exportSvg } from './svg';
 import { zipFiles } from './zip';
 import { lowered } from './lower';
@@ -243,7 +244,7 @@ export interface AssetItem { scale: number; format: RasterFormat | 'svg' | 'pdf'
 
 export async function exportAssetsZip(p: Project, assets: Array<{ name: string; ids: string[]; items?: Array<{ scale: string; format: string; suffix: string }> }>, items: AssetItem[], pdf: (q: Project) => Promise<Blob>): Promise<Blob | null> {
   const own = (a: { items?: Array<{ scale: string; format: string; suffix: string }> }): AssetItem[] => (a.items?.length ? a.items.map((i) => ({ scale: parseScale(i.scale) ?? 1, format: i.format as AssetItem['format'], suffix: i.suffix })) : items);
-  const files: Array<{ name: string; blob: Blob }> = [], used = new Set<string>();
+  const files: Array<{ name: string; blob: Blob }> = [], stems = new Set<string>(), used = new Set<string>();
   const safe = (s: string): string => s.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Asset';
   for (const a of assets) {
     const nodes = a.ids.map((id) => findNode(p.doc, id)).filter((n): n is VNode => !!n && !n.hidden);
@@ -251,32 +252,34 @@ export async function exportAssetsZip(p: Project, assets: Array<{ name: string; 
     const b = selectionBounds(p.doc, nodes, true);
     if (isEmptyRect(b) || b.w <= 0 || b.h <= 0) continue;
     let stem = safe(a.name), k = 1;
-    while (used.has(stem)) stem = `${safe(a.name)}-${++k}`;
-    used.add(stem);
+    while (stems.has(stem.toLowerCase())) stem = `${safe(a.name)}-${++k}`;
+    stems.add(stem.toLowerCase());
     for (const it of own(a)) {
-      const name = `${stem}${it.suffix}`;
-      if (it.format === 'svg') files.push({ name: `${name}.svg`, blob: new Blob([await exportSvg(p, { artboard: 'art', ids: nodes.map((n) => n.id), outlineText: false, preserve: false, precision: 3 })], { type: 'image/svg+xml' }) });
+      const named = (ext: string): string => claimFileName(`${stem}${it.suffix}.${ext}`, used);
+      if (it.format === 'svg') files.push({ name: named('svg'), blob: new Blob([await exportSvg(p, { artboard: 'art', ids: nodes.map((n) => n.id), outlineText: false, preserve: false, precision: 3 })], { type: 'image/svg+xml' }) });
       else if (it.format === 'pdf') {
         const layer = { ...makeLayer('Asset', 0), children: nodes };
         const q = Object.create(p) as Project;
         Object.defineProperty(q, 'doc', { value: { ...p.doc, artboards: [{ id: 'asset', name: stem, x: b.x, y: b.y, w: b.w, h: b.h, bg: null }], layers: [layer] } });
-        files.push({ name: `${name}.pdf`, blob: await pdf(q) });
-      } else files.push({ name: `${name}.${rasterExt(it.format)}`, blob: await exportRaster(p, { region: b, scale: it.scale, format: it.format, quality: 0.92, transparent: true, only: nodes }) });
+        files.push({ name: named('pdf'), blob: await pdf(q) });
+      } else files.push({ name: named(rasterExt(it.format)), blob: await exportRaster(p, { region: b, scale: it.scale, format: it.format, quality: 0.92, transparent: true, only: nodes }) });
     }
   }
   return files.length ? zipFiles(files) : null;
 }
 
 export async function exportForScreens(p: Project, items: ScreenItem[], pdf: (artboards: number[]) => Promise<Blob>): Promise<Blob> {
-  const files: Array<{ name: string; blob: Blob }> = [];
+  const files: Array<{ name: string; blob: Blob }> = [], stems = new Map<number, string>(), taken = new Set<string>(), used = new Set<string>();
   const safe = (s: string): string => s.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Artboard';
   for (const it of items) {
     const a = p.doc.artboards[it.artboard];
     if (!a) continue;
-    const base = `${safe(a.name)}${it.suffix}`;
-    if (it.format === 'svg') files.push({ name: `${base}.svg`, blob: new Blob([await exportSvg(p, { artboard: it.artboard, outlineText: false, preserve: false, precision: 3 })], { type: 'image/svg+xml' }) });
-    else if (it.format === 'pdf') files.push({ name: `${base}.pdf`, blob: await pdf([it.artboard]) });
-    else files.push({ name: `${base}.${rasterExt(it.format)}`, blob: await exportRaster(p, { region: exportRegion(p, it.artboard), scale: it.scale, format: it.format, quality: 0.92, transparent: !a.bg, bg: a.bg }) });
+    const stem = stems.get(it.artboard) ?? claimFileName(`${safe(a.name)}.`, taken).slice(0, -1);
+    stems.set(it.artboard, stem);
+    const named = (ext: string): string => claimFileName(`${stem}${it.suffix}.${ext}`, used);
+    if (it.format === 'svg') files.push({ name: named('svg'), blob: new Blob([await exportSvg(p, { artboard: it.artboard, outlineText: false, preserve: false, precision: 3 })], { type: 'image/svg+xml' }) });
+    else if (it.format === 'pdf') files.push({ name: named('pdf'), blob: await pdf([it.artboard]) });
+    else files.push({ name: named(rasterExt(it.format)), blob: await exportRaster(p, { region: exportRegion(p, it.artboard), scale: it.scale, format: it.format, quality: 0.92, transparent: !a.bg, bg: a.bg }) });
   }
   return zipFiles(files);
 }
