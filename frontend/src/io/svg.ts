@@ -324,6 +324,7 @@ class Writer {
 
   node(n: VNode): string {
     if (n.hidden) return '';
+    if (n.kind === 'layer' && (n.printable === false || n.template)) return '';
     if (n.ap.effects.length) n = fxNode(this.doc, n) ?? n;
     const baked = this.baked(n);
     if (baked !== null) return n.kind === 'layer' ? `<g id="${esc(n.id)}" data-name="${esc(n.name ?? 'Layer')}">${baked}</g>` : baked;

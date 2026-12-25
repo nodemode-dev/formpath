@@ -6019,3 +6019,10 @@ The walk started at the root's children with an empty inherited style, so `fill=
 - logged: v0.77.2 · 2026-12-25
 
 The sheet was a map from one class name to its declarations, applied in the order of the element's class attribute: with two classes the wrong one won, and id, element and combined selectors were dropped, so art styled by them came in black. Each rule is now matched once with the parser's own `querySelectorAll` (which does the combinators), and an element's rules are applied by rank (ids, then classes, then element names) and then in sheet order; the `style` attribute still comes last. A selector the parser refuses is skipped, as CSS asks. Comments and at-rules are cut out first: a comment or `@charset` before a rule hid that rule, and rules inside `@media (prefers-color-scheme: dark)` must not apply. `!important` is dropped from the value, not given its extra weight. Gradient stops read the sheet too.
+
+### src/io/svg.ts · template and Print-off layers stay out of an SVG
+- refers-to: src/io/svg.ts :: Writer.node
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+The PDF, EPS and raster writers leave out a layer that is a template or has Print off; the SVG writer wrote both, often with a large traced photo. It has the same test now. With Preserve on, the editing data still holds those layers and their pictures, because reopening gives the exact document. DXF and DWG leave out templates only: a cut line kept on a Print-off layer is a reason to export one of those.
