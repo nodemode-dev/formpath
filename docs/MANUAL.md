@@ -278,7 +278,7 @@ ask it questions.
   (thin overlapping strips between touching colours, for print).
 - Object > Path: Join (Ctrl+J), Average, Outline Stroke, Offset Path, Reverse Path Direction, Simplify, Smooth, Add
   Anchor Points, Remove Anchor Points, Close, Divide Objects Below, Split into Grid and Clean Up (stray points,
-  unpainted objects, empty text; clipping paths, guides and locked objects stay).
+  unpainted objects, empty text; clipping paths, guides and hidden or locked objects stay).
 - Live Corners: with the Direct Selection tool, every corner point of a selected path shows a small circle inside the
   corner. Drag it to round the corner; with several points selected, the drag rounds all of them. Alt-click it to cycle
   Round, Inverted Round and Chamfer; double-click it, or choose Object > Path > Corners..., for Type, Radius and
