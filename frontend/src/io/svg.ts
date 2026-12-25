@@ -526,8 +526,12 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     if (chain[0].nodeName === 'radialGradient') {
       const c = P(attr('cx'), attr('cy'), 0.5, 0.5), rr = attr('r'), rv = rr === null ? 0.5 : rr.endsWith('%') ? parseFloat(rr) / 100 : parseFloat(rr);
       const edge = user ? (() => { const q = apply(gt, parseFloat(attr('cx') ?? '0') + rv, parseFloat(attr('cy') ?? '0')); return apply(m, q.x, q.y); })() : ub ? P(String(fr(attr('cx'), 0.5) + rv), String(fr(attr('cy'), 0.5)), 0, 0) : { x: c.x + rv * b.w, y: c.y };
+      const [ma, mb, mc, md] = mul(user ? m : ub ? mul(m, [ub.w, 0, 0, ub.h, 0, 0]) : [b.w, 0, 0, b.h, 0, 0], gt), sx = Math.hypot(ma, mc), sy = Math.hypot(mb, md);
+      const oval = rv > 0 && sx > 0 && sy > 0 && Math.abs(ma * mb + mc * md) < 1e-3 * sx * sy && Math.abs(sy / sx - 1) > 1e-4, aspect = oval ? sy / sx : 1;
+      const rim = oval ? { x: c.x + rv * sx, y: c.y } : edge, R = Math.hypot(rim.x - c.x, rim.y - c.y);
+      const hot = attr('fx') !== null || attr('fy') !== null ? P(attr('fx') ?? attr('cx'), attr('fy') ?? attr('cy'), 0.5, 0.5) : c, hx = hot.x - c.x, hy = (hot.y - c.y) / aspect, off = Math.hypot(hx, hy), pull = Math.min(1, (0.99 * R) / off);
       const g = radialGradient(stops);
-      return { type: 'gradient', gradient: { ...g, geom: { x1: c.x, y1: c.y, x2: edge.x, y2: edge.y } } };
+      return { type: 'gradient', gradient: { ...g, aspect, geom: { x1: c.x, y1: c.y, x2: rim.x, y2: rim.y, ...(off > R * 1e-3 ? { fx: c.x + hx * pull, fy: c.y + hy * pull } : {}) } } };
     }
     const a = P(attr('x1'), attr('y1'), 0, 0), z = P(attr('x2'), attr('y2'), 1, 0);
     const g = linearGradient(stops);
@@ -648,7 +652,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     if (fillP.type !== 'none' && !(tag === 'line' || tag === 'polyline' && st.fill === undefined)) items.push(fill(fillP, (st['fill-opacity'] ? parseFloat(st['fill-opacity']) : 1) * alphaOf(st.fill)));
     if (strokeP.type !== 'none') {
       const dash = st['stroke-dasharray'] && st['stroke-dasharray'] !== 'none' ? lengthList(st['stroke-dasharray']).map((v) => len(v) * scale) : [];
-      items.push(stroke(strokeP, len(st['stroke-width'], 1) * scale, { cap: st['stroke-linecap'] === 'round' ? 'round' : st['stroke-linecap'] === 'square' ? 'square' : 'butt', join: st['stroke-linejoin'] === 'round' ? 'round' : st['stroke-linejoin'] === 'bevel' ? 'bevel' : 'miter', miter: parseFloat(st['stroke-miterlimit'] ?? '4') || 4, dash, opacity: (st['stroke-opacity'] ? parseFloat(st['stroke-opacity']) : 1) * alphaOf(st.stroke) }));
+      items.push(stroke(strokeP, len(st['stroke-width'], 1) * scale, { cap: st['stroke-linecap'] === 'round' ? 'round' : st['stroke-linecap'] === 'square' ? 'square' : 'butt', join: st['stroke-linejoin'] === 'round' ? 'round' : st['stroke-linejoin'] === 'bevel' ? 'bevel' : 'miter', miter: parseFloat(st['stroke-miterlimit'] ?? '4') || 4, dash, dashOffset: len(st['stroke-dashoffset']) * scale, opacity: (st['stroke-opacity'] ? parseFloat(st['stroke-opacity']) : 1) * alphaOf(st.stroke) }));
     }
     let mk: MarkerOut | null = null;
     if ((st['marker-start'] || st['marker-mid'] || st['marker-end']) && ['path', 'line', 'polyline', 'polygon'].includes(tag)) {

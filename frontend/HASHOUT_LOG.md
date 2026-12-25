@@ -6026,3 +6026,10 @@ The sheet was a map from one class name to its declarations, applied in the orde
 - logged: v0.77.2 · 2026-12-25
 
 The PDF, EPS and raster writers leave out a layer that is a template or has Print off; the SVG writer wrote both, often with a large traced photo. It has the same test now. With Preserve on, the editing data still holds those layers and their pictures, because reopening gives the exact document. DXF and DWG leave out templates only: a cut line kept on a Print-off layer is a reason to export one of those.
+
+### src/io/svg.ts · dash offset, oval radial gradients and their focal point on import
+- refers-to: src/io/svg.ts :: importSvg (stroke item), gradPaint
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+The writer had all three, the reader none of them. The gradient's circle goes through `gradientTransform`, the bounding box and the element's matrix; when the ellipse that comes out has its axes along the page, the ratio of its half axes is `aspect` and the rim point is put on the horizontal axis, because `aspect` squashes along the page's vertical. A tilted ellipse has no place in the model and stays a circle, as before. `fx` and `fy` live before the squash, so the page position is divided by `aspect`; one that lies on the centre (Inkscape always writes both) is dropped, since a gradient with a focal point is not dithered, and one outside the rim is pulled to 99 percent of it, which is where browsers put it. formvector 0.3.4 draws `aspect` on the canvas only for a dithered gradient, and the PDF and EPS writers do not write it: the value is kept, shows in the Gradient panel and goes out again as SVG.
