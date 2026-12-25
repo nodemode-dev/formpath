@@ -52,6 +52,7 @@ frontend/
     │   ├── retype.ts           Retype: letter masks, font ranking by shape overlap, live text in place
     │   ├── fonts.ts            bundled and installed fonts, outlines
     │   ├── fresh-ids.ts        copies of nodes with new ids, for art placed into an open document
+    │   ├── stroke-clip.ts      the clip of an outside stroke in PDF and EPS, and reading it back as alignment
     │   ├── recovery.ts         crash recovery store
     │   └── zip.ts              zip read and write
     ├── plugins/
@@ -6032,4 +6033,11 @@ The PDF, EPS and raster writers leave out a layer that is a template or has Prin
 - kind: fix
 - logged: v0.77.2 · 2026-12-25
 
-The writer had all three, the reader none of them. The gradient's circle goes through `gradientTransform`, the bounding box and the element's matrix; when the ellipse that comes out has its axes along the page, the ratio of its half axes is `aspect` and the rim point is put on the horizontal axis, because `aspect` squashes along the page's vertical. A tilted ellipse has no place in the model and stays a circle, as before. `fx` and `fy` live before the squash, so the page position is divided by `aspect`; one that lies on the centre (Inkscape always writes both) is dropped, since a gradient with a focal point is not dithered, and one outside the rim is pulled to 99 percent of it, which is where browsers put it. formvector 0.3.4 draws `aspect` on the canvas only for a dithered gradient, and the PDF and EPS writers do not write it: the value is kept, shows in the Gradient panel and goes out again as SVG.
+The writer had all three, the reader none of them. The gradient's circle goes through `gradientTransform`, the bounding box and the element's matrix; when the ellipse that comes out has its axes along the page, the ratio of its half axes is `aspect` and the rim point is put on the horizontal axis, because `aspect` squashes along the page's vertical. A tilted ellipse has no place in the model and stays a circle, as before. `fx` and `fy` live before the squash, so the page position is divided by `aspect`; one that lies on the centre (Inkscape always writes both) is dropped, since a gradient with a focal point is not dithered, and one outside the rim is pulled in to 99 percent of the radius (SVG 1.1 puts it on the circle, and a canvas gradient needs it inside). formvector 0.3.4 draws `aspect` on the canvas only for a dithered gradient, and the PDF and EPS writers do not write it: the value is kept, shows in the Gradient panel and goes out again as SVG.
+
+### src/io/stroke-clip.ts, src/io/pdf.ts, src/io/eps.ts, src/io/pdf-read.ts, src/io/ps-read.ts · outside strokes through PDF and EPS
+- refers-to: src/io/stroke-clip.ts :: outsideFrame, tidyClip, alignedStroke; src/io/pdf.ts :: Painter.shape; src/io/eps.ts :: PsPainter.shape; src/io/pdf-read.ts :: prune; src/io/ps-read.ts :: readEpsVector
+- kind: fix
+- logged: v0.77.2 · 2026-12-25
+
+PDF and PostScript have no stroke alignment, so an outside stroke is drawn at double width under an even-odd clip of a frame and the shape. The frame was 20,000 pt across, and both readers kept it as an unpainted path, so Fit All shrank the art to a dot. The frame is now the shape's own bounds plus the furthest a mitre can reach. On reading, a clip group that holds one centred stroke under its own outline becomes that path with the stroke inside, and under a frame around the outline outside, at half the width; it draws the same and older files come back right too. A frame that is too tight for the stroke is a real crop and stays. Any other clip rectangle over four times the page on both sides is cut back to the page and the art under it, which changes nothing that shows.

@@ -19,6 +19,7 @@ import { colourEmoji, missingGlyphs, outlineText, substituteNotes } from './font
 import { renderRegion } from './raster';
 import { serialize } from './project-io';
 import { lowered } from './lower';
+import { outsideFrame } from './stroke-clip';
 import { bleedFor, marksActive, marksContent, pageGeometry, pageInfoLine, type PdfMarks } from './pdf-marks';
 import { pdfxParts } from './pdf-x';
 import { outputProfileBytes } from '@formai/vector/engine/color-management';
@@ -359,7 +360,7 @@ export class Painter {
       const closed = id.every((sp) => sp.closed);
       if (it.profile && it.profile.length) out.push(`q ${gsx} ${cf}\n${this.path(strokeOutline(id, it))}\nf Q`);
       else {
-        const clip = it.align === 'inside' && closed ? `${this.path(id)}\n${rule === 'evenodd' ? 'W*' : 'W'} n\n` : it.align === 'outside' && closed ? `${this.path([{ closed: true, pts: [{ x: b.x - 1e4, y: b.y - 1e4, ix: b.x - 1e4, iy: b.y - 1e4, ox: b.x - 1e4, oy: b.y - 1e4 }, { x: b.x + 1e4, y: b.y - 1e4, ix: b.x + 1e4, iy: b.y - 1e4, ox: b.x + 1e4, oy: b.y - 1e4 }, { x: b.x + 1e4, y: b.y + 1e4, ix: b.x + 1e4, iy: b.y + 1e4, ox: b.x + 1e4, oy: b.y + 1e4 }, { x: b.x - 1e4, y: b.y + 1e4, ix: b.x - 1e4, iy: b.y + 1e4, ox: b.x - 1e4, oy: b.y + 1e4 }] }, ...id])}\nW* n\n` : '';
+        const clip = it.align === 'inside' && closed ? `${this.path(id)}\n${rule === 'evenodd' ? 'W*' : 'W'} n\n` : it.align === 'outside' && closed ? `${this.path([...outsideFrame(id, it), ...id])}\nW* n\n` : '';
         const w = clip ? it.width * 2 : it.width;
         out.push(`q ${gsx} ${clip}${c} ${f(w)} w ${it.cap === 'round' ? 1 : it.cap === 'square' ? 2 : 0} J ${it.join === 'round' ? 1 : it.join === 'bevel' ? 2 : 0} j ${f(it.miter)} M [${it.dash.map(f).join(' ')}] ${f(it.dashOffset)} d\n${this.path(id)}\nS Q`);
       }

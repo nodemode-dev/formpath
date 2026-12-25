@@ -4,6 +4,7 @@ import { fill as fillItem, linearGradient, radialGradient, stop, stroke as strok
 import { bytesStream, filterStream, subStream, toRgba, type PsStream, type Samples } from './ps-filters';
 import { DEFAULT_CHAR, DEFAULT_PARA } from '@formai/vector/engine/text';
 import { csOf, psDecode } from './text-decode';
+import { tidyClip } from './stroke-clip';
 import type { Anchor, Color, Doc, Mat, Paint, PathData, SubPath, VNode } from '@formai/vector/engine';
 
 type PsName = { t: 'name'; v: string; lit: boolean };
@@ -613,7 +614,7 @@ export async function readEpsVector(data: ArrayBuffer, title: string): Promise<E
   const ps = new Interp(new Lexer(src), [1, 0, 0, -1, -x0, y1]);
   ps.run();
   const doc = newDoc(W, H, { title });
-  doc.layers = [{ ...doc.layers[0], children: ps.out }];
+  doc.layers = [{ ...doc.layers[0], children: ps.out.map((n) => (n.kind === 'group' && n.clip ? tidyClip(n, doc, { x: 0, y: 0, w: W, h: H }) : n)) }];
   const assets = new Map<string, Blob>();
   for (const im of ps.images) {
     try {

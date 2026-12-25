@@ -16,6 +16,7 @@ import { outlineText } from './fonts';
 import { renderRegion } from './raster';
 import { serialize } from './project-io';
 import { lowered } from './lower';
+import { outsideFrame } from './stroke-clip';
 
 export interface EpsOptions { region: Rect; cmyk: boolean; preserve: boolean; ppi: number; title?: string; version?: string; swapped?: Set<string> }
 
@@ -154,7 +155,7 @@ class PsPainter {
       else {
         const p = resolvePaint(this.doc, it.paint), sp = this.spot(it.paint);
         const closed = id.every((x) => x.closed);
-        const clip = it.align === 'inside' && closed ? `${this.path(id)}\n${evenodd ? 'eoclip' : 'clip'} newpath\n` : it.align === 'outside' && closed ? `${f(b.x - 1e4)} ${f(b.y - 1e4)} m ${f(b.x + 1e4)} ${f(b.y - 1e4)} l ${f(b.x + 1e4)} ${f(b.y + 1e4)} l ${f(b.x - 1e4)} ${f(b.y + 1e4)} l h\n${this.path(id)}\neoclip newpath\n` : '';
+        const clip = it.align === 'inside' && closed ? `${this.path(id)}\n${evenodd ? 'eoclip' : 'clip'} newpath\n` : it.align === 'outside' && closed ? `${this.path([...outsideFrame(id, it), ...id])}\neoclip newpath\n` : '';
         const w = clip ? it.width * 2 : it.width;
         const style = `${f(w)} setlinewidth ${it.cap === 'round' ? 1 : it.cap === 'square' ? 2 : 0} setlinecap ${it.join === 'round' ? 1 : it.join === 'bevel' ? 2 : 0} setlinejoin ${f(Math.max(1, it.miter))} setmiterlimit [${it.dash.map(f).join(' ')}] ${f(it.dashOffset)} setdash`;
         if (sp) out.push(`gsave ${clip}${sp} ${style}\n${this.path(id)}\nstroke grestore`);

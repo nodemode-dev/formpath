@@ -2,11 +2,12 @@ import { makeLayer, newDoc, newId } from '@formai/vector/engine/doc';
 import { apply, IDENTITY, mul, transformPath } from '@formai/vector/engine/geometry';
 import { cmyk, fill, gray, rgb, solid, stroke as strokeItem, NONE, stop } from '@formai/vector/engine/paint';
 import { cssFont, DEFAULT_CHAR, DEFAULT_PARA, layoutText } from '@formai/vector/engine/text';
-import type { Anchor, BlendMode, Cap, CharStyle, Color, Doc, Gradient, GroupNode, ImageAsset, ImageNode, Join, LayerNode, Mat, MeshNode, Paint, PathData, PathNode, PatternDef, Pt, Span, SubPath, TextNode, VNode } from '@formai/vector/engine';
+import type { Anchor, BlendMode, Cap, CharStyle, Color, Doc, Gradient, GroupNode, ImageAsset, ImageNode, Join, LayerNode, Mat, MeshNode, Paint, PathData, PathNode, PatternDef, Pt, Rect, Span, SubPath, TextNode, VNode } from '@formai/vector/engine';
 import { families, systemFonts } from './fonts';
 import { api, type FontInfo as InstalledFont } from './api';
 import { openCrypt, type CryptMethod, type CryptParams, type PdfCrypt } from './pdf-crypt';
 import { gridMesh, latticeMesh, patchTriangles, rasterTriangles, readLattice, readPatches, readTriangles, type MeshSpec, type Patch, type RV } from './pdf-mesh';
+import { tidyClip } from './stroke-clip';
 
 export class PdfPasswordError extends Error {
   constructor(readonly wrong: boolean) { super(wrong ? 'the password is not right' : 'it needs a password'); }
@@ -491,7 +492,7 @@ export async function readPdfVector(data: ArrayBuffer, title: string, password?:
     const rot = pg.rotate, side = rot === 90 || rot === 270;
     const aw = side ? h : w, ah = side ? w : h;
     const flip: Mat = [1, 0, 0, -1, -left, top], R: Mat = rot === 90 ? [0, 1, -1, 0, h, 0] : rot === 180 ? [-1, 0, 0, -1, w, h] : rot === 270 ? [0, -1, 1, 0, 0, w] : IDENTITY;
-    const P = mul([1, 0, 0, 1, x0, 0], mul(R, flip));
+    const P = mul([1, 0, 0, 1, x0, 0], mul(R, flip)), sheet: Rect = { x: x0, y: 0, w: aw, h: ah };
     doc.artboards.push({ id: newId('a'), name: `Page ${pi + 1}`, x: x0, y: 0, w: aw, h: ah, bg: null });
     const group: GroupNode = { id: newId('g'), kind: 'group', clip: false, children: [], opacity: 1, blend: 'normal', ap: { items: [], effects: [] }, name: `Page ${pi + 1}` };
     const painter = new Painter(pdf, assets, images, skipped, names);
@@ -505,9 +506,9 @@ export async function readPdfVector(data: ArrayBuffer, title: string, password?:
         const l = layerOf(part.key);
         byLayer.set(l, [...(byLayer.get(l) ?? []), part.node]);
       }
-      for (const [l, nodes] of byLayer) { const kids = prune(nodes); if (kids.length) l.children.push({ ...group, id: newId('g'), children: kids }); }
+      for (const [l, nodes] of byLayer) { const kids = prune(nodes, doc, sheet); if (kids.length) l.children.push({ ...group, id: newId('g'), children: kids }); }
     } else {
-      group.children = prune(group.children);
+      group.children = prune(group.children, doc, sheet);
       if (group.children.length) { layerOf(null); layer.children.push(group); }
     }
     x0 += aw + 40;
@@ -518,13 +519,13 @@ export async function readPdfVector(data: ArrayBuffer, title: string, password?:
   return { doc, assets, pages: pages.length, skipped: [...skipped], fonts: [...names.substituted], outlined: [...names.outlined] };
 }
 
-function prune(list: VNode[]): VNode[] {
+function prune(list: VNode[], doc: Doc, page: Rect): VNode[] {
   const out: VNode[] = [];
   for (const n of list) {
     if (n.kind !== 'group') { out.push(n); continue; }
-    const kids = prune(n.children);
+    const kids = prune(n.children, doc, page);
     if (!kids.length || (n.clip && kids.length < 2)) continue;
-    out.push({ ...n, children: kids });
+    out.push(n.clip ? tidyClip({ ...n, children: kids }, doc, page) : { ...n, children: kids });
   }
   return out;
 }
