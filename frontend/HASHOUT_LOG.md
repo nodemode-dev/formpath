@@ -5997,83 +5997,83 @@ Six advisories (high) cover domutils 4.0.2 and older, and `npm audit` failed CI 
 ### src/io/fresh-ids.ts, src/app.ts · placed documents get new object ids
 - refers-to: src/io/fresh-ids.ts :: freshNodes; src/app.ts :: placeFile
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 A FormPath SVG or EPS carries its whole document, and `placeFile` put those nodes in with the ids they had. Placing the file twice, or into the document it came from, gave two objects one id: an edit reached only one of them and the engine refused to save. `freshNodes` clones with the library's `cloneNode` and then follows the new ids in what points at them: text threads (`next`), Interlace zones and Shape Crafter merges. `cloneNode` 0.3.4 leaves those alone; if a later library remaps them itself, the lookup here finds nothing to change. Symbols and patterns are added once by id, as paste does. Open, recovery and the library keep the saved ids, because `view.activeLayer` points at them.
 
 ### src/io/svg-numbers.ts, src/io/svg.ts, src/io/svg-refs.ts, src/io/svg-text.ts, src/io/generative.ts, src/io/gen-repair.ts · number lists without separators
 - refers-to: src/io/svg-numbers.ts :: lengthList, numberList; src/io/svg.ts :: parseTransform, shapeD, vbMat, importSvg (vb, dash)
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 SVG lets a number follow another with nothing between them when it starts with a sign or a point (`translate(10-5)`, `rotate(.5.5.5)`), and optimisers write it that way. The lists were split on spaces and commas, so such a pair became NaN and the shape had no geometry. Every list now goes through one matcher, the pattern `parseSvgD` uses plus an optional unit. gen-repair still refuses `points` that hold anything but numbers.
 
 ### src/io/svg.ts · paint on the root svg element
 - refers-to: src/io/svg.ts :: importSvg (rootStyle)
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 The walk started at the root's children with an empty inherited style, so `fill="none" stroke="currentColor"` on `<svg>`, which is how outline icon sets are written, was never read and every line icon came in as black shapes. The children now inherit what the root carries. `walkNode` keeps only `INHERITED` when it goes down, so opacity, clip and filter on the root do not become properties of each child; those stay unread, as before.
 
 ### src/io/svg.ts · stylesheet rules by selector, rank and order
 - refers-to: src/io/svg.ts :: importSvg (cssRules, selected, sheetStyle, styleOf, own), cssBlocks, cssRank, gradPaint stops
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 The sheet was a map from one class name to its declarations, applied in the order of the element's class attribute: with two classes the wrong one won, and id, element and combined selectors were dropped, so art styled by them came in black. Each rule is now matched once with the parser's own `querySelectorAll` (which does the combinators), and an element's rules are applied by rank (ids, then classes, then element names) and then in sheet order; the `style` attribute still comes last. A selector the parser refuses is skipped, as CSS asks. Comments and at-rules are cut out first: a comment or `@charset` before a rule hid that rule, and rules inside `@media (prefers-color-scheme: dark)` must not apply. `!important` is dropped from the value, not given its extra weight. Gradient stops read the sheet too.
 
 ### src/io/svg.ts · template and Print-off layers stay out of an SVG
 - refers-to: src/io/svg.ts :: Writer.node
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 The PDF, EPS and raster writers leave out a layer that is a template or has Print off; the SVG writer wrote both, often with a large traced photo. It has the same test now. With Preserve on, the editing data still holds those layers and their pictures, because reopening gives the exact document. DXF and DWG leave out templates only: a cut line kept on a Print-off layer is a reason to export one of those.
 
 ### src/io/svg.ts · dash offset, oval radial gradients and their focal point on import
 - refers-to: src/io/svg.ts :: importSvg (stroke item), gradPaint
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 The writer had all three, the reader none of them. The gradient's circle goes through `gradientTransform`, the bounding box and the element's matrix; when the ellipse that comes out has its axes along the page, the ratio of its half axes is `aspect` and the rim point is put on the horizontal axis, because `aspect` squashes along the page's vertical. A tilted ellipse has no place in the model and stays a circle, as before. `fx` and `fy` live before the squash, so the page position is divided by `aspect`; one that lies on the centre (Inkscape always writes both) is dropped, since a gradient with a focal point is not dithered, and one outside the rim is pulled in to 99 percent of the radius (SVG 1.1 puts it on the circle, and a canvas gradient needs it inside). formvector 0.3.4 draws `aspect` on the canvas only for a dithered gradient, and the PDF and EPS writers do not write it: the value is kept, shows in the Gradient panel and goes out again as SVG.
 
 ### src/io/stroke-clip.ts, src/io/pdf.ts, src/io/eps.ts, src/io/pdf-read.ts, src/io/ps-read.ts · outside strokes through PDF and EPS
 - refers-to: src/io/stroke-clip.ts :: outsideFrame, tidyClip, alignedStroke; src/io/pdf.ts :: Painter.shape; src/io/eps.ts :: PsPainter.shape; src/io/pdf-read.ts :: prune; src/io/ps-read.ts :: readEpsVector
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 PDF and PostScript have no stroke alignment, so an outside stroke is drawn at double width under an even-odd clip of a frame and the shape. The frame was 20,000 pt across, and both readers kept it as an unpainted path, so Fit All shrank the art to a dot. The frame is now the shape's own bounds plus the furthest a mitre can reach. On reading, a clip group that holds one centred stroke under its own outline becomes that path with the stroke inside, and under a frame around the outline outside, at half the width; it draws the same and older files come back right too. A frame that is too tight for the stroke is a real crop and stays. Any other clip rectangle over four times the page on both sides is cut back to the page and the art under it, which changes nothing that shows.
 
 ### src/io/raster.ts, src/app.ts · one file for each artboard, asset and size in an export ZIP
 - refers-to: src/io/raster.ts :: exportForScreens, exportAssetsZip; src/app.ts :: exportBlob (EPS, every artboard); src/io/file-names.ts :: claimFileName
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 Artboard names need not be unique, and two entries of one name in a ZIP leave one file once it is unpacked. Each artboard now claims a name of its own first, so "Card 2.png" and "Card 2@2x.png" still pair up by their suffix; then each file claims its full name, for two rows with the same format and suffix. Names are compared without case, for Windows and macOS. Assets keep their "-2" style.
 
 ### src/clean-up.ts, src/app.ts, src/automation/agent-bridge.ts · Clean Up removes clutter and says how much
 - refers-to: src/clean-up.ts :: cleanUp, clutter; src/app.ts :: clean-up; src/automation/agent-bridge.ts :: path_operation; ../backend/app/routers/mcp.py :: path_operation
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 `pathOp('clean_up')` of formvector 0.3.4 returns the document unchanged, and nothing said so. The library's own `cleanDoc` cannot be used in its place: it counts the unpainted path that clips a group as clutter, so Clean Up would take every clipping mask apart. The rule lives here instead and leaves alone whatever has no paint for a reason: clipping paths and sublayers that clip, guides, shapes that type wraps around, the edges inside Fill Regions, Interlace, Shape Crafter, graph and compound shape groups, the children of a group painted as one, shapes with an effect, empty frames of a text thread, and everything hidden or locked. A fill whose eye is off counts as paint. formvector 0.5.1 brings the same rule in its `cleanDoc(doc, ids)`; when the pin moves there, this module can call it. The menu cleans the whole document; an agent that passes `ids` cleans those objects and what is in them. The toast says "Cleaned up", because "Removed {0} objects." would be caught by the older sentence "Removed {0} {1}." and come out half translated.
 
 ### src/io/fonts.ts, src/io/svg.ts, src/io/pdf.ts, src/io/pdf-plates.ts, src/io/eps.ts, src/io/ai-private.ts, src/io/dxf.ts, src/io/dwg-write.ts · outlined type keeps every colour
 - refers-to: src/io/fonts.ts :: OutlineRun, outlineTextRuns, sameInk, outlineText; Writer.text; Painter.body, Painter.node (multi); PsPainter.body; Emit.object; exportDxf, exportDwg (outline)
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 One path stood for a whole text object, painted with the style of its first span. `outlineTextRuns` gives a run for each stretch of glyphs with the same fill, stroke and stroke weight, and every writer paints run by run; gradients still span the whole text, because the box is the text's. Type in one ink is one run, and its SVG, EPS and PDF are byte for byte what they were. In a PDF, translucent type of more than one run goes into a group, so letters that touch do not darken. An outlined SVG now visits the art of symbols too, as PDF and EPS did; type inside one stayed live. `outlineText` stays for one path (the page information line). Create Outlines still takes only the first colour: `Engine.createOutlines` of formvector 0.3.4 has no place for runs. 0.5.1 takes them in the same shape, and then `makeOutlines` in app.ts returns `outlineTextRuns(n)`.
 
 ### src/io/dwg-write.ts · a DWG always holds the lineweights
 - refers-to: src/io/dwg-write.ts :: exportDwg, dwgFromDxf
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 `dwgFromDxf` asks whether lineweights are written at all; `exportDwg` handed it the export option "Scale lineweights", which only says whether they grow with the drawing scale. With the option off, its default, every line of a DWG came out in the default weight while the DXF had the real ones. The scaling itself is done before, in `exportDxf`.
 
 ### src/io/fresh-ids.ts, src/io/project-io.ts · repeated ids are repaired when a document opens
 - refers-to: src/io/fresh-ids.ts :: distinctIds; src/io/project-io.ts :: docFromManifest
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.1 · 2026-12-25
 
 Documents that got repeated ids from placing one file twice were still refused by Save into the library and Package, and an edit still reached the wrong copy. `docFromManifest`, the one door for every saved or recovered document, now keeps the first object of an id and gives the later ones new ids through `freshNodes`, all repeats of one list together so that their threads and weaves stay joined; a symbol listed twice is kept once. A document without repeats keeps every id, so `view.activeLayer` and export assets still match.

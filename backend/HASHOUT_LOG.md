@@ -1290,6 +1290,6 @@ Showing Preferences opened the keychain for every provider, which can raise a sy
 ### app/services/project_format.py · KINDS holds the brush stroke
 - refers-to: app/services/project_format.py :: KINDS, _walk; ../frontend/vendor/formvector/engine/types.ts :: VNode
 - kind: fix
-- logged: v0.77.2 · 2026-12-25
+- logged: v0.78.2 · 2026-12-25
 
 Brush strokes became the node kind `stroke` in formvector 0.3.2, but the list here was not extended, so Save into the library, Package, Import and opening a library project refused every document with one. `KINDS` must hold exactly the kinds of `VNode`: compare the two when the formvector pin moves, because nothing in the window checks them. A stroke has no children, so `_walk` is unchanged.
