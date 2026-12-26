@@ -10,7 +10,7 @@ How changes are made in formpath and what CI checks. The branch model is in `.do
 - **Skills first.** Code work routes through `.claude/skills/formpath-skillset/SKILL.md`, which maps the subsystems and loads the right references.
 - **Names.** Other vendors' product and feature names appear only to name a file format or compatibility, and in `docs/PARITY.md`; never as a formpath command, tool, panel or MCP tool description. The three-star sparkle icon is banned app-wide (`setup/icon_rules.py` checks it).
 - **Versions** are written with dots, `v0.73.0`, everywhere; dates and times in the CHANGELOG and logs are US Eastern.
-- **Commits** follow Conventional Commits with the version in the summary, made by `nodemode-ai <mackin@nodemode.ai>`, with no attribution trailers and no "Generated with" line.
+- **Commits** follow Conventional Commits with the version in the summary, with no attribution trailers and no "Generated with" line. nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 - **Text.** No emoji and no em dash in tracked text.
 - **Tests** live in `backend/tests/` (pytest), `frontend/tests/` (vitest, pure logic) and `frontend/tests/window/` (pytest with Playwright). New tests are written only when the owner's test plan names them.
 
