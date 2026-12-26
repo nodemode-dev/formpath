@@ -1690,7 +1690,7 @@ A key used only by linked images is written as its cached preview (at most 1024 
 ### src/io/svg.ts · smooth meshes out, mirrored and repeated gradients in
 - refers-to: src/io/svg.ts :: Writer.mesh, spreadOver, importSvg gradPaint
 - kind: fix
-- logged: unreleased · 2026-12-26
+- logged: v0.79.0 · 2026-12-26
 
 A gradient mesh left as four by four squares to a cell, which showed, and with steps along its edge. It now leaves nearly the way formvector's own `docSvg` draws it: up to 16 by 16 to a cell, crisp edges, cut to the mesh's outline by a clip path. Solid squares keep their thin stroke, since FormDesign and other readers that go through PDF ignore crisp edges and showed white lines between them; see-through ones have none, or the overlaps would draw a grid.
 
@@ -2909,7 +2909,7 @@ The Direct Selection tool draws a circle-and-dot widget inside every corner of t
 ### src/i18n · formvector 0.8.0's strings
 - refers-to: src/i18n/keys.json and every locale; src/i18n/ignore.json; ../setup/i18n.py :: harvest
 - kind: rationale
-- logged: unreleased · 2026-12-26
+- logged: v0.79.0 · 2026-12-26
 
 The harvester found 16 strings in formvector 0.8.0 that had no row. Three are sentences or names a person can read: the Gradient tool's hint for strokes and the history step Nudge, whose rows come from the library's own tables, and the note about a picture an SVG only links to, which the library's tables do not have and which is translated here. The other 13 are key names, selectors, style and SVG fragments and two errors for the code that calls the library's embedded editor, so they are in `ignore.json`, as in the library's own list.
 

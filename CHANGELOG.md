@@ -2,6 +2,27 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.79.0 · 2026-12-26
+
+Draw barcodes, outlines and block shadows, and pass artwork to the other Form apps and back.
+
+- **Object > Barcode** draws a QR Code, EAN-13, EAN-8, UPC-A or Code 128 as paths, with its clear margin. The check digit is worked out, or checked when you type it. Select a code and choose Barcode again to change it.
+- **Object > Path > Contour** draws stepped outlines around closed shapes and type, or inside them. **Block Shadow** puts one solid shape behind them, as a cutter or a press can take it. Both make ordinary paths that do not follow later changes to the shape.
+- **File > Send To** sends the selection or the artboard to another Form app on the same computer: FormVis can edit it as a vector artwork layer, FormDesign as artwork on its page. Both apps must be running a version that has Send To; an installed one that is closed opens first. Nothing leaves your computer.
+- What another Form app sends waits in a notice with **Open**, **Place** and **Decline**. **Send Back** returns art to the app it came from, and **Replace Original** puts what comes back in the original's place in one undo step.
+- `.cdr` and `.cmx` drawings open with each page as an artboard, or are placed as a group. formpath offers to install the separate program that reads them with the first such file. That program does not exist for every system until its first release, and formpath says so when there is none for your computer. In testing it opened files up to version 15 of the format; newer ones are untested. formpath does not write these formats.
+- Gradient meshes are smooth at every zoom and in SVG, where they were written as coarse squares. Add Mesh Line works anywhere on a large mesh.
+- SVG: gradients that mirror or repeat are read. They came in as plain ones.
+- The Gradient tool works on strokes, also over a freeform fill, and reaches into groups. A radial gradient's Aspect shows on the canvas.
+- Editing a global swatch reaches type, masks, symbols and patterns. Deleting one keeps its tints.
+- Interlace weaves at once where objects cross more than once, Smooth reaches every corner of a closed path, and the Effect Gallery looks the same at every zoom and export size.
+- Locking an object deselects it.
+- DWG export keeps line weights. With Scale lineweights off, a 3 pt line came back as 0.71 pt.
+- Dialogs with a Preview box, such as Offset Path and Simplify, no longer darken and blur the drawing they preview.
+- AI agents have two more tools, `form_apps` and `send_to_app`, 95 in all. An outside agent asks before each send.
+- formvector 0.7.0, from 0.6.0, and formlink 0.1.0, the family's library for Send To.
+- Not verified: macOS, Windows, Android, and an installed package.
+
 ## 0.78.0 · 2026-12-25
 
 formpath has the same vector tools as FormMorpheus's Vector Studio again: formvector 0.6.0, from 0.3.4.
