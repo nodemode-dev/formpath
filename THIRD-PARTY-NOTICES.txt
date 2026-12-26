@@ -4061,6 +4061,13 @@ Note: Kept as the paintbrush and hand icons in frontend/src/ui/icons.ts.
 [[ file apache-2.0.txt: shared text T4 ]]
 
 ==============================================================================
+library: formlink 0.1.0
+Licence: Apache-2.0
+Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/formlink-0.1.0
+Note: Fetched by setup/formlink.py, checked against the sha256 in backend/formlink.json, unpacked into backend/vendor/formlink and frozen into the engine; it carries no third-party code.
+[[ file apache-2.0.txt: shared text T4 ]]
+
+==============================================================================
 library: formvector 0.6.0
 Licence: Apache-2.0
 Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/formvector-0.6.0

@@ -53,6 +53,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Engine and test dependencies
         run: pip install -r backend/requirements.txt -r backend/requirements-test.txt
+      - name: formlink, fetched from formai-binaries and checked against backend/formlink.json
+        run: python setup/formlink.py
       - name: Engine tests
         working-directory: backend
         run: python -m pytest tests -q -p no:cacheprovider
@@ -97,6 +99,7 @@ jobs:
         run: |
           pip install -r backend/requirements.txt pytest==9.1.1 playwright==1.63.0
           python -m playwright install --with-deps chromium
+          python setup/formlink.py
       - name: Window smoke (F7)
         run: python -m pytest frontend/tests/window -q -p no:cacheprovider
 
@@ -114,6 +117,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
+      - run: python ../setup/formlink.py
       - run: python -m compileall -q app formpath_engine.py
       - run: python formpath_engine.py --selfcheck
       - name: Boot the engine and probe it

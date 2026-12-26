@@ -5,6 +5,7 @@ fp_venv
 python -c "import PyInstaller" 2>/dev/null || fp_die "PyInstaller missing, run ./formpath install-desktop"
 triple="$(fp_target_triple)" || fp_die "rustc not found; install Rust or set FORMPATH_TARGET"
 [ -f "$FORMPATH_ROOT/frontend/dist/index.html" ] || "$FORMPATH_ROOT/setup/build_frontend"
+python "$FORMPATH_ROOT/setup/formlink.py"
 cd "$FORMPATH_ROOT/backend"
 sep=":"
 root="$FORMPATH_ROOT"
@@ -27,6 +28,7 @@ pyinstaller --noconfirm --clean "${layout[@]}" "${windowed[@]}" --name formpath-
   --add-data "$root/frontend/dist${sep}frontend_dist" \
   --add-data "$root/THIRD-PARTY-NOTICES.txt${sep}." \
   --add-data "$root/setup/mcp_stdio.py${sep}." \
+  --paths "$root/backend/vendor" --hidden-import formlink.fastapi_routes \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --collect-data spellchecker --collect-submodules fontTools \
   "$root/backend/formpath_engine.py"
 mkdir -p "$FORMPATH_ROOT/src-tauri/binaries"

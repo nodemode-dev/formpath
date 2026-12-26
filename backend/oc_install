@@ -17,3 +17,4 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 else
   pip install -r requirements.txt
 fi
+python ../setup/formlink.py
