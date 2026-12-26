@@ -28,6 +28,7 @@ pyinstaller --noconfirm --clean "${layout[@]}" "${windowed[@]}" --name formpath-
   --add-data "$root/frontend/dist${sep}frontend_dist" \
   --add-data "$root/THIRD-PARTY-NOTICES.txt${sep}." \
   --add-data "$root/setup/mcp_stdio.py${sep}." \
+  --add-data "$root/backend/app/services/vectorimport.json${sep}app/services" \
   --paths "$root/backend/vendor" --hidden-import formlink.fastapi_routes \
   --collect-submodules app --collect-submodules uvicorn --collect-submodules keyring --collect-data spellchecker --collect-submodules fontTools \
   "$root/backend/formpath_engine.py"

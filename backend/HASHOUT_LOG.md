@@ -1284,3 +1284,21 @@ Showing Preferences opened the keychain for every provider, which can raise a sy
 - logged: v0.77.0 · 2026-12-21
 
 `dockTourSeen` sits in the agent preferences file because the engine's port, and so the page's own storage, can change between starts. It is outside the seal: it grants nothing.
+
+### app/services/link.py, app/routers/link.py, setup/formlink.py · the other Form apps
+- refers-to: services/link.py :: announce, withdraw, start, _program; routers/link.py :: router; formlink.json; app/main.py :: lifespan
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+setup/formlink.py is formlink's own installer, copied unchanged. The package goes to backend/vendor/formlink (ignored by git), which link.py puts at the end of sys.path; the frozen engine gets it through `--paths`. Without it, and on Android, the engine runs as before with no /api/link routes, and `--selfcheck` names it missing.
+
+formlink's router is mounted under WindowKeyGuard like every /api route and gets window_key.require as its own guard as well, so an agent's key does not open it. Agents go through the MCP tools, which ask the person; send_to_app is in NO_ALWAYS.
+
+start opens only what FormPortal's installed.json names and formlink found inside FormPortal's folder: an .app on macOS, an executable named like the app on Windows, an AppImage or such an executable on Linux. The engine's own FORMPATH_, PyInstaller and AppImage variables are not passed on, or the other app would take formpath's port and libraries.
+
+### app/services/vectorimport.py, app/routers/io.py · .cdr and .cmx
+- refers-to: services/vectorimport.py (vectorimport's client, copied unchanged) :: find, install, read_drawing; services/vectorimport.json; routers/io.py :: vector_import, install_vector_import
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+The program runs as a child process with a time and memory limit and is looked for in VECTORIMPORT_BIN, then the data folder. It is not shipped. services/vectorimport.json is the release's own record, copied unchanged: 424 means this computer has a build, and the window asks before it calls /vector-import/install, which checks every file against the record; 501 means there is none. An agent's open_file never installs and gets the sentence. The record names Linux x86_64 only so far. TODO: copy the record again when vectorimport publishes the other builds.

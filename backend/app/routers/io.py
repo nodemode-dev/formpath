@@ -1,5 +1,7 @@
+import json
 import re
 import tempfile
+import threading
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -11,8 +13,12 @@ from app.services import dwg, vectorimport
 router = APIRouter(prefix="/api/io", tags=["io"])
 SAFE = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]+')
 MAX = 512 * 1024 * 1024
-NO_READER = ("Opening .cdr and .cmx drawings needs the drawing reader (vectorimport), which is not installed on this computer. "
-             "Unpack it into the vectorimport folder in formpath's data folder, or set VECTORIMPORT_BIN to the program, then open the drawing again.")
+INSTALLING = threading.Lock()
+READER_RECORD =Path(vectorimport.__file__).with_name("vectorimport.json")
+NO_READER = ("Opening .cdr and .cmx drawings needs the drawing reader, a small separate program that is not installed. "
+             "Open the drawing from the formpath window, which offers to install it.")
+NO_BUILD = ("There is no drawing reader for this kind of computer yet, so formpath cannot open .cdr and .cmx drawings here. "
+            "If you built the vectorimport program yourself, set VECTORIMPORT_BIN to it.")
 
 
 def _local(request: Request) -> None:
@@ -41,6 +47,29 @@ def dwg_to_dxf(request: Request, file: UploadFile = File(...)) -> Response:
     return Response(dxf, media_type="application/dxf", headers={"X-Converter": used})
 
 
+def _reader_record() -> dict | None:
+    try:
+        record = json.loads(READER_RECORD.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return record if vectorimport.triple() in record.get("targets", {}) else None
+
+
+@router.post("/vector-import/install")
+def install_vector_import(request: Request) -> dict:
+    _local(request)
+    record = _reader_record()
+    if record is None:
+        raise HTTPException(status_code=501, detail=NO_BUILD)
+    with INSTALLING:
+        if vectorimport.find(config.data_dir()) is None:
+            try:
+                vectorimport.install(record, config.data_dir())
+            except vectorimport.VectorImportError as exc:
+                raise HTTPException(status_code=502, detail=f"{exc} {exc.detail}".strip()) from exc
+    return {"installed": True}
+
+
 @router.post("/vector-import")
 def vector_import(request: Request, name: str = Form("drawing.cdr"), file: UploadFile = File(...)) -> dict:
     _local(request)
@@ -49,7 +78,7 @@ def vector_import(request: Request, name: str = Form("drawing.cdr"), file: Uploa
         raise HTTPException(status_code=422, detail="formpath reads .cdr and .cmx drawings here.")
     program = vectorimport.find(config.data_dir())
     if program is None:
-        raise HTTPException(status_code=424, detail=NO_READER)
+        raise HTTPException(status_code=424, detail=NO_READER) if _reader_record() else HTTPException(status_code=501, detail=NO_BUILD)
     data = file.file.read(MAX + 1)
     if len(data) > MAX:
         raise HTTPException(status_code=413, detail="The drawing is larger than 512 MiB.")
