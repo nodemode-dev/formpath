@@ -15,7 +15,7 @@ import { fontsChanged, plainText, textNode } from '@formai/vector/engine/text';
 import { toolHost, toolList, type Tool } from '@formai/vector/tools/registry';
 import { setFontSource } from '@formai/vector/tools/host';
 import { api, ApiError, type Capabilities, type OpenedProject } from './io/api';
-import { aliasesOf, ensureFace, families, installShaping, onFontsLoaded, outlineText, stylesOf, substituteNotes, systemFonts } from './io/fonts';
+import { aliasesOf, ensureFace, families, fontFor, installShaping, onFontsLoaded, outlineText, stylesOf, substituteNotes, systemFonts } from './io/fonts';
 import { exportPdf, readPdfNative } from './io/pdf';
 import { buildPrintPdf, printPdf } from './io/print';
 import { PrintDialog } from './ui/print-dialog';
@@ -594,8 +594,9 @@ export function startApp(): void {
       const left = [...r.warnings], pages = [];
       for (const [i, p] of r.pages.entries()) { const s = await importSvg(p.svg, title); left.push(...s.leftOut); pages.push({ doc: s.doc, assets: s.assets, width: p.width, height: p.height, unit: p.unit, name: `Page ${i + 1}` }); }
       if (!pages.length) throw new Error('The drawing has no pages.');
-      const all = joinPages(pages, blankDoc(612, 792, { title }));
-      return { ...all, title, note: sentences(pages.length === 1 ? `Opened ${f.name}: one page as an artboard.` : `Opened ${f.name}: ${pages.length} pages as artboards.`, left.length ? `Left out: ${listed([...new Set(left)].slice(0, 4))}` : '') };
+      const all = joinPages(pages, blankDoc(612, 792, { title })), named = [...new Set(allNodes(all.doc).flatMap((n) => (n.kind === 'text' ? n.spans.map((s) => s.style.font) : [])))], gone: string[] = [];
+      for (const family of named) if (!(await fontFor(family, 'Regular').catch(() => null))) gone.push(family);
+      return { ...all, title, note: sentences(pages.length === 1 ? `Opened ${f.name}: one page as an artboard.` : `Opened ${f.name}: ${pages.length} pages as artboards.`, gone.length ? `Fonts not installed, set in their nearest match: ${gone.slice(0, 6).join(', ')}.` : '', left.length ? `Left out: ${listed([...new Set(left)].slice(0, 4))}` : '') };
     }
     const data = await f.arrayBuffer(), native = readEpsNative(data);
     if (native) return { doc: docFromManifest(native.manifest), assets: native.assets, title, note: '' };

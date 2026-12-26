@@ -1,9 +1,9 @@
 import { selectionBounds } from '@formai/vector/engine/bounds';
-import { allNodes, childrenOf, findNode, insertInto, newId, pathOf, updateNodes } from '@formai/vector/engine/doc';
+import { allNodes, childrenOf, clip, findNode, insertInto, newId, pathOf, updateNodes } from '@formai/vector/engine/doc';
 import { rectPath, transformPath } from '@formai/vector/engine/geometry';
 import { emptyAppearance, fill, hex, parseColor, solid, toCmyk } from '@formai/vector/engine/paint';
 import type { Geo } from '@formai/vector/engine/pathfinder';
-import { DEFAULT_CHAR, DEFAULT_PARA } from '@formai/vector/engine/text';
+import { DEFAULT_CHAR, DEFAULT_PARA, plainText } from '@formai/vector/engine/text';
 import type { Color, Doc, Engine, FillRule, GroupNode, PathData, PathNode, TextNode, VNode } from '@formai/vector/engine';
 import { previewEdit, type Field, type FieldValue } from '@formai/vector/ui/kit';
 import { t } from '../i18n';
@@ -99,9 +99,11 @@ async function closedShapes(engine: Engine, outline: (n: TextNode) => Promise<Pa
   const ids = engine.targetIds(), inside = new Set<string>(), visit = (n: VNode): void => { inside.add(n.id); childrenOf(n)?.forEach(visit); };
   for (const id of ids) { const n = findNode(doc, id); if (n) visit(n); }
   const outlines = new Map<string, Geo>();
-  for (const n of allNodes(doc)) if (n.kind === 'text' && inside.has(n.id)) { const d = await outline(n); if (d?.length) outlines.set(n.id, { d, rule: 'nonzero' }); }
+  let gone: TextNode | null = null;
+  for (const n of allNodes(doc)) if (n.kind === 'text' && inside.has(n.id)) { const d = await outline(n); if (d?.length) outlines.set(n.id, { d, rule: 'nonzero' }); else if (!d) gone ??= n; }
   const shapes = shapesOf(doc, ids, outlines);
-  if (!shapes.size) engine.notice(t('Select a closed shape or type first.'));
+  if (gone) engine.notice(t(`The outlines of “${clip(plainText(gone), 30)}” need its font, ${gone.spans[0]?.style.font ?? ''}, which formpath could not load.`), 'error');
+  else if (!shapes.size) engine.notice(t('Select a closed shape or type first.'));
   return shapes.size ? shapes : null;
 }
 
