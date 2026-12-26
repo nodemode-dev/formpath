@@ -279,6 +279,16 @@ ask it questions.
 - Object > Path: Join (Ctrl+J), Average, Outline Stroke, Offset Path, Reverse Path Direction, Simplify, Smooth, Add
   Anchor Points, Remove Anchor Points, Close, Divide Objects Below, Split into Grid and Clean Up (stray points,
   unpainted objects, empty text).
+- Object > Path > Contour draws a group of stepped outlines around closed shapes and type, or inside them. Set the
+  steps, the distance between them, the joins and the last colour; the steps blend from the object's own fill to it.
+- Object > Path > Block Shadow puts one solid shape behind closed shapes and type, swept a distance at an angle, as a
+  cutter or a press can take it. Keep Holes leaves the counters open. The contour and the shadow are ordinary paths:
+  they do not follow later changes to the shape they came from.
+- Object > Barcode draws a QR Code, EAN-13, EAN-8, UPC-A or Code 128 as paths in the middle of the artboard, with its
+  clear margin. For the numbered codes the check digit is worked out, or checked when you type it. Error correction
+  sets how much of a QR code can be damaged and still read. Select a code and choose Object > Barcode again to change
+  it; formpath knows it by its name in the Layers panel. In a CMYK document black is black ink alone. Scan a printed
+  proof before you print many.
 - Live Corners: with the Direct Selection tool, every corner point of a selected path shows a small circle inside the
   corner. Drag it to round the corner; with several points selected, the drag rounds all of them. Alt-click it to cycle
   Round, Inverted Round and Chamfer; double-click it, or choose Object > Path > Corners..., for Type, Radius and

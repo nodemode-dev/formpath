@@ -5998,3 +5998,32 @@ Six advisories (high) cover domutils 4.0.2 and older, and `npm audit` failed CI 
 "Scale lineweights" was read as "write lineweights": with it off, the default, every entity and layer went out by layer and the header said weights were not shown, so a 3 pt stroke came back as 0.71 pt. The DXF model already holds the scaled or unscaled weight, as the DXF writer uses it, so the DWG writer now writes what it is given and sets the header's display flag, as DXF sets `$LWDISPLAY`. The option keeps its meaning. Driven in the window: a 3 pt stroke exported and opened again reads 3.005 pt (the nearest standard weight, 1.06 mm).
 
 The toast for a DWG read by formpath itself said "Opened out.dwg through natively". It now uses the plain "Opened {0}: {1}." sentence; a file that went through a converter still names it.
+
+### src/shapes/barcode.ts, src/ui/shape-dialogs.ts, src/app.ts · Object > Barcode
+- refers-to: barcode.ts (new) :: qrGrid, gridPath, barsOf, checkDigit, BarcodeError; shape-dialogs.ts (new) :: barcodeDialog, barcodeNode, specOf, NAME; app.ts :: the barcode command, menus; ../NOTICE.md :: Trademarks
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+`src/shapes/` is new: geometry that only formpath offers so far and that needs nothing from the engine but its public functions, so it can move to formvector whole. The encoder is written here from the published rules; no outside code. A QR code uses one mode for the whole text (digits, capitals or UTF-8 bytes) and no ECI header, the smallest version that holds it, and the mask with the lowest penalty. `gridPath` walks the edges of the dark modules, because a rectangle per module leaves hairlines between them when it is drawn or printed. EAN and UPC work out the check digit or refuse a wrong one; Code 128 switches between sets B and C.
+
+A code is a plain group. Its name ("QR Code M: text") is what the command reads to change it again, so nothing new is stored in the document, but a code whose layer name was changed is only a drawing. While the contents are not valid the preview shows the page without the code, and the reason comes as a notice on OK, since a notice for every key would be noise. In a CMYK document #000000 becomes 100 K.
+
+Checked with zxing-cpp, which shares nothing with this code: all 160 pairs of version and error correction, digits, capitals and Unicode, the ten first digits of EAN-13, EAN-8, UPC-A (read as EAN-13 with a leading 0, the same code) and Code 128 over every value. Then five codes made in the window, exported to PDF and read from the page.
+
+### src/shapes/solids.ts, src/ui/shape-dialogs.ts · Object > Path > Contour and Block Shadow
+- refers-to: solids.ts (new) :: shapesOf, contour, offset, refit, blockShadow, sweep, facing, NUDGES; shape-dialogs.ts :: contourDialog, blockShadowDialog; app.ts :: outlineType
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+Both make ordinary paths through the live-preview form, as one undo step. Type is outlined first, once, so the preview does not load a font for every change.
+
+Block Shadow first united a piece for every edge, and the union lost whole letters: the pieces share edges with the shape and each other. Now only the runs of the outline that face the direction are swept, each as one piece that starts 0.02 pt inside the shape, letter by letter. Edges exactly along the direction still broke it at 0 and 90 degrees, so the direction is turned by 0.02 degrees or a little more. Covering every point that must be covered was not proof enough: 2 of 40 cases still came out wrong. A result now also needs a second turn to give the same area. Against a pixel by pixel sweep of 40 cases (four words of type and a ring with a hole, at eight angles each) no pixel differed.
+
+Contour does not use `offsetPath` as it is. On a closed ring with no corner the library's curve fit goes wrong where the ring starts: a 6 pt offset of a 109 pt circle was up to 3.2 pt off, and Object > Path > Offset Path shows the same bump. That is in formvector (`kernel.ts :: simplifyKeepingCorners`, the branch with no corners) and should be fixed there. Here curves are offset as points and fitted as open runs, which keeps a circle within 0.14 pt; leftover rings that are too near the shape are dropped.
+
+### src/styles/formpath.css · a form with a preview does not blur the drawing
+- refers-to: formpath.css :: .cv-scrim:has(.cv-form-preview:not([hidden]))
+- kind: fix
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+Every dialog darkens and blurs the window behind it, also Offset Path, Simplify and the others whose Preview box shows the result on the drawing, so the preview could not be made out. For forms with a Preview box the scrim is now clear. The dialog still stands in the middle and can cover part of the art.
