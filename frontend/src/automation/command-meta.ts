@@ -33,6 +33,7 @@ export const COMMAND_META: Readonly<Record<string, readonly [string, string]>> =
   'ink-manager': ['Opens the Ink Manager to set which process and spot inks print, convert spot inks to process and alias one spot ink to another.', 'Use before printing separations or exporting a PDF when spot inks should print as process colours or on another ink.'],
   'mode-cmyk': ['Switches the document to CMYK colour.', 'Use when the artwork is destined for print.'],
   'print': ['Opens the Print dialog for paper size, scale, marks, separations and colour handling, then sends the document to the system print dialog.', 'Use when a paper proof or press proof is needed.'],
+  'send-back': ['Sends the opened document, or the placed object, back to the Form app it came from, which offers to put it in place of the original.', 'Use when art that came from another Form app has been edited here and should return.'],
   'undo': ['Reverses the last change.', 'Use when a step went wrong.'],
   'redo': ['Restores the change that was just undone.', 'Use when an undo went too far.'],
   'cut': ['Removes the selection and keeps it on the clipboard.', 'Use when moving art elsewhere.'],

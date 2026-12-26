@@ -21,6 +21,12 @@ export function consentOffers(item: BridgeItem): Array<'deny' | 'once' | 'always
   const each = asksEachTime(item);
   return listed.filter((x): x is 'deny' | 'once' | 'always' => x === 'deny' || x === 'once' || (x === 'always' && !each));
 }
+export type LinkKind = 'vector' | 'picture' | 'layout';
+export interface LinkAddress { app: string; document: string; object: string }
+export interface LinkKept { document?: LinkAddress; objects?: Array<[string, LinkAddress]> }
+export interface LinkApp { app: string; name: string; running: boolean; accepts: Array<{ kind: string; formats: string[] }> }
+export interface LinkParcel { id: string; from: string; kind: string; title: string; files: Array<{ name: string; format: string }>; back: LinkAddress | null; returned: boolean }
+export interface DrawingPages { pages: Array<{ svg: string; width: number; height: number; unit: string }>; warnings: string[] }
 const BRIDGE_HEADER = 'X-Formpath-Bridge';
 
 export class ApiError extends Error {
@@ -143,6 +149,19 @@ export const api = {
     const res = await request('/io/dwg/to-dxf', { method: 'POST', body });
     return { bytes: new Uint8Array(await res.arrayBuffer()), converter: res.headers.get('X-Converter') ?? 'a DWG converter' };
   },
+  async drawingPages(file: File): Promise<DrawingPages> { return json(await request('/io/vector-import', { method: 'POST', body: form({ name: file.name }, [{ name: file.name, blob: file }], 'file') })); },
+
+  async linkApps(): Promise<LinkApp[]> { return (await json<{ apps: LinkApp[] }>(await request('/link/apps'))).apps; },
+  async linkInbox(): Promise<LinkParcel[]> { return (await json<{ parcels: LinkParcel[] }>(await request('/link/inbox'))).parcels; },
+  async linkStart(app: string): Promise<void> { await request('/link/start', post({ app })); },
+  async linkSend(to: string, kind: LinkKind, title: string, back: LinkAddress, files: FilePart[]): Promise<{ id: string }> {
+    const parcel = { to, kind, title, back, files: files.map((f) => ({ name: f.name, format: f.name.split('.').pop() ?? '' })) };
+    return json(await request(back.app === to ? '/link/back' : '/link/send', { method: 'POST', body: form({ parcel: JSON.stringify(parcel) }, files) }));
+  },
+  async linkTake(id: string): Promise<void> { await request(`/link/inbox/${encodeURIComponent(id)}/take`, { method: 'POST' }); },
+  async linkFile(id: string, index: number): Promise<Blob> { return (await request(`/link/inbox/${encodeURIComponent(id)}/files/${index}`)).blob(); },
+  async linkRelease(id: string): Promise<void> { await request(`/link/inbox/${encodeURIComponent(id)}/release`, { method: 'POST' }); },
+  async linkDrop(id: string): Promise<void> { await request(`/link/inbox/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
 
   async plugins(): Promise<Array<{ name: string; size: number }>> { try { return await json<Array<{ name: string; size: number }>>(await request('/plugins')); } catch { return []; } },
   async pluginCode(name: string): Promise<string> { return (await request(`/plugins/${encodeURIComponent(name)}`)).text(); },

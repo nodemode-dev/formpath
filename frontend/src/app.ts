@@ -92,6 +92,8 @@ import { canLinkHandles, dropHandles, IMAGE_KINDS, LinkManager, linkKey, linkOf,
 import { displayBlob, placeKind, placeSpecial, type PlaceOptions, type PlaceSpec } from './io/place';
 import { askPlace } from './ui/place-dialog';
 import { FilePathDialog } from './ui/file-dialog';
+import { FormLinks } from './ui/link';
+import { joinPages } from './io/form-link';
 import { areaTypeOptionsDialog, CharacterPanel, findReplaceDialog, GlyphsPanel, hyphenationDialog, justificationDialog, ParagraphPanel, pathTypeOptionsDialog, TabsPanel } from './ui/panels/type';
 import { TextStylesPanel } from './ui/panels/text-styles';
 import { FindFontDialog } from './ui/panels/find-font';
@@ -142,6 +144,7 @@ import { buildDemo, isDemo } from './demos';
 import { DEMO_CARDS } from './ui/home-demos';
 
 const LAYERS_W_KEY = 'formpath.layersW';
+const SEND_SLOTS = 12;
 const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 function stored(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } }
 function store(key: string, value: string): void { try { localStorage.setItem(key, value); } catch { } }
@@ -501,7 +504,7 @@ export function startApp(): void {
     for (const n of allNodes(doc)) if (n.kind === 'text') for (const s of n.spans) { const k = `${s.style.font}|${s.style.style}`; if (!seen.has(k)) { seen.add(k); void ensureFace(s.style.font, s.style.style); } }
   }
 
-  async function openFpth(data: ArrayBuffer, name: string, libraryName: string | null = null): Promise<void> {
+  async function readFpth(data: ArrayBuffer, name: string): Promise<{ doc: Doc; assets: Map<string, Blob> }> {
     const files = await unzip(data);
     const mk = [...files.keys()].find((k) => /(^|\/)manifest\.json$/.test(k));
     if (!mk) throw new Error(`${name} is not a formpath project (no manifest.json).`);
@@ -509,7 +512,11 @@ export function startApp(): void {
     const manifest = JSON.parse(new TextDecoder().decode(files.get(mk))) as Record<string, unknown>;
     const doc = docFromManifest(manifest), assets = new Map<string, Blob>();
     for (const key of Object.keys(doc.images)) { const b = files.get(`${prefix}images/${key}`); if (b) assets.set(key, new Blob([b as Uint8Array<ArrayBuffer>], { type: doc.images[key].mime })); }
-    adopt(doc, name.replace(/\.fpth$/i, ''), assets, libraryName);
+    return { doc, assets };
+  }
+  async function openFpth(data: ArrayBuffer, name: string, libraryName: string | null = null): Promise<void> {
+    const r = await readFpth(data, name);
+    adopt(r.doc, name.replace(/\.fpth$/i, ''), r.assets, libraryName);
   }
 
   async function openOpened(o: OpenedProject, libraryName: string | null): Promise<void> {
@@ -573,6 +580,13 @@ export function startApp(): void {
       const r = dxfToDoc(file, o, title);
       return { doc: r.doc, assets: new Map(), title, note: sentences(how ? `Opened ${f.name} through ${how}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.` : `Opened ${f.name}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.`, r.skipped.length ? `Left out: ${listed(r.skipped)}.` : '') };
     }
+    if (/\.(cdr|cmx)$/.test(lower)) {
+      const r = await api.drawingPages(f), left = [...r.warnings], pages = [];
+      for (const [i, p] of r.pages.entries()) { const s = await importSvg(p.svg, title); left.push(...s.leftOut); pages.push({ doc: s.doc, assets: s.assets, width: p.width, height: p.height, unit: p.unit, name: `Page ${i + 1}` }); }
+      if (!pages.length) throw new Error('The drawing has no pages.');
+      const all = joinPages(pages, blankDoc(612, 792, { title }));
+      return { ...all, title, note: sentences(pages.length === 1 ? `Opened ${f.name}: one page as an artboard.` : `Opened ${f.name}: ${pages.length} pages as artboards.`, left.length ? `Left out: ${listed([...new Set(left)].slice(0, 4))}` : '') };
+    }
     const data = await f.arrayBuffer(), native = readEpsNative(data);
     if (native) return { doc: docFromManifest(native.manifest), assets: native.assets, title, note: '' };
     const r = await readEpsVector(data, title);
@@ -607,7 +621,7 @@ export function startApp(): void {
       for (const f of files) {
         try {
           const lower = f.name.toLowerCase();
-          if (/\.(dxf|dwg|eps|epsf|ps)$/.test(lower)) { const r = await readForeign(f, dxf); if (r) { adopt(r.doc, r.title, r.assets); if (r.note) toast(r.note); } continue; }
+          if (/\.(dxf|dwg|eps|epsf|ps|cdr|cmx)$/.test(lower)) { const r = await readForeign(f, dxf); if (r) { adopt(r.doc, r.title, r.assets); if (r.note) toast(r.note); } continue; }
           if (MODEL_FILE.test(lower)) { await openModel(f, partsNow()); continue; }
           if (placeKind(lower) === 'psd' || placeKind(lower) === 'tiff') { await openRaster(f, dxf !== null); continue; }
           if (lower.endsWith('.fpth')) await openFpth(await f.arrayBuffer(), f.name);
@@ -674,7 +688,7 @@ export function startApp(): void {
     if (MODEL_FILE.test(f.name)) return placeModel(f, at, partsNow(), width);
     if (placeKind(f.name)) { const r = await placeSpecial(engine, { blob: f, name: f.name }, at, width, placing, placeDeps); if (r.notes.length) toast(r.notes.join(' ')); return r.id; }
     const v = p.viewport, center = v.toDoc(v.centerX, v.height / 2);
-    const foreign = /\.(dxf|dwg|eps|epsf|ps)$/i.test(f.name);
+    const foreign = /\.(dxf|dwg|eps|epsf|ps|cdr|cmx)$/i.test(f.name);
     if (foreign || /\.svgz?$/i.test(f.name) || f.type === 'image/svg+xml') {
       const r = foreign ? await readForeign(f, dxf) : await importSvg(await svgText(f), f.name);
       if (!r) return null;
@@ -1187,11 +1201,19 @@ export function startApp(): void {
   const shortcuts = new ShortcutsDialog(commands, () => toolList().filter((t) => t.shortcut).map((t) => ({ label: t.label, key: t.shortcut as string })));
   const about = new AboutDialog();
   const help = new HelpDialog();
-  const placeInput = el<HTMLInputElement>('<input type="file" accept="image/*,.svg,.svgz,.eps,.epsf,.dxf,.dwg,.obj,.mtl,.glb,.gltf,.bin,.pdf,.ai,.psd,.psb,.tif,.tiff" multiple hidden>');
+  const placeInput = el<HTMLInputElement>('<input type="file" accept="image/*,.svg,.svgz,.eps,.epsf,.dxf,.dwg,.cdr,.cmx,.obj,.mtl,.glb,.gltf,.bin,.pdf,.ai,.psd,.psb,.tif,.tiff" multiple hidden>');
   document.body.appendChild(placeInput);
   placeInput.addEventListener('change', () => { const fs = splitParts(Array.from(placeInput.files ?? [])); placeInput.value = ''; void engine.task(async () => { for (const f of fs) { try { await placeFile(f, null, null); } catch (err) { toast(`${f.name}: ${message(err)}`, 'error'); } } }); });
 
+  const formLinks = new FormLinks({
+    engine, faces: loadFaces, endTyping: () => typing.end(),
+    open: (f) => openFiles([f]), place: (f) => placeFile(f, null, null),
+    readFpth: (data) => readFpth(data, 'project.fpth'),
+    zip: (p) => { const { manifest, files } = serialize(p); return zipFiles([{ name: 'manifest.json', blob: new Blob([JSON.stringify(manifest)], { type: 'application/json' }) }, ...files.map((f) => ({ name: `images/${f.name}`, blob: f.blob }))]); },
+  });
+
   const agents = new AgentBridge(engine, {
+    formApps: (a) => (a ? formLinks.tool(a) : formLinks.describe()),
     userLibraries: () => ({ swatches: userSwatchLibraries(), brushes: userBrushLibraries(), symbols: userSymbolLibraries() }),
     consent: outsideAgents,
     note: (t) => { if (!demoOpening) status.setEngine(t); },
@@ -1778,6 +1800,11 @@ export function startApp(): void {
     ...Array.from({ length: 12 }, (_, i) => { const dev = (): ProfileInfo | undefined => profileList().filter((p) => p.space === 'CMYK')[i]; return { id: `proof-profile-${i}`, label: () => dev()?.name ?? '', enabled: () => has() && !!dev(), checked: () => { const d = dev(); return !!d && proofPresetOn(engine, d); }, run: () => { const d = dev(); if (d) void proofPreset(engine, d); } }; }),
     { id: 'ink-manager', label: 'Ink Manager...', group: 'Window', description: 'Opens the Ink Manager to choose which process and spot inks print, convert spot inks to process, or alias one spot ink to another; the choices drive separations, Separations Preview and PDF export.', enabled: has, run: () => openInkManager() },
     { id: 'proof-colors', label: 'Proof Colors', enabled: has, checked: () => isProofing(), run: () => void toggleProofColors(engine) },
+    ...(onAndroid() ? [] : [
+      ...Array.from({ length: SEND_SLOTS }, (_, i) => ({ id: `send-to-${i}`, label: () => { const a = formLinks.targets()[i]; return a ? formLinks.labelOf(a) : ''; }, group: 'File', description: 'Sends the selection or the artboard to this Form app, which asks the person there before it opens it. A window opens to choose what goes and how.', mutates: false, enabled: () => has() && !!formLinks.targets()[i], run: () => { const a = formLinks.targets()[i]; if (a) void formLinks.ask(a); } })),
+      { id: 'send-to-none', label: 'No Other Form App Found', group: 'File', mutates: false, enabled: () => false, run: () => undefined },
+      { id: 'send-back', label: () => formLinks.returnLabel(), mutates: false, enabled: () => !!formLinks.returnAddress(), run: () => void formLinks.say(() => formLinks.sendBack()) },
+    ]),
     { id: 'send-nodemode', label: 'Send to NodeMode', enabled: has, run: () => void engine.task(async () => { const p = engine.current; if (!p) return; try { const r = exportRegion(p, p.activeArtboard); const b = await exportRaster(p, { region: r, scale: 2, format: 'png', quality: 1, transparent: true }); const res = await api.sendToNodeMode(loadPrefs().nodemodeUrl, p.name, [{ name: p.name, kind: 'image', width: Math.round(r.w * 2), height: Math.round(r.h * 2) }], [{ name: '0.png', blob: b }]); toast(res.placed ? 'Sent to NodeMode: the artwork is on its canvas.' : res.detail ?? 'Uploaded to NodeMode.'); } catch (err) { toast(message(err), 'error'); } }) },
 
     { id: 'undo', label: () => (engine.current?.history.undoName ? `Undo ${vtx(engine.current.history.undoName)}` : 'Undo'), keys: ['Mod+Z'], enabled: () => !!engine.current?.history.canUndo, run: () => { typing.end(); engine.undo(); } },
@@ -2148,7 +2175,7 @@ export function startApp(): void {
   }
 
   const menus: MenuDef[] = [
-    { label: 'File', items: () => ['new', 'open', 'open-file', ...(recent.length ? [{ label: 'Open Recent', items: [...recent.map((_, i) => `recent-${i}`), '-', 'clear-recent'] }] : []), '-', 'close-tab', 'save', 'save-as', 'download-project', ...(onAndroid() ? ['android-share'] : []), '-', 'place', 'place-linked', '-', { label: 'Automate', items: ['play-action', 'action-batch', '-', 'history-new-document', 'history-options'] }, '-', { label: 'Export', items: ['export-screens', 'export-as', '-', 'export-svg', 'export-pdf', 'export-eps', 'export-dxf', 'export-dwg', 'export-png', 'export-png8', 'export-gif', 'export-jpg', 'export-webp', 'export-bmp', 'export-psd', 'export-tiff', '-', 'collect-single', 'collect-multiple'] }, '-', 'package', 'document-setup', { label: 'Document Color Mode', items: ['mode-rgb', 'mode-cmyk'] }, '-', 'send-nodemode', 'print'] },
+    { label: 'File', items: () => ['new', 'open', 'open-file', ...(recent.length ? [{ label: 'Open Recent', items: [...recent.map((_, i) => `recent-${i}`), '-', 'clear-recent'] }] : []), '-', 'close-tab', 'save', 'save-as', 'download-project', ...(onAndroid() ? ['android-share'] : []), '-', 'place', 'place-linked', '-', { label: 'Automate', items: ['play-action', 'action-batch', '-', 'history-new-document', 'history-options'] }, '-', { label: 'Export', items: ['export-screens', 'export-as', '-', 'export-svg', 'export-pdf', 'export-eps', 'export-dxf', 'export-dwg', 'export-png', 'export-png8', 'export-gif', 'export-jpg', 'export-webp', 'export-bmp', 'export-psd', 'export-tiff', '-', 'collect-single', 'collect-multiple'] }, '-', 'package', 'document-setup', { label: 'Document Color Mode', items: ['mode-rgb', 'mode-cmyk'] }, '-', ...(onAndroid() ? [] : [{ label: 'Send To', items: [...(formLinks.targets().length ? formLinks.targets().slice(0, SEND_SLOTS).map((_, i) => `send-to-${i}`) : ['send-to-none'])] }, 'send-back']), 'send-nodemode', 'print'] },
     { label: 'Edit', items: ['undo', 'redo', '-', 'cut', 'copy', 'paste', 'paste-front', 'paste-back', 'paste-in-place', 'paste-on-selected-artboards', 'clear', '-', 'find-replace', { label: 'Spelling', items: ['auto-spell-check', 'check-spelling', 'spelling-dictionary'] }, '-', 'color-settings', 'assign-profile', 'convert-to-profile', '-', { label: 'Edit Colors', items: ['recolor', ...(prefs.showGenerative ? ['generative-recolor'] : []), '-', 'colors-invert', 'colors-grayscale', 'colors-cmyk', 'colors-rgb'] }, '-', 'shortcuts', 'settings'] },
     { label: 'Object', items: () => [
       { label: 'Transform', items: ['transform-again', '-', 'move-dialog', 'rotate-dialog', 'reflect-dialog', 'scale-dialog', 'shear-dialog', '-', 'transform-each', '-', 'toggle-scale-corners', 'reset-bounding-box'] },
@@ -2205,6 +2232,7 @@ export function startApp(): void {
     void native.build().catch(() => toast('The menu bar could not be built; every command is still in Search commands at the top of the window.', 'error'));
     for (const ev of ['active', 'doc', 'selection', 'history', 'tool'] as const) engine.on(ev, () => native.refresh());
     engine.on('projects', () => { void native.build().catch(() => undefined); });
+    formLinks.onChange = () => { void native.build().catch(() => undefined); };
     shortcuts.onSaved = () => { void native.build().catch(() => undefined); };
   }
   contextMenu.setItems(['undo', 'redo', '-', 'cut', 'copy', 'paste', 'paste-in-place', '-', 'group', 'ungroup', 'ungroup-all', 'isolate', '-', { label: 'Transform', items: ['transform-again', '-', 'move-dialog', 'rotate-dialog', 'reflect-dialog', 'scale-dialog', 'shear-dialog', 'transform-each', '-', 'reset-bounding-box'] }, { label: 'Arrange', items: ['bring-to-front', 'bring-forward', 'send-backward', 'send-to-back', 'send-to-layer'] }, { label: 'Select', items: ['select-above', 'select-below'] }, '-', 'make-clip', 'release-clip', 'compound-make', 'create-outlines', 'outline-stroke', 'expand-appearance', '-', 'collect-layer', 'new-symbol', { label: 'Collect for Export', items: ['collect-single', 'collect-multiple'] }, '-', 'clear']);
@@ -2397,7 +2425,7 @@ export function startApp(): void {
       if (!p.modified && !whole) { if (keptAt.delete(p.id)) await recovery.drop(p.id); continue; }
       const key = `${p.history.revision}:${p.modified}:${p.libraryName ?? ''}:${p.name}`;
       if (keptAt.get(p.id) === key) continue;
-      try { const { manifest, files } = serialize(p); if (await recovery.keep({ id: p.id, name: p.name, savedAt: Date.now(), manifest, files, modified: p.modified, libraryName: p.libraryName })) keptAt.set(p.id, key); }
+      try { const { manifest, files } = serialize(p); if (await recovery.keep({ id: p.id, name: p.name, savedAt: Date.now(), manifest, files, modified: p.modified, libraryName: p.libraryName, link: formLinks.keep(p) })) keptAt.set(p.id, key); }
       catch (err) { errorLog.add('Recovery copy', message(err)); }
     }
     for (const id of [...keptAt.keys()]) if (!engine.projects.some((p) => p.id === id)) { keptAt.delete(id); await recovery.drop(id); }
@@ -2409,7 +2437,7 @@ export function startApp(): void {
   engine.on('projects', keepSoon);
   languageHooks.beforeSwitch = async () => {
     for (const p of engine.projects) {
-      try { const { manifest, files } = serialize(p); await recovery.keep({ id: p.id, name: p.name, savedAt: Date.now(), manifest, files, modified: p.modified, libraryName: p.libraryName }); }
+      try { const { manifest, files } = serialize(p); await recovery.keep({ id: p.id, name: p.name, savedAt: Date.now(), manifest, files, modified: p.modified, libraryName: p.libraryName, link: formLinks.keep(p) }); }
       catch (err) { errorLog.add('Recovery copy', message(err)); }
     }
     try { localStorage.setItem(SESSION, JSON.stringify({ order: engine.projects.map((p) => p.id), active: engine.current?.id ?? null })); sessionStorage.setItem('formpath.langswitch', '1'); } catch { }
@@ -2421,6 +2449,7 @@ export function startApp(): void {
       for (const k of Object.keys(doc.images)) { const b = byName.get(k); if (b) assets.set(k, b); }
       adopt(doc, name, assets, r.libraryName ?? null);
       const p = engine.current;
+      if (p) formLinks.restore(p, r.link);
       if (p && r.modified !== false) p.history.markUnsaved();
       engine.emit('projects', null);
       return true;
@@ -2451,6 +2480,6 @@ export function startApp(): void {
 
   const faces = Promise.all(['400', '500', '600'].map((w) => document.fonts.load(`${w} 12px Inter`))).catch(() => undefined);
   const openedByShell = (): void => { void import('@tauri-apps/api/core').then(async ({ invoke }) => { for (const [id, name] of await invoke<[number, string][]>('opened_take')) { try { await openFiles([new File([await invoke<ArrayBuffer>('opened_read', { id })], name)]); } catch (err) { toast(`${name}: ${message(err)}`, 'error'); } } }).catch(() => undefined); };
-  void Promise.race([faces, new Promise((r) => window.setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => { revealApp(); void announceDesktopEntry(); void offerRecovery().finally(() => { if (!('__TAURI_INTERNALS__' in window)) return; (window as unknown as { formpathOpened?: () => void }).formpathOpened = openedByShell; openedByShell(); }); }));
+  void Promise.race([faces, new Promise((r) => window.setTimeout(r, 2500))]).then(() => requestAnimationFrame(() => { revealApp(); void announceDesktopEntry(); void offerRecovery().finally(() => { if (!onAndroid()) formLinks.start(); if (!('__TAURI_INTERNALS__' in window)) return; (window as unknown as { formpathOpened?: () => void }).formpathOpened = openedByShell; openedByShell(); }); }));
   void plainText; void hex;
 }
