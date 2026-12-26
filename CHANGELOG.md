@@ -2,6 +2,16 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.78.1 · 2026-12-26
+
+Fixes in the shared drawing tools: formvector 0.6.1.
+
+- **The Blob Brush, Pencil and Paintbrush no longer shoot lines across the artboard** while you draw or when you let go.
+- **The Pencil starts where you press.** It could jump to the edge or the middle of another object, and pink guides stood on the artboard while the line was drawn.
+- **The turning point stays where it is** while you rotate, size or slant, and with Undo and Redo. It moved a little with every turn, so the next one went round another place.
+- Rotate and Shear in Properties go round the turning point when you have moved it.
+- Not verified: a pen tablet, macOS, Windows, and an installed package.
+
 ## 0.78.0 · 2026-12-25
 
 formpath has the same vector tools as FormMorpheus's Vector Studio again: formvector 0.6.0, from 0.3.4.

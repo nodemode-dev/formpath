@@ -231,6 +231,13 @@ Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside fo
 
 ## src/app.ts
 
+### formvector.json · formvector 0.6.1
+- refers-to: formvector.json; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt
+- kind: fix (videos of a FormMorpheus tester)
+- logged: v0.78.1 · 2026-12-26
+
+The lines that shot out of a brush stroke, the Pencil's jump to other objects and the wandering turning point sat in the shared library, so formpath had them too. The third part of that release, turns inside a stretched block, does nothing here: formpath shows its document as it is, and `Engine.shown` stays null.
+
 ### formvector.json, src/app.ts, src/i18n, ../setup/i18n.py · formvector 0.6.0, from 0.3.4
 - refers-to: formvector.json; src/app.ts :: contextMenu, BrushesPanel, brush-new, brush-options, brush-style-new; src/ui/panels/stroke.ts :: BrushesPanel (removed); src/i18n/keys.json, locales; ../setup/i18n.py :: VECTOR_UNUSED, harvest; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt; ../docs/MANUAL.md; ../.docs/wiki
 - kind: feat (a tester's report: the brush lists differ between formpath and FormMorpheus)
