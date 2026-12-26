@@ -5,11 +5,12 @@ import { allNodes, findNode, inDocOrder, makeLayer, newDoc, newId, removeNodes, 
 import { isEmptyRect, mul, scaleAbout, translate } from '@formai/vector/engine/geometry';
 import { transformNode } from '@formai/vector/engine/transform';
 import { UNIT_PT } from '@formai/vector/engine';
-import type { LinkAddress } from './api';
+import type { LinkAddress, LinkPlaced } from './api';
 
 export interface SentObject { ids: string[]; artboard?: string; x: number; y: number; w: number; h: number }
 export interface Arrived { doc: Doc; assets: Map<string, Blob> }
 export type SendScope = 'selection' | 'artboard';
+const MARKS = 8;
 
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -172,13 +173,24 @@ export function replaceSent(engine: Engine, home: Project, sent: SentObject, fro
   return engine.edit(label, (doc) => ({ doc: updateNodes(got.merge(doc), ids, (n) => spots.get(n.id) ?? null), select: placed })) ? placed : [];
 }
 
-export function placeArrived(engine: Engine, from: Arrived, label: string, name: string): string | null {
+export function placeArrived(engine: Engine, from: Arrived, label: string, name: string): { id: string; at: Omit<LinkPlaced, 'back'> } | null {
   const p = engine.current, art = artOf(from.doc), board = from.doc.artboards[0];
   if (!p || !art.length || !board) return null;
   const v = p.viewport, c = v.toDoc(v.centerX, v.height / 2);
   const got = bring(p, p.doc, from, art.map((n) => transformNode(n, translate(c.x - board.x - board.w / 2, c.y - board.y - board.h / 2))));
   for (const [k, b] of got.assets) p.assets.set(k, b);
-  return engine.addNodes(label, [got.nodes.length === 1 ? got.nodes[0] : groupOf(got.nodes, name)], { first: (d) => got.merge(d) })[0] ?? null;
+  const id = engine.addNodes(label, [got.nodes.length === 1 ? got.nodes[0] : groupOf(got.nodes, name)], { first: (d) => got.merge(d) })[0];
+  if (!id) return null;
+  const marks = got.nodes.slice(0, MARKS).map((n): [string, number, number] => { const b = visualBounds(p.doc, n); return [n.id, b.x, b.y]; });
+  return { id, at: { board: { x: c.x - board.w / 2, y: c.y - board.h / 2, w: board.w, h: board.h }, marks } };
+}
+
+export function boardNow(p: Project, at: Omit<LinkPlaced, 'back'>): Rect | null {
+  for (const [id, x, y] of at.board ? at.marks ?? [] : []) {
+    const n = findNode(p.doc, id), b = n ? visualBounds(p.doc, n) : null;
+    if (b && at.board && !isEmptyRect(b)) return { ...at.board, x: at.board.x + b.x - x, y: at.board.y + b.y - y };
+  }
+  return null;
 }
 
 export function pictureDoc(blob: Blob, w: number, h: number, name: string): Arrived {

@@ -23,7 +23,8 @@ export function consentOffers(item: BridgeItem): Array<'deny' | 'once' | 'always
 }
 export type LinkKind = 'vector' | 'picture' | 'layout';
 export interface LinkAddress { app: string; document: string; object: string }
-export interface LinkKept { document?: LinkAddress; objects?: Array<[string, LinkAddress]> }
+export interface LinkPlaced { back: LinkAddress; board?: { x: number; y: number; w: number; h: number }; marks?: Array<[string, number, number]> }
+export interface LinkKept { document?: LinkAddress; objects?: Array<[string, LinkPlaced]> }
 export interface LinkApp { app: string; name: string; running: boolean; accepts: Array<{ kind: string; formats: string[] }> }
 export interface LinkParcel { id: string; from: string; kind: string; title: string; files: Array<{ name: string; format: string }>; back: LinkAddress | null; returned: boolean }
 export interface DrawingPages { pages: Array<{ svg: string; width: number; height: number; unit: string }>; warnings: string[] }
@@ -150,6 +151,7 @@ export const api = {
     return { bytes: new Uint8Array(await res.arrayBuffer()), converter: res.headers.get('X-Converter') ?? 'a DWG converter' };
   },
   async drawingPages(file: File): Promise<DrawingPages> { return json(await request('/io/vector-import', { method: 'POST', body: form({ name: file.name }, [{ name: file.name, blob: file }], 'file') })); },
+  async installDrawingReader(): Promise<void> { await request('/io/vector-import/install', { method: 'POST' }); },
 
   async linkApps(): Promise<LinkApp[]> { return (await json<{ apps: LinkApp[] }>(await request('/link/apps'))).apps; },
   async linkInbox(): Promise<LinkParcel[]> { return (await json<{ parcels: LinkParcel[] }>(await request('/link/inbox'))).parcels; },

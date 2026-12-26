@@ -2,8 +2,8 @@ import { findNode, nodeLabel } from '@formai/vector/engine/doc';
 import type { Doc, Engine } from '@formai/vector/engine';
 import type { Project } from '@formai/vector/engine/project';
 import { askForm } from '@formai/vector/ui/kit';
-import { api, type FilePart, type LinkAddress, type LinkApp, type LinkKept, type LinkKind, type LinkParcel } from '../io/api';
-import { homeOf, outgoing, outgoingWhole, pictureDoc, placeArrived, readAddress, replaceSent, writeAddress, type Arrived, type SendScope } from '../io/form-link';
+import { api, type FilePart, type LinkAddress, type LinkApp, type LinkKept, type LinkKind, type LinkParcel, type LinkPlaced } from '../io/api';
+import { boardNow, homeOf, outgoing, outgoingWhole, pictureDoc, placeArrived, readAddress, replaceSent, writeAddress, type Arrived, type SendScope } from '../io/form-link';
 import { exportPdf } from '../io/pdf';
 import { exportRaster } from '../io/raster';
 import { exportSvg, importSvg } from '../io/svg';
@@ -34,12 +34,13 @@ export class FormLinks {
   private parcels: LinkParcel[] = [];
   private readonly notices = new Map<string, { key: string; close: () => void }>();
   private readonly documents = new WeakMap<Project, LinkAddress>();
-  private readonly objects = new WeakMap<Project, Map<string, LinkAddress>>();
+  private readonly objects = new WeakMap<Project, Map<string, LinkPlaced>>();
   private readonly busy = new Set<string>();
   private readonly closed = new Set<string>();
   private asking: Promise<void> | null = null;
 
   constructor(private readonly deps: LinkDeps) {}
+  get engine(): Engine { return this.deps.engine; }
 
   start(): void {
     void this.look();
@@ -66,17 +67,17 @@ export class FormLinks {
   }
 
   targets(): LinkApp[] { return this.apps.filter((a) => this.kindsFor(a).length).sort((a, b) => Number(b.running) - Number(a.running)); }
-  labelOf(a: LinkApp): string { return a.running ? a.name : `${a.name} (Open First)`; }
+  labelOf(a: LinkApp): string { return a.running ? a.name : `Open ${a.name} First`; }
   private nameOf(app: string): string { return this.apps.find((a) => a.app === app)?.name ?? app; }
 
   returnAddress(p: Project | null = this.deps.engine.current): { back: LinkAddress; ids: string[] | null } | null {
     if (!p) return null;
     const placed = this.objects.get(p), ids = this.deps.engine.targetIds();
-    for (const id of ids) { const back = placed?.get(id); if (back) return { back, ids: [id] }; }
+    for (const id of ids) { const back = placed?.get(id)?.back; if (back) return { back, ids: [id] }; }
     const back = this.documents.get(p);
     if (back) return { back, ids: null };
     const alive = [...(placed ?? [])].filter(([id]) => !!findNode(p.doc, id));
-    return alive.length === 1 ? { back: alive[0][1], ids: [alive[0][0]] } : null;
+    return alive.length === 1 ? { back: alive[0][1].back, ids: [alive[0][0]] } : null;
   }
   returnLabel(): string { const r = this.returnAddress(); return r ? `Send Back to ${this.nameOf(r.back.app)}` : 'Send Back'; }
 
@@ -118,7 +119,7 @@ export class FormLinks {
     const { engine } = this.deps, p = engine.current;
     this.deps.endTyping();
     if (!p) return { ok: false, text: 'No document is open.' };
-    if (!this.kindsFor(app).some(([k]) => k === kind)) return { ok: false, text: `${app.name} does not take that kind of artwork.` };
+    if (!this.kindsFor(app).some(([k]) => k === kind)) return { ok: false, text: `${app.name} does not take this.` };
     const out = outgoing(engine, scope, artboard, ids);
     if (!out) return { ok: false, text: scope === 'selection' ? 'Select something to send first.' : 'There is nothing on this artboard to send.' };
     const to = await this.ready(app);
@@ -131,8 +132,10 @@ export class FormLinks {
   async sendBack(): Promise<LinkResult> {
     const { engine } = this.deps, p = engine.current, at = this.returnAddress(p);
     this.deps.endTyping();
-    if (!p || !at) return { ok: false, text: 'Nothing here came from another app, so there is nowhere to send it back to.' };
-    const out = at.ids ? outgoing(engine, 'selection', 0, at.ids)?.part : outgoingWhole(p);
+    if (!p || !at) return { ok: false, text: 'There is nothing to send back.' };
+    const out = at.ids ? outgoing(engine, 'selection', 0, at.ids)?.part : outgoingWhole(p), kept = at.ids ? this.objects.get(p)?.get(at.ids[0]) : undefined;
+    const board = kept ? boardNow(p, kept) : null;
+    if (out && board) out.doc = { ...out.doc, artboards: out.doc.artboards.map((a) => ({ ...a, ...board })) };
     if (!out) return { ok: false, text: 'There is nothing to send back.' };
     const files = await this.filesOf(out, 'vector', []), name = this.nameOf(at.back.app);
     const r = await api.linkSend(at.back.app, 'vector', plain(at.ids ? nodeLabel(findNode(p.doc, at.ids[0]) ?? p.doc.layers[0]) : p.name), at.back, files);
@@ -235,21 +238,21 @@ export class FormLinks {
   async place(p: LinkParcel): Promise<boolean> {
     const { engine } = this.deps, { file, format } = await this.fileOf(p), home = engine.current;
     if (!home) return false;
-    let id: string | null = null;
+    let id: string | null = null, at: Omit<LinkPlaced, 'back'> = {};
     if (format === 'fpth' || format === 'svg') {
-      const from = await this.read(file, format);
-      id = placeArrived(engine, from, `Place from ${this.nameOf(p.from)}`, p.title || file.name);
+      const from = await this.read(file, format), placed = placeArrived(engine, from, `Place from ${this.nameOf(p.from)}`, p.title || file.name);
+      if (placed) { id = placed.id; at = placed.at; }
       this.deps.faces(from.doc);
     } else id = await this.deps.place(file);
     if (!id) { toast('There is nothing in it to place.', 'error'); return false; }
-    if (p.back && !p.returned) this.objects.set(home, new Map([...(this.objects.get(home) ?? []), [id, p.back]]));
+    if (p.back && !p.returned) this.objects.set(home, new Map([...(this.objects.get(home) ?? []), [id, { back: p.back, ...at }]]));
     engine.emit('selection', null);
     return true;
   }
 
   async replace(p: LinkParcel): Promise<boolean> {
     const { engine } = this.deps, home = this.homeFor(p), sent = readAddress(p.back?.object);
-    if (!home || !sent) { toast('The original is no longer open. Open its document, or choose Open.', 'error'); return false; }
+    if (!home || !sent) return false;
     const { file, format } = await this.fileOf(p), from = await this.read(file, format);
     this.deps.endTyping();
     const ids = replaceSent(engine, home, sent, from, `Replace from ${this.nameOf(p.from)}`, PICTURES.includes(format));
@@ -258,28 +261,5 @@ export class FormLinks {
     engine.repaint();
     toast('Replaced the original. Undo brings it back.');
     return true;
-  }
-
-  async tool(a: Record<string, unknown>): Promise<LinkResult> {
-    await this.look();
-    const app = this.targets().find((x) => x.app === a.app || x.name.toLowerCase() === String(a.app ?? '').toLowerCase());
-    if (a.back === true) return this.returnAddress() ? this.sendBack() : { ok: false, text: 'Nothing here came from another app, so there is nowhere to send it back to.' };
-    if (!app) return { ok: false, text: `No Form app called ${String(a.app ?? '')} takes artwork here. form_apps lists the ones that do.` };
-    if (!app.running) return { ok: false, text: `${app.name} is not running. Ask the person to open it, or to choose it in File > Send To, then retry.` };
-    const kinds = this.kindsFor(app), kind = (a.kind as LinkKind | undefined) ?? kinds[0][0];
-    const ids = Array.isArray(a.ids) ? a.ids.map(String) : undefined, scope = (a.scope as SendScope | undefined) ?? (ids || this.deps.engine.hasSelection ? 'selection' : 'artboard');
-    return this.send(app, kind, scope, Number(a.artboard ?? this.deps.engine.current?.activeArtboard ?? 0), ids);
-  }
-
-  async describe(): Promise<LinkResult> {
-    await this.look();
-    const apps = this.targets().map((x) => ({ app: x.app, name: x.name, running: x.running, kinds: this.kindsFor(x).map(([k]) => k) }));
-    const waiting = this.parcels.map((p) => ({ from: p.from, title: p.title, kind: p.kind, returned: p.returned }));
-    const back = this.returnAddress();
-    return {
-      ok: true,
-      text: `${apps.length ? `Apps that take artwork from formpath: ${apps.map((x) => `${x.app} (${x.kinds.join(', ')}${x.running ? '' : '; not running'})`).join(', ')}.` : 'No other Form app here takes artwork from formpath.'}${waiting.length ? ` ${waiting.length} waiting for the person to open, place or decline.` : ''}${back ? ` The art here came from ${back.back.app}; send_to_app with back true returns it.` : ''}`,
-      data: { apps, waiting, returns_to: back?.back.app ?? null },
-    };
   }
 }

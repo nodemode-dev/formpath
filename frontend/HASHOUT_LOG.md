@@ -5989,3 +5989,27 @@ Text in Chat can be copied but not typed, so the module alone would take Copy aw
 - logged: v0.77.1, before its release · 2026-12-23 · no version change
 
 Six advisories (high) cover domutils 4.0.2 and older, and `npm audit` failed CI on them. domutils comes with linkedom, which only `tests/` uses; nothing of it is in the window or the installers. linkedom 0.18.14 and the newer 0.18.15 ask for htmlparser2 10, which holds the old domutils 3, so `overrides` gives linkedom htmlparser2 12.0.0. The lockfile is npm's output: domutils 4.1.2, dom-serializer 3.2.0 with entities 9.0.0 under it, and the six packages nested under htmlparser2 10 are gone. `npm update domutils` changes nothing, because dom-serializer has to move with it; both entries were taken out of the lockfile and `npm install --package-lock-only` wrote them again. The override can go once linkedom asks for a newer htmlparser2 itself. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm test` (71 passed, 1 skipped, as before), `npm run build`, `python setup/notices.py --check`.
+
+### src/ui/link.ts, src/io/form-link.ts, src/automation/form-apps.ts, src/ui/toast.ts, src/app.ts, src/io/recovery.ts · Send To, Send Back and what other Form apps send
+- refers-to: src/ui/link.ts :: FormLinks; src/io/form-link.ts :: outgoing, bring, replaceSent, placeArrived, boardNow, writeAddress; src/automation/form-apps.ts :: sendToApp, describeFormApps; src/ui/toast.ts :: holdNotice; src/app.ts :: formLinks, send-to-0 to send-to-11, send-back
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+What is sent is a part of the document: a Project with one artboard (the selection's visible bounds, or the artboard) and only the objects on it, with their ids and coordinates kept. The SVG, .fpth, PNG and PDF writers then work on it unchanged. Symbols, swatches and brushes stay whole; pictures nobody uses are left out.
+
+The return address is formlink's `back`: the document id, and JSON with the object ids and the region. formlink allows 512 characters, so a longer list of ids is kept in localStorage under a short name (the last 40). When a document was closed and opened again its id is new, so the home is then any open document that still holds one of the objects. With none open the notice offers Open and Place in place of Replace Original.
+
+replaceSent matches by the answer's artboard corner, never by the art's bounds, so art that grew does not shift. Objects that come back with their own id go where they were in the stack, new ones above their neighbour. An answer without our ids (another app's SVG or a PNG) becomes one object that takes the id of the topmost original, so a second answer still finds it. Ids, definitions and pictures that clash with what stays are renamed by walking plain values, and only definitions the art names are merged. All of it is one edit.
+
+A placed parcel has no artboard of its own, so placeArrived keeps where the sender's artboard lay and the places of up to eight children; boardNow follows whichever child is left. Bounds alone failed: art that did not start at the artboard's corner came back moved to it.
+
+A parcel is taken only when the person chooses Open, Place or Replace Original, and is put back if that fails. The notice is a toast with `is-held`, which neither the timer nor the limit of four removes. It is prepended, so passing toasts do not move it.
+
+The window asks the engine every 4 s while it is visible. The agents' wording is in src/automation, which the translation harvest skips.
+
+### src/app.ts, src/io/form-link.ts · .cdr and .cmx
+- refers-to: src/app.ts :: readForeign; src/io/form-link.ts :: joinPages
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+The engine gives one SVG per page and its size in inches. joinPages puts the pages side by side, 36 pt apart, one artboard and one layer each, and scales each to the size the program reported. They go through readForeign, so opening, placing and dropping are the same path as DXF.

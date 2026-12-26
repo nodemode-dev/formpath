@@ -14,7 +14,7 @@ import { hex, solid, defaultGradient, NONE, toRgb, toCmyk, fill as fillItem, str
 import { fontsChanged, plainText, textNode } from '@formai/vector/engine/text';
 import { toolHost, toolList, type Tool } from '@formai/vector/tools/registry';
 import { setFontSource } from '@formai/vector/tools/host';
-import { api, type Capabilities, type OpenedProject } from './io/api';
+import { api, ApiError, type Capabilities, type OpenedProject } from './io/api';
 import { aliasesOf, ensureFace, families, installShaping, onFontsLoaded, outlineText, stylesOf, substituteNotes, systemFonts } from './io/fonts';
 import { exportPdf, readPdfNative } from './io/pdf';
 import { buildPrintPdf, printPdf } from './io/print';
@@ -94,6 +94,7 @@ import { askPlace } from './ui/place-dialog';
 import { FilePathDialog } from './ui/file-dialog';
 import { FormLinks } from './ui/link';
 import { joinPages } from './io/form-link';
+import { describeFormApps, sendToApp } from './automation/form-apps';
 import { areaTypeOptionsDialog, CharacterPanel, findReplaceDialog, GlyphsPanel, hyphenationDialog, justificationDialog, ParagraphPanel, pathTypeOptionsDialog, TabsPanel } from './ui/panels/type';
 import { TextStylesPanel } from './ui/panels/text-styles';
 import { FindFontDialog } from './ui/panels/find-font';
@@ -581,7 +582,15 @@ export function startApp(): void {
       return { doc: r.doc, assets: new Map(), title, note: sentences(how ? `Opened ${f.name} through ${how}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.` : `Opened ${f.name}: ${count(r.doc.layers.length, '{0} layer', '{0} layers')}.`, r.skipped.length ? `Left out: ${listed(r.skipped)}.` : '') };
     }
     if (/\.(cdr|cmx)$/.test(lower)) {
-      const r = await api.drawingPages(f), left = [...r.warnings], pages = [];
+      const r = await api.drawingPages(f).catch(async (err: unknown) => {
+        if (!(err instanceof ApiError) || err.status !== 424 || dxf) throw err;
+        if (!(await confirmAction('Install the drawing reader?', 'Opening .cdr and .cmx drawings needs a small separate program. formpath downloads it once from its own releases, checks it, and keeps it in the data folder.', 'Install'))) return null;
+        toast('Installing the drawing reader...');
+        await api.installDrawingReader();
+        return api.drawingPages(f);
+      });
+      if (!r) return null;
+      const left = [...r.warnings], pages = [];
       for (const [i, p] of r.pages.entries()) { const s = await importSvg(p.svg, title); left.push(...s.leftOut); pages.push({ doc: s.doc, assets: s.assets, width: p.width, height: p.height, unit: p.unit, name: `Page ${i + 1}` }); }
       if (!pages.length) throw new Error('The drawing has no pages.');
       const all = joinPages(pages, blankDoc(612, 792, { title }));
@@ -1213,7 +1222,7 @@ export function startApp(): void {
   });
 
   const agents = new AgentBridge(engine, {
-    formApps: (a) => (a ? formLinks.tool(a) : formLinks.describe()),
+    formApps: (a) => (a ? sendToApp(formLinks, a) : describeFormApps(formLinks)),
     userLibraries: () => ({ swatches: userSwatchLibraries(), brushes: userBrushLibraries(), symbols: userSymbolLibraries() }),
     consent: outsideAgents,
     note: (t) => { if (!demoOpening) status.setEngine(t); },

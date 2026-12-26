@@ -1416,7 +1416,7 @@ export class AgentBridge {
         }
         case 'form_apps': case 'send_to_app': {
           if (!this.deps.formApps) return fail('Other Form apps are not available here.');
-          if (name === 'send_to_app' && a.scope === 'selection') this.ids(a);
+          if (name === 'send_to_app' && a.back !== true && (Array.isArray(a.ids) || a.scope === 'selection')) this.ids(a);
           const r = await this.deps.formApps(name === 'form_apps' ? null : a);
           return r.ok ? text(r.text, r.data) : fail(r.text);
         }
