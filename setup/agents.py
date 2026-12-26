@@ -46,7 +46,7 @@ MIRRORED = (NAME, "formpath-skillset")
 LAUNCH = str(ROOT / ("formpath.bat" if os.name == "nt" else "formpath"))
 GROUPS = [
     ("Look", {"get_document", "get_image", "get_svg", "get_object"}),
-    ("Files and documents", {"new_document", "open_file", "save_project", "export_file", "switch_document", "place_image", "links", "document_setup"}),
+    ("Files and documents", {"new_document", "open_file", "save_project", "export_file", "switch_document", "place_image", "links", "form_apps", "send_to_app", "document_setup"}),
     ("Selecting", {"select", "select_same", "select_similar"}),
     ("Drawing", {"draw_path", "draw_shape", "edit_shape", "add_text", "edit_anchors", "add_dimension", "perspective"}),
     ("Paint and appearance", {"set_paint", "set_stroke", "set_appearance", "add_swatch", "swatch_library", "swatch_group", "color_harmony", "graphic_style"}),

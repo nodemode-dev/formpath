@@ -101,7 +101,7 @@ Interface in 26 languages, chosen in Preferences, Interface. What is covered and
 
 ## Built for agents
 
-The window, the terminal and the MCP server run the same command catalogue; the MCP server lists 93 tools.
+The window, the terminal and the MCP server run the same command catalogue; the MCP server lists 95 tools.
 
 ```sh
 ./formpath cli list                  # list the command catalogue from a terminal

@@ -14,8 +14,9 @@ import asyncio
 import logging
 import os
 
-from app.routers import batch, claude_code, color, commands, fonts, io, llm, mcp, nodemode, outlines, plugins, projects, spell, system, terminal
+from app.routers import batch, claude_code, color, commands, fonts, io, link, llm, mcp, nodemode, outlines, plugins, projects, spell, system, terminal
 from app.services import claude_code as claude_service, sessions
+from app.services import link as link_service
 from app.services import llm as llm_service
 from app.services import terminal as terminals
 
@@ -37,7 +38,9 @@ async def lifespan(_: FastAPI):
     sessions.prune()
     claude_service.sweep()
     terminals.bind(asyncio.get_running_loop())
+    link_service.announce()
     yield
+    link_service.withdraw()
     terminals.close_all()
     agent_key.withdraw()
 
@@ -60,6 +63,7 @@ app.include_router(llm.router)
 app.include_router(mcp.router)
 app.include_router(plugins.router)
 app.include_router(nodemode.router)
+app.include_router(link.router)
 app.include_router(batch.router)
 app.include_router(terminal.router)
 app.include_router(claude_code.router)

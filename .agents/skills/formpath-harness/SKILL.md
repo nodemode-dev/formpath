@@ -1,6 +1,6 @@
 ---
 name: formpath-harness
-description: Draws and edits vector artwork in formpath, the form family's vector illustration editor, through its MCP server, on the desktop and on Android. Use whenever someone asks to make a poster, flyer, logo, icon, badge, sticker, diagram, infographic, pattern or illustration; to combine, recolour, outline type or apply effects to vector shapes; or to open, save or export SVG, PDF, EPS, DXF, PNG or .fpth files in formpath, even when they never name formpath or MCP. Covers get_document, get_image, draw_shape, draw_path, add_text, set_paint, pathfinder, apply_effect, export_file and 84 more tools. Not for changing formpath's code; use formpath-skillset for that.
+description: Draws and edits vector artwork in formpath, the form family's vector illustration editor, through its MCP server, on the desktop and on Android. Use whenever someone asks to make a poster, flyer, logo, icon, badge, sticker, diagram, infographic, pattern or illustration; to combine, recolour, outline type or apply effects to vector shapes; or to open, save or export SVG, PDF, EPS, DXF, PNG or .fpth files in formpath, even when they never name formpath or MCP. Covers get_document, get_image, draw_shape, draw_path, add_text, set_paint, pathfinder, apply_effect, export_file and 86 more tools. Not for changing formpath's code; use formpath-skillset for that.
 ---
 
 # formpath-harness

@@ -58,6 +58,7 @@ export interface AgentDeps {
   placeFile(file: File, at: Pt | null, width: number | null, dxf?: Partial<DxfImportOptions> | null, placing?: PlaceOptions): Promise<string | null>;
   placeLinked?(path: string, at: Pt | null, width: number | null, placing?: PlaceOptions): Promise<string | null>;
   links?(a: Record<string, unknown>): Promise<{ ok: boolean; text: string; data?: Record<string, unknown> }>;
+  formApps?(a: Record<string, unknown> | null): Promise<{ ok: boolean; text: string; data?: Record<string, unknown> }>;
   projectBlob(): Promise<Blob | null>;
   exportBlob(format: 'svg' | 'pdf' | 'ai' | 'png' | 'png8' | 'gif' | 'bmp' | 'psd' | 'tiff' | 'jpeg' | 'webp' | 'eps' | 'dxf' | 'dwg', o: { raster?: Partial<RasterExtra>; scope: string; artboard?: number; scale: number; quality: number; transparent: boolean; outlineText: boolean; liveText?: boolean; standard?: PdfStandard; layers?: boolean; compression?: PdfCompression; security?: PdfSecurity; cmyk?: boolean; cad?: CadChoice; notes?: (note: string) => void }): Promise<Blob | null>;
   image(scope: string, artboard: number | undefined, maxSize: number, outline: boolean): Promise<Blob | null>;
@@ -1411,6 +1412,12 @@ export class AgentBridge {
         case 'links': {
           if (!this.deps.links) return fail('Links are not available here.');
           const r = await this.deps.links(a);
+          return r.ok ? text(r.text, r.data) : fail(r.text);
+        }
+        case 'form_apps': case 'send_to_app': {
+          if (!this.deps.formApps) return fail('Other Form apps are not available here.');
+          if (name === 'send_to_app' && a.back !== true && (Array.isArray(a.ids) || a.scope === 'selection')) this.ids(a);
+          const r = await this.deps.formApps(name === 'form_apps' ? null : a);
           return r.ok ? text(r.text, r.data) : fail(r.text);
         }
         case 'image_trace': {

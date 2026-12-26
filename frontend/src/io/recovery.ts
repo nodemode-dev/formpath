@@ -1,6 +1,6 @@
-import type { FilePart } from './api';
+import type { FilePart, LinkKept } from './api';
 
-export interface RecoveryRecord { id: string; name: string; savedAt: number; manifest: Record<string, unknown>; files: FilePart[]; modified?: boolean; libraryName?: string | null }
+export interface RecoveryRecord { id: string; name: string; savedAt: number; manifest: Record<string, unknown>; files: FilePart[]; modified?: boolean; libraryName?: string | null; link?: LinkKept }
 
 const DB_NAME = 'formpath-recovery';
 const STORE = 'docs';

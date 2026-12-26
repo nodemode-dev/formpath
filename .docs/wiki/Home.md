@@ -2,7 +2,7 @@
 
 formpath is the vector illustration editor of the NodeMode form family. It draws on artboards with live shapes, the Pen and Curvature tools, Pathfinder, gradients, an appearance stack with live effects, type that outlines to paths, symbols, blends, repeats and image trace, and it reads and writes SVG, PDF, PNG, JPEG, WebP and its own `.fpth` projects.
 
-It runs in a browser against a small Python engine service, as a desktop app on macOS, Windows and Linux, and as an Android app, and agents draw in it through an MCP server with 93 tools.
+It runs in a browser against a small Python engine service, as a desktop app on macOS, Windows and Linux, and as an Android app, and agents draw in it through an MCP server with 95 tools.
 
 **Current version:** v0.73.0 · **Stack:** vanilla TypeScript and Vite, Python 3.12 and FastAPI, Tauri 2 (Rust), Kotlin and Chaquopy on Android · **Platforms:** macOS, Windows, Linux, Android (experimental), web (development and the offline demos)
 

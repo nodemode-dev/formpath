@@ -68,9 +68,12 @@ VENDORED = (
      "the paintbrush and hand icons in frontend/src/ui/icons.ts", ("apache-2.0.txt",)),
 )
 
-# Family libraries fetched from formai-binaries by setup/formvector.py and built into the window: (name, the pin
-# record, the licence file under setup/notices_texts).
-LIBRARIES = (("formvector", os.path.join(REPO, "frontend", "formvector.json"), "apache-2.0.txt"),)
+# Family libraries fetched from formai-binaries by setup/<name>.py: (name, the pin record, the licence file under
+# setup/notices_texts).
+LIBRARIES = (("formvector", os.path.join(REPO, "frontend", "formvector.json"), "apache-2.0.txt"),
+             ("formlink", os.path.join(REPO, "backend", "formlink.json"), "apache-2.0.txt"))
+LIBRARY_NOTES = {"formlink": ("Fetched by setup/formlink.py, checked against the sha256 in backend/formlink.json, unpacked into "
+                              "backend/vendor/formlink and frozen into the engine; it carries no third-party code.")}
 
 
 def library_pins() -> List[Tuple[str, dict, str]]:
@@ -283,7 +286,7 @@ def vendored_sections() -> List[Section]:
 def library_sections() -> List[Section]:
     url = "https://github.com/nodemode-dev/formai-binaries/releases/tag/{name}-{version}"
     return [Section("library", name, pin["version"], pin.get("licence", "Apache-2.0"), url.format(name=name, version=pin["version"]),
-                    [_vendored_text(text)], (f"Fetched by setup/{name}.py, checked against the sha256 in frontend/{name}.json, "
+                    [_vendored_text(text)], LIBRARY_NOTES.get(name) or (f"Fetched by setup/{name}.py, checked against the sha256 in frontend/{name}.json, "
                                              f"unpacked into frontend/vendor/{name} and built into the window; the archive's "
                                              "own THIRD-PARTY-NOTICES lists the works it carries."))
             for name, pin, text in library_pins()]

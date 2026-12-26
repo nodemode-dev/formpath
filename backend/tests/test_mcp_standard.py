@@ -398,7 +398,7 @@ def test_no_launcher_code_means_no_restore(tmp_path, unclaimed, monkeypatch):
 
 def test_every_tool_has_a_title_and_four_hints():
     tools = mcp().TOOLS
-    assert len(tools) == 93
+    assert len(tools) == 95
     for tool in tools:
         ann = tool["annotations"]
         assert tool["title"] and tool["title"] != tool["name"] and ann["title"] == tool["title"]
