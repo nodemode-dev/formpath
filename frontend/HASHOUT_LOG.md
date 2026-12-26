@@ -2906,6 +2906,13 @@ The Direct Selection tool draws a circle-and-dot widget inside every corner of t
 
 ## src/i18n/index.ts
 
+### src/i18n · formvector 0.8.0's strings
+- refers-to: src/i18n/keys.json and every locale; src/i18n/ignore.json; ../setup/i18n.py :: harvest
+- kind: rationale
+- logged: unreleased · 2026-12-26
+
+The harvester found 16 strings in formvector 0.8.0 that had no row. Three are sentences or names a person can read: the Gradient tool's hint for strokes and the history step Nudge, whose rows come from the library's own tables, and the note about a picture an SVG only links to, which the library's tables do not have and which is translated here. The other 13 are key names, selectors, style and SVG fragments and two errors for the code that calls the library's embedded editor, so they are in `ignore.json`, as in the library's own list.
+
 ### src/i18n/index.ts · labels with and without "...", a canvas's label, names the harvest takes for code
 - refers-to: src/i18n/index.ts :: lookup (the "..." fallbacks), attrs and walk (CANVAS); src/ui/app-dialogs.ts :: the New dialog's preset names; src/i18n/keep.json; ../setup/i18n.py :: KEEP, harvest; src/app.ts :: the perspective plane labels
 - kind: rationale
