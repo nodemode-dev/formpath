@@ -12,6 +12,7 @@
 | `llm` | the assistant's language model (Ollama or an OpenAI-compatible endpoint), keys in the system keyring |
 | `plugins` | installed plugin scripts |
 | `nodemode` | sending artwork to a NodeMode canvas |
+| `link` | the other Form apps: formlink's routes for the window (`/api/link/apps`, `send`, `back`, `inbox`), and `/api/link/start`, which opens an app FormPortal installed. formlink is pinned in `backend/formlink.json` and installed by `setup/formlink.py` into `backend/vendor/formlink` |
 | `terminal`, `claude_code` | the terminal dock's processes and the Claude Code and Chat tabs (see [[Terminal]]) |
 | `commands`, `batch` | the command catalogue the window posts and the CLI reads, and the action sets (list, save, delete) that Actions and Batch use |
 | `color` | ICC profiles for color management |

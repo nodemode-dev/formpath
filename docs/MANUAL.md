@@ -786,6 +786,15 @@ ask it questions.
   glow, feather, round corners, offset path or transform effect kept editable with the effect live. formpath compares
   the result with the file's PDF page first; when they do not match, the file opens through its PDF page and the
   message says so. Placing an .ai embedded uses the same data.
+- `.cdr` and `.cmx` drawings open with each page as an artboard, and text stays text where the file holds it; File >
+  Place puts them in as a group. The first time, formpath offers to install the small separate program that reads
+  them; where there is no build of it for your computer, formpath says so. formpath does not write these formats.
+- File > Send To sends the selection or the active artboard to another Form app on this computer, as vector artwork,
+  a picture (PNG) or a page layout (PDF), whichever that app takes. An app that is installed and not running says Open
+  First: it opens, then gets the artwork. Nothing leaves your computer.
+- When another Form app sends you something, a notice at the bottom offers Open, Place and Decline. Nothing opens until
+  you choose. File > Send Back returns art that came from another app, as SVG and an editable .fpth. What comes back to
+  you offers Replace Original, which puts it where the original was in one undo step.
 - File > Send to NodeMode sends the active artboard as an image to a NodeMode canvas (Preferences > Plugins sets its
   address).
 
