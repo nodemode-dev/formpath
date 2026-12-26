@@ -4,7 +4,8 @@ Combining paths, painting them, and the appearance stack with its live effects. 
 
 ## Paths
 
-- Object, **Path**: Join (Ctrl+J), Average... (Alt+Ctrl+J), Outline Stroke, Outline Stroke to Separate Pieces, Outline Stroke to Separate Edges, Offset Path..., Reverse Path Direction, Simplify..., Smooth..., Corners..., Expand Corners, Add Anchor Points, Remove Anchor Points, Close Path, Divide Objects Below, Split Into Grid... and Clean Up.
+- Object, **Path**: Join (Ctrl+J), Average... (Alt+Ctrl+J), Outline Stroke, Outline Stroke to Separate Pieces, Outline Stroke to Separate Edges, Offset Path..., Contour..., Block Shadow..., Reverse Path Direction, Simplify..., Smooth..., Corners..., Expand Corners, Add Anchor Points, Remove Anchor Points, Close Path, Divide Objects Below, Split Into Grid... and Clean Up.
+- **Contour** draws stepped outlines around or inside closed shapes and type, blending to a last colour. **Block Shadow** puts one solid shape behind them, swept a distance at an angle. Both make ordinary paths that do not follow the shape afterwards.
 - **Live Corners.** With the Direct Selection Tool every corner of a selected path shows a small circle; drag it to round that corner. Object, Path, Corners... sets exact radii.
 - **Pathfinder** (Object, **Pathfinder**, or the Pathfinder panel, or Properties with several objects selected): Unite, Minus Front, Intersect, Exclude; Divide, Trim, Merge, Crop, Outline, Minus Back; Hard Mix, Soft Mix..., Trap...; and Pathfinder Options.... Pathfinder returns curves, not polygons.
 - **Compound Shape** keeps the shapes live under a shape mode until expanded.

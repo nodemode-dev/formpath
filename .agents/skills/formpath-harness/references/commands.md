@@ -223,11 +223,13 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `artboards-from-selection` (Object > Artboards > Convert to Artboards): Creates an artboard around each selected object. Use when exporting several objects as separate pages.
 - `artboards-rearrange` (Object > Artboards > Rearrange All Artboards): Rearrange All Artboards, as in Object > Artboards > Rearrange All Artboards.
 - `average` (Object > Path > Average): Moves the selected anchors to their average position. Use when anchors should line up exactly.
+- `barcode` (Object > Barcode): Draws a QR code, EAN-13, EAN-8, UPC-A or Code 128 as paths, or changes the selected one. Use when a package, a label or a poster needs a code that scans.
 - `blend-expand` (Object > Blend > Expand Blend): Turns a blend into its individual objects. Use when the blend steps need separate editing.
 - `blend-make` (Object > Blend > Make Blend): Creates a blend of intermediate steps between two objects. Use when morphing one shape or colour into another.
 - `blend-options` (Object > Blend > Blend Options): Opens the blend spacing and orientation options. Use when changing the number of blend steps.
 - `blend-release` (Object > Blend > Release Blend): Release Blend, as in Object > Blend > Release Blend.
 - `blend-spine` (Object > Blend > Replace Spine): Replace Spine, as in Object > Blend > Replace Spine.
+- `block-shadow` (Object > Path > Block Shadow): Puts one solid vector shape behind closed shapes and type, swept a distance at an angle. Use when lettering or a logo needs a solid shadow that a cutter or a press can take.
 - `break-symbol` (Object > Symbol > Break Link to Symbol): Break Link to Symbol, as in Object > Symbol > Break Link to Symbol.
 - `bring-forward` (Object > Arrange > Bring Forward): Moves the selection one step up in stacking order. Use when a small stacking change is needed.
 - `bring-to-front` (Object > Arrange > Bring to Front): Moves the selection above everything in its layer. Use when art is covered by other objects.
@@ -242,6 +244,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `compound-shape-minus_front` (Object > Compound Shape > Minus Front as Compound Shape): Makes a live compound shape where the front parts are cut out of the back one. Use when a cut-out must stay editable.
 - `compound-shape-release` (Object > Compound Shape > Release Compound Shape): Releases a live compound shape back into its separate parts. Use when the original shapes are needed again.
 - `compound-shape-unite` (Object > Compound Shape > Unite as Compound Shape): Makes a live compound shape whose parts are added together. Use when a united silhouette must stay editable.
+- `contour` (Object > Path > Contour): Draws stepped outlines around or inside closed shapes and type, with the fill blending to a last colour. Use when art needs rings around it, as on stickers, labels and neon lettering.
 - `convert-to-ellipse` (Object > Shape > Convert to Ellipse): Turns each selected live shape into a live ellipse with the same bounds and paint, as one undo step. Use when a rectangle, ellipse, polygon or star should become another kind of live shape without redrawing it.
 - `convert-to-polygon` (Object > Shape > Convert to Polygon): Turns each selected live shape into a live polygon with the same bounds and paint, as one undo step. Use when a rectangle, ellipse, polygon or star should become another kind of live shape without redrawing it.
 - `convert-to-rectangle` (Object > Shape > Convert to Rectangle): Turns each selected live shape into a live rectangle with the same bounds and paint, as one undo step. Use when a rectangle, ellipse, polygon or star should become another kind of live shape without redrawing it.
@@ -306,6 +309,8 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `object-on-path-release` (Object > Object on Path > Release from Path): Leaves the objects where they are; there is no live link to release.
 - `offset-path` (Object > Path > Offset Path): Creates a path offset from the selection by a distance. Use when growing or shrinking a shape evenly.
 - `opacity-mask` (Object > Opacity Mask > Make Opacity Mask): Make Opacity Mask, as in Object > Opacity Mask > Make Opacity Mask.
+- `outline-edges` (Object > Path > Outline Stroke to Separate Edges): Outline Stroke to Separate Edges, as in Object > Path > Outline Stroke to Separate Edges.
+- `outline-separate` (Object > Path > Outline Stroke to Separate Pieces): Outline Stroke to Separate Pieces, as in Object > Path > Outline Stroke to Separate Pieces.
 - `outline-stroke` (Object > Path > Outline Stroke): Converts a stroke into a filled shape. Use when a line must scale like a shape.
 - `persp-attach` (Object > Perspective > Attach to Active Plane): Attach to Active Plane, as in Object > Perspective > Attach to Active Plane.
 - `persp-edit-text` (Object > Perspective > Edit Text): Edit Text, as in Object > Perspective > Edit Text.
@@ -375,6 +380,9 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 
 ## Panels
 
+- `brush-new` (New Brush): New Brush, from a panel menu or shortcut.
+- `brush-options` (Brush Options): Brush Options, from a panel menu or shortcut.
+- `brush-style-new` (New Style): New Style, from a panel menu or shortcut.
 - `clear-recent` (Clear Recent): Clear Recent, from a panel menu or shortcut.
 - `collect-layer` (Collect in New Layer): Moves the selected objects into a new layer on top of the stack, keeping their order. Use when art scattered over several layers should be gathered in one place.
 - `default-fill-stroke` (Default Fill and Stroke): Default Fill and Stroke, from a panel menu or shortcut.
@@ -382,6 +390,13 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `exit-isolation` (Exit Isolation Mode): Exit Isolation Mode, from a panel menu or shortcut.
 - `fx-3d.model` (Model): Model, from a panel menu or shortcut.
 - `graph-size` (Graph Size): Graph Size, from a panel menu or shortcut.
+- `install-antigravity` (Install Antigravity): Install Antigravity, from a panel menu or shortcut.
+- `install-claude` (Install Claude Code): Install Claude Code, from a panel menu or shortcut.
+- `install-codex` (Install Codex): Install Codex, from a panel menu or shortcut.
+- `install-cursor` (Install Cursor): Install Cursor, from a panel menu or shortcut.
+- `install-grok` (Install Grok Build): Install Grok Build, from a panel menu or shortcut.
+- `install-ollama` (Install Ollama): Install Ollama, from a panel menu or shortcut.
+- `install-opencode` (Install OpenCode): Install OpenCode, from a panel menu or shortcut.
 - `link-goto` (Go To Link): Go To Link, from a panel menu or shortcut.
 - `link-previews` (Save Previews of Linked Images): Save Previews of Linked Images, from a panel menu or shortcut.
 - `new-layer` (New Layer): New Layer, from a panel menu or shortcut.
@@ -391,6 +406,9 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `pattern-cancel` (Cancel Pattern Editing): Cancel Pattern Editing, from a panel menu or shortcut.
 - `pattern-copy` (Save Pattern as a Copy): Save Pattern as a Copy, from a panel menu or shortcut.
 - `pattern-done` (Exit Pattern Editing Mode): Exit Pattern Editing Mode, from a panel menu or shortcut.
+- `rail-hide` (Hide from the Icon Column): Hide from the Icon Column, from a panel menu or shortcut.
+- `rail-open-dock` (Open in the Panel Column): Open in the Panel Column, from a panel menu or shortcut.
+- `rail-open-side` (Open in the Properties Column): Open in the Properties Column, from a panel menu or shortcut.
 - `screen-next` (Change Screen Mode): Change Screen Mode, from a panel menu or shortcut.
 - `shape-dialog` (Shape Size): Shape Size, from a panel menu or shortcut.
 - `swap-fill-stroke` (Swap Fill and Stroke): Swap Fill and Stroke, from a panel menu or shortcut.
@@ -399,6 +417,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `toggle-fill-stroke` (Fill or Stroke in Front): Fill or Stroke in Front, from a panel menu or shortcut.
 - `tool-anchorPoint` (Anchor Point Tool): Anchor Point Tool, from a panel menu or shortcut.
 - `tool-arc` (Arc Tool): Arc Tool, from a panel menu or shortcut.
+- `tool-areaFill` (Fill Tool): Fill Tool, from a panel menu or shortcut.
 - `tool-areaGraph` (Area Graph Tool): Area Graph Tool, from a panel menu or shortcut.
 - `tool-areaType` (Area Type Tool): Area Type Tool, from a panel menu or shortcut.
 - `tool-areaTypeVertical` (Vertical Area Type Tool): Vertical Area Type Tool, from a panel menu or shortcut.
@@ -407,6 +426,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-blend` (Blend Tool): Blend Tool, from a panel menu or shortcut.
 - `tool-bloat` (Bloat Tool): Bloat Tool, from a panel menu or shortcut.
 - `tool-blob` (Blob Brush Tool): Blob Brush Tool, from a panel menu or shortcut.
+- `tool-closeGap` (Close Gap Tool): Close Gap Tool, from a panel menu or shortcut.
 - `tool-columnGraph` (Column Graph Tool): Column Graph Tool, from a panel menu or shortcut.
 - `tool-crystallize` (Crystallize Tool): Crystallize Tool, from a panel menu or shortcut.
 - `tool-curvature` (Curvature Tool): Curvature Tool, from a panel menu or shortcut.
@@ -429,6 +449,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-livePaint` (Fill Regions Bucket): Fill Regions Bucket, from a panel menu or shortcut.
 - `tool-livePaintSelect` (Fill Regions Selection Tool): Fill Regions Selection Tool, from a panel menu or shortcut.
 - `tool-magicWand` (Magic Wand Tool): Magic Wand Tool, from a panel menu or shortcut.
+- `tool-magnet` (Magnet Tool): Magnet Tool, from a panel menu or shortcut.
 - `tool-measure` (Measure Tool): Measure Tool, from a panel menu or shortcut.
 - `tool-mesh` (Mesh Tool): Mesh Tool, from a panel menu or shortcut.
 - `tool-paintbrush` (Paintbrush Tool): Paintbrush Tool, from a panel menu or shortcut.
@@ -465,6 +486,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-stackedBarGraph` (Stacked Bar Graph Tool): Stacked Bar Graph Tool, from a panel menu or shortcut.
 - `tool-stackedColumnGraph` (Stacked Column Graph Tool): Stacked Column Graph Tool, from a panel menu or shortcut.
 - `tool-star` (Star Tool): Star Tool, from a panel menu or shortcut.
+- `tool-strokeEraser` (Stroke Eraser Tool): Stroke Eraser Tool, from a panel menu or shortcut.
 - `tool-symbolScreener` (Symbol Screener Tool): Symbol Screener Tool, from a panel menu or shortcut.
 - `tool-symbolScruncher` (Symbol Scruncher Tool): Symbol Scruncher Tool, from a panel menu or shortcut.
 - `tool-symbolShifter` (Symbol Shifter Tool): Symbol Shifter Tool, from a panel menu or shortcut.
@@ -479,6 +501,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `tool-typePath` (Type on a Path Tool): Type on a Path Tool, from a panel menu or shortcut.
 - `tool-typePathVertical` (Vertical Type on a Path Tool): Vertical Type on a Path Tool, from a panel menu or shortcut.
 - `tool-typeVertical` (Vertical Type Tool): Vertical Type Tool, from a panel menu or shortcut.
+- `tool-vectorBrush` (Vector Brush Tool): Vector Brush Tool, from a panel menu or shortcut.
 - `tool-warp` (Warp Tool): Warp Tool, from a panel menu or shortcut.
 - `tool-width` (Width Tool): Width Tool, from a panel menu or shortcut.
 - `tool-wrinkle` (Wrinkle Tool): Wrinkle Tool, from a panel menu or shortcut.
@@ -556,7 +579,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 
 - `actual` (View > Actual Size): Zooms to 100 percent. Use when checking pixel-exact detail.
 - `clear-guides` (View > Guides > Clear Guides): Clear Guides, as in View > Guides > Clear Guides.
-- `desktop-titlebar` (View > Use the Desktop's Titlebar): On Linux, uses the desktop's own titlebar with the menus in a row under it, instead of formpath's titlebar with the menus inside it.
+- `desktop-titlebar` (Use the Desktop's Titlebar): On Linux, uses the desktop's own titlebar with the menus in a row under it, instead of formpath's titlebar with the menus inside it.
 - `fit` (View > Fit Artboard in Window): Fits the active artboard in the window. Use when starting work on an artboard.
 - `fit-all` (View > Fit All in Window): Fits all artboards in the window. Use when viewing the whole document.
 - `lock-guides` (View > Guides > Lock Guides): Lock Guides, as in View > Guides > Lock Guides.
@@ -602,6 +625,9 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `toggle-smart` (View > Smart Guides): Turns smart guides on or off. Use when snapping to nearby objects helps or hinders.
 - `toggle-threads` (View > Show Text Threads): Show Text Threads, as in View > Show Text Threads.
 - `toggle-transparency` (View > Show Transparency Grid): Shows or hides the transparency checkerboard. Use when checking see-through areas.
+- `ui-zoom-in` (View > Interface Size > Zoom In): Zoom In, as in View > Interface Size > Zoom In.
+- `ui-zoom-out` (View > Interface Size > Zoom Out): Zoom Out, as in View > Interface Size > Zoom Out.
+- `ui-zoom-reset` (View > Interface Size > Actual Size): Actual Size, as in View > Interface Size > Actual Size.
 - `zoom-in` (View > Zoom In): Zoom In, as in View > Zoom In.
 - `zoom-out` (View > Zoom Out): Zoom Out, as in View > Zoom Out.
 - `zoom-selection` (View > Zoom to Selection): Zoom to Selection, as in View > Zoom to Selection.
@@ -633,6 +659,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `panel-asset-export` (Window > Asset Export): Asset Export, as in Window > Asset Export.
 - `panel-attributes` (Window > Attributes): Attributes, as in Window > Attributes.
 - `panel-brush-library` (Window > Brush Library): Brush Library, as in Window > Brush Library.
+- `panel-brush-strokes` (Window > Brush Strokes): Brush Strokes, as in Window > Brush Strokes.
 - `panel-brushes` (Window > Brushes): Brushes, as in Window > Brushes.
 - `panel-color` (Window > Color): Color, as in Window > Color.
 - `panel-color-guide` (Window > Color Guide): Color Guide, as in Window > Color Guide.
@@ -643,6 +670,8 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `panel-image-trace` (Window > Image Trace): Image Trace, as in Window > Image Trace.
 - `panel-info` (Window > Info): Info, as in Window > Info.
 - `panel-layers` (Window > Layers): Layers, as in Window > Layers.
+- `panel-libraries` (Window > Libraries): Libraries, as in Window > Libraries.
+- `panel-linked-palette` (Window > Linked Palette): Linked Palette, as in Window > Linked Palette.
 - `panel-links` (Window > Links): Links, as in Window > Links.
 - `panel-navigator` (Window > Navigator): Navigator, as in Window > Navigator.
 - `panel-pathfinder` (Window > Pathfinder): Pathfinder, as in Window > Pathfinder.
@@ -652,6 +681,7 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `panel-retype` (Window > Retype): Retype, as in Window > Retype.
 - `panel-shape-fill` (Window > Shape Fill): Shape Fill, as in Window > Shape Fill.
 - `panel-stroke` (Window > Stroke): Stroke, as in Window > Stroke.
+- `panel-styles` (Window > Styles): Styles, as in Window > Styles.
 - `panel-swatch-library` (Window > Swatch Library): Swatch Library, as in Window > Swatch Library.
 - `panel-swatches` (Window > Swatches): Swatches, as in Window > Swatches.
 - `panel-symbol-library` (Window > Symbol Library): Symbol Library, as in Window > Symbol Library.
@@ -661,12 +691,13 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `panel-transform` (Window > Transform): Transform, as in Window > Transform.
 - `panel-transparency` (Window > Transparency): Transparency, as in Window > Transparency.
 - `panel-variables` (Window > Variables): Variables, as in Window > Variables.
-- `reset-panels` (Window > Reset Essentials): Reset Essentials, as in Window > Reset Essentials.
+- `reset-panels` (Window > Workspace > Reset Workspace): Reset Workspace, as in Window > Workspace > Reset Workspace.
 - `separations-preview` (Window > Separations Preview): Opens a window to show a single ink plate in gray: All, Cyan, Magenta, Yellow, Black or one spot color; closing it returns to the full color view.
 - `sw-lib-brights` (Window > Swatch Libraries > Color Themes > Brights): Brights, as in Window > Swatch Libraries > Color Themes > Brights.
 - `sw-lib-dots` (Window > Swatch Libraries > Patterns > Dots and Grids): Dots and Grids, as in Window > Swatch Libraries > Patterns > Dots and Grids.
 - `sw-lib-earth_tones` (Window > Swatch Libraries > Earth Tones): Earth Tones, as in Window > Swatch Libraries > Earth Tones.
 - `sw-lib-fades` (Window > Swatch Libraries > Gradients > Fades): Fades, as in Window > Swatch Libraries > Gradients > Fades.
+- `sw-lib-form` (Window > Swatch Libraries > Patterns > Form Patterns): Form Patterns, as in Window > Swatch Libraries > Patterns > Form Patterns.
 - `sw-lib-grayscale` (Window > Swatch Libraries > Grayscale): Grayscale, as in Window > Swatch Libraries > Grayscale.
 - `sw-lib-lines` (Window > Swatch Libraries > Patterns > Basic Lines): Basic Lines, as in Window > Swatch Libraries > Patterns > Basic Lines.
 - `sw-lib-metals` (Window > Swatch Libraries > Metals): Metals, as in Window > Swatch Libraries > Metals.
@@ -693,4 +724,15 @@ Generated from the engine's stored catalogue by `./formpath agents sync`; do not
 - `sym-user-none` (Window > Symbol Libraries > User Defined > No saved libraries yet): No saved libraries yet, as in Window > Symbol Libraries > User Defined > No saved libraries yet.
 - `terminal-new` (Window > New Terminal): New Terminal, as in Window > New Terminal.
 - `terminal-toggle` (Window > Terminal): Terminal, as in Window > Terminal.
+- `toggle-control-bar` (Window > Control Bar): Control Bar, as in Window > Control Bar.
 - `toggle-task-bar` (Window > Contextual Task Bar): Shows or hides the floating bar of next-step buttons below the selection.
+- `tool-columns` (Window > Two-Column Toolbar): Two-Column Toolbar, as in Window > Two-Column Toolbar.
+- `tools-float` (Window > Float Tools): Float Tools, as in Window > Float Tools.
+- `workspace-canvas` (Window > Workspace > Canvas Only): Canvas Only, as in Window > Workspace > Canvas Only.
+- `workspace-classic` (Window > Workspace > Essentials Classic): Essentials Classic, as in Window > Workspace > Essentials Classic.
+- `workspace-essentials` (Window > Workspace > Essentials): Essentials, as in Window > Workspace > Essentials.
+- `workspace-layout` (Window > Workspace > Layout): Layout, as in Window > Workspace > Layout.
+- `workspace-painting` (Window > Workspace > Painting): Painting, as in Window > Workspace > Painting.
+- `workspace-save` (Window > Workspace > Save Workspace): Save Workspace, as in Window > Workspace > Save Workspace.
+- `workspace-typography` (Window > Workspace > Typography): Typography, as in Window > Workspace > Typography.
+- `workspace-web` (Window > Workspace > Web): Web, as in Window > Workspace > Web.

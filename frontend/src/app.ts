@@ -2,7 +2,7 @@ import { AgentBridge, regionOf } from './automation/agent-bridge';
 import { CORNER_TYPES } from '@formai/vector/engine/corners';
 import { firstCorner, setCornersOp } from '@formai/vector/engine/ops/corner-ops';
 import { CONVERT_KINDS } from '@formai/vector/engine/ops/live-shapes';
-import { Engine, UNIT_PT, type Color, type CornerSpec, type Doc, type ExportAsset, type ImageNode, type Pt, type Rect, type TraceView, type Units, type VNode } from '@formai/vector/engine';
+import { Engine, UNIT_PT, type Color, type CornerSpec, type Doc, type ExportAsset, type ImageNode, type PathData, type Pt, type Rect, type TextNode, type TraceView, type Units, type VNode } from '@formai/vector/engine';
 import { allNodes, findNode, nodeLabel, newId, updateNodes } from '@formai/vector/engine/doc';
 import { EFFECTS } from '@formai/vector/engine/effects';
 import { reflectAbout, rotateAbout, scaleAbout, shearAbout, translate, mul, rectPath } from '@formai/vector/engine/geometry';
@@ -110,6 +110,7 @@ import { HelpBar } from './ui/helpbar';
 import { TaskBar } from './ui/taskbar';
 import { anchorUi } from '@formai/vector/tools/util';
 import { AlignPanel, PathfinderPanel } from './ui/properties';
+import { barcodeDialog, blockShadowDialog, contourDialog } from './ui/shape-dialogs';
 import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
@@ -567,7 +568,7 @@ export function startApp(): void {
       let file: DxfFile, how = '';
       if (isDwg) {
         const bytes = new Uint8Array(await f.arrayBuffer());
-        try { file = parseDwg(bytes); how = ' natively'; }
+        try { file = parseDwg(bytes); }
         catch (e) {
           // only a version the native reader does not cover goes to the installed converter; a damaged file reports its own error
           if (!(e instanceof DwgUnsupportedError)) throw e;
@@ -1093,8 +1094,10 @@ export function startApp(): void {
     });
   }
 
+  const outlineType = async (n: TextNode): Promise<PathData | null> => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineText(n); };
+
   async function makeOutlines(ids?: string[]): Promise<boolean> {
-    return engine.task(() => engine.createOutlines(async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineText(n); }, ids));
+    return engine.task(() => engine.createOutlines(outlineType, ids));
   }
 
   const traceRuns = new Map<string, AbortController>();
@@ -1881,6 +1884,9 @@ export function startApp(): void {
     { id: 'outline-separate', label: 'Outline Stroke to Separate Pieces', checked: () => outlineMode() === 'pieces', run: () => setOutlineMode('pieces') },
     { id: 'outline-edges', label: 'Outline Stroke to Separate Edges', checked: () => outlineMode() === 'edges', run: () => setOutlineMode('edges') },
     { id: 'offset-path', label: 'Offset Path...', enabled: sel, run: () => void offsetPathDialog() },
+    { id: 'contour', label: 'Contour...', enabled: sel, run: () => void contourDialog(engine, outlineType) },
+    { id: 'block-shadow', label: 'Block Shadow...', enabled: sel, run: () => void blockShadowDialog(engine, outlineType) },
+    { id: 'barcode', label: 'Barcode...', enabled: has, run: () => void barcodeDialog(engine) },
     { id: 'reverse-path', label: 'Reverse Path Direction', enabled: sel, run: () => engine.pathOp('reverse') },
     { id: 'simplify', label: 'Simplify...', group: 'Object', description: 'Reduces anchor points; straight lines replaces curves with straight segments and the angle threshold keeps sharp corners.', enabled: sel, mutates: true, params: { precision: { type: 'number', min: 0, max: 100, description: 'Curve precision in percent' }, straight: { type: 'boolean', description: 'Replace curves with straight segments' }, angle: { type: 'number', min: 0, max: 180, description: 'Corner points that turn more than this many degrees are kept' } }, run: (params) => void simplifyDialog(params) },
     { id: 'smooth-path', label: 'Smooth...', group: 'Object', description: 'Smooths the selected paths with a Smoothness amount from 0 to 100 percent, previewed live.', enabled: sel, mutates: true, params: { smoothness: { type: 'number', min: 0, max: 100, description: 'Smoothness in percent' } }, run: (params) => void smoothDialog(params) },
@@ -2193,7 +2199,7 @@ export function startApp(): void {
       { label: 'Object on Path', items: ['object-on-path-attach', 'object-on-path-arrange', 'object-on-path-release'] },
       { label: 'Align', items: ALIGN.map(([a]) => `align-${a}`) }, '-',
       'group', 'ungroup', 'ungroup-all', 'isolate', '-', 'lock', 'unlock-all', 'hide', 'show-all', '-', 'expand-object', 'expand-appearance', 'rasterize', 'create-mesh', '-',
-      { label: 'Path', items: ['join', 'average', '-', 'outline-stroke', 'outline-separate', 'outline-edges', 'offset-path', 'reverse-path', '-', 'simplify', 'smooth-path', 'corners-dialog', 'expand-corners', 'add-anchors', 'remove-anchors', 'close-path', '-', 'divide-below', 'split-grid', 'clean-up'] },
+      { label: 'Path', items: ['join', 'average', '-', 'outline-stroke', 'outline-separate', 'outline-edges', 'offset-path', 'contour', 'block-shadow', 'reverse-path', '-', 'simplify', 'smooth-path', 'corners-dialog', 'expand-corners', 'add-anchors', 'remove-anchors', 'close-path', '-', 'divide-below', 'split-grid', 'clean-up'] },
       { label: 'Shape', items: ['convert-to-rectangle', 'convert-to-rounded-rectangle', 'convert-to-ellipse', 'convert-to-polygon', 'convert-to-star', '-', 'expand-shape', 'shaper-expand'] },
       { label: 'Pattern', items: prefs.showGenerative ? ['make-pattern', 'edit-pattern', '-', 'generate-patterns'] : ['make-pattern', 'edit-pattern'] },
       ...(prefs.showGenerative ? [{ label: 'Generative', items: ['text-to-vector', 'generative-shape-fill'] }] : []),
@@ -2205,7 +2211,7 @@ export function startApp(): void {
       { label: 'Links', items: ['link-relink', 'link-relink-all', 'link-relink-folder', '-', 'link-update', 'link-update-all', '-', 'link-embed', 'link-unembed', 'link-info'] },
       { label: 'Fill Regions', items: ['live-paint-make', 'live-paint-merge', 'live-paint-release', 'live-paint-gap', 'live-paint-expand'] },
       { label: 'Interlace', items: ['intertwine-make', 'intertwine-release', 'intertwine-edit'] }, '-',
-      { label: 'Graph', items: ['graph-type', 'graph-data', '-', 'graph-design', 'graph-column', 'graph-marker'] }, '-',
+      { label: 'Graph', items: ['graph-type', 'graph-data', '-', 'graph-design', 'graph-column', 'graph-marker'] }, 'barcode', '-',
       { label: 'Text Wrap', items: ['wrap-make', 'wrap-release', '-', 'wrap-options'] },
       { label: 'Clipping Mask', items: ['make-clip', 'release-clip'] },
       { label: 'Compound Path', items: ['compound-make', 'compound-release'] },

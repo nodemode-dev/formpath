@@ -88,3 +88,5 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ## Trademarks
 
 Adobe and Illustrator are either registered trademarks or trademarks of Adobe in the United States and/or other countries. formpath is not affiliated with or endorsed by Adobe. The names are used only to describe file compatibility (`.ai`, `.eps`) and, in `docs/PARITY.md`, the capability measurement; formpath's own commands, tools and panels carry their own names; no Adobe asset, preset, icon or file format specification is included.
+
+QR Code is a registered trademark of DENSO WAVE INCORPORATED in Japan and other countries. The name is used only for the kind of code that Object > Barcode draws; the encoder is formpath's own and includes no outside code.
