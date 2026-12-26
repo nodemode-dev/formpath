@@ -6,7 +6,7 @@ import { liveChildren } from '@formai/vector/engine/live';
 import { liveFaceNodes } from '@formai/vector/engine/livepaint';
 import { fxNode } from '@formai/vector/engine/groupfx';
 import { derivedArt } from '@formai/vector/engine/shaper';
-import { meshQuads } from '@formai/vector/engine/mesh';
+import { meshQuads, meshRim, strayPatches } from '@formai/vector/engine/mesh';
 import { isMeshMime } from '@formai/vector/engine/modelmesh';
 import { latticeCopies, patternLattice } from '@formai/vector/engine/pattern';
 import { instanceArt } from '@formai/vector/engine/symbolism';
@@ -14,7 +14,7 @@ import { cssColor, fill, freeformPixels, gradientAt, hex, NONE, perceptualStops,
 import { clipGeometry, docArtBounds, gradientGeom, knockoutShape, knocksOut, renderNode } from '@formai/vector/engine/render';
 import { gradientStrokeArt, strokeRegion, type GradientStrokeArt, type StrokePiece } from '@formai/vector/engine/stroke-gradient';
 import { glyphBox, glyphMat, glyphOutline, glyphShape, layoutText, weightOf, DEFAULT_CHAR } from '@formai/vector/engine/text';
-import { BLEND_MODES, type AppearanceItem, type Doc, type Effect, type Gradient, type GroupNode, type ImageNode, type LayerNode, type Mat, type OpacityMask, type Paint, type PathData, type PathNode, type PatternDef, type Project, type Rect, type StrokeItem, type TextNode, type VNode } from '@formai/vector/engine';
+import { BLEND_MODES, type AppearanceItem, type Doc, type Effect, type Gradient, type GroupNode, type ImageNode, type LayerNode, type Mat, type MeshNode, type OpacityMask, type Paint, type PathData, type PathNode, type PatternDef, type Project, type Rect, type StrokeItem, type TextNode, type VNode } from '@formai/vector/engine';
 import { outlineText } from './fonts';
 import { docFromManifest, serialize } from './project-io';
 import { lowered } from './lower';
@@ -26,6 +26,8 @@ export interface SvgOptions { artboard: number | 'all' | 'art'; outlineText: boo
 const BLEND_CSS = new Map(BLEND_MODES.map((b) => [b.id, b.css === 'source-over' ? 'normal' : b.css]));
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** A reader without the font takes Inter, which the canvas and the PDF export take too. */
+const families = (font: string): string => esc([...new Set([/^[a-z][\w-]*( [a-z][\w-]*)*$/i.test(font) ? font : `'${font.replace(/['\\]/g, '')}'`, 'Inter', 'sans-serif'])].join(', '));
 const num = (v: number, p = 3): string => String(Math.round(v * 10 ** p) / 10 ** p);
 const mat = (m: Mat, p: number): string => `matrix(${m.map((v) => num(v, p + 2)).join(' ')})`;
 
@@ -259,7 +261,7 @@ class Writer {
       if (shape && shape.length) parts.push(`<path d="${this.d(transformPath(shape, mul(m, [g.size, 0, 0, g.size, 0, 0])))}" fill="${f.v}"${stroked ? ` stroke="${sv}" stroke-width="${num(st.strokeWidth)}" stroke-linejoin="round"` : ''}/>`);
       else {
         const deco = g.up ? '' : [st.underline ? 'underline' : '', st.strike ? 'line-through' : ''].filter(Boolean).join(' ');
-        parts.push(`<text transform="${mat(m, pr)}" font-family="${esc(st.font)}" font-size="${num(g.size)}"${face(st)} fill="${f.v}"${stroked ? ` stroke="${sv}" stroke-width="${num(st.strokeWidth)}" stroke-linejoin="round"` : ''}${deco ? ` text-decoration="${deco}"` : ''}${css(st, false)}>${esc(g.mir ?? g.ch)}</text>`);
+        parts.push(`<text transform="${mat(m, pr)}" font-family="${families(st.font)}" font-size="${num(g.size)}"${face(st)} fill="${f.v}"${stroked ? ` stroke="${sv}" stroke-width="${num(st.strokeWidth)}" stroke-linejoin="round"` : ''}${deco ? ` text-decoration="${deco}"` : ''}${css(st, false)}>${esc(g.mir ?? g.ch)}</text>`);
       }
       if (g.up && (st.underline || st.strike)) {
         const bx = glyphBox(g), t = Math.max(0.5, g.size * 0.06), gm = mat(glyphMat(g), pr);
@@ -276,7 +278,7 @@ class Writer {
         const st = cur[0].style;
         const f = this.paint(st.fill, b), s = st.stroke.type !== 'none' && st.strokeWidth > 0 ? ` stroke="${this.paint(st.stroke, b).v}" stroke-width="${num(st.strokeWidth)}"` : '';
         const deco = [st.underline ? 'underline' : '', st.strike ? 'line-through' : ''].filter(Boolean).join(' ');
-        parts.push(`<tspan x="${cur.map((g) => num(g.x)).join(' ')}" y="${num(cur[0].y)}" font-family="${esc(st.font)}" font-size="${num(cur[0].size)}"${face(st)} fill="${f.v}"${s}${deco ? ` text-decoration="${deco}"` : ''}${css(st, true)}>${esc(cur.map((g) => g.mir ?? g.ch).join(''))}</tspan>`);
+        parts.push(`<tspan x="${cur.map((g) => num(g.x)).join(' ')}" y="${num(cur[0].y)}" font-family="${families(st.font)}" font-size="${num(cur[0].size)}"${face(st)} fill="${f.v}"${s}${deco ? ` text-decoration="${deco}"` : ''}${css(st, true)}>${esc(cur.map((g) => g.mir ?? g.ch).join(''))}</tspan>`);
         cur = [];
       };
       const loose: string[] = [];
@@ -357,9 +359,17 @@ class Writer {
         if (!sid) { sid = this.id('sym'); this.symbolArts.set(art, sid); this.defs.push(`<symbol id="${sid}" data-name="${esc(s.name)}" overflow="visible">${this.node(art)}</symbol>`); }
         return this.wrap(n, `<use href="#${sid}" transform="${mat(n.xf, this.o.precision)}"/>`);
       }
-      case 'mesh': return this.wrap(n, meshQuads(n, 4).map((q) => `<path d="M${q.pts.map((v) => `${num(v.x)} ${num(v.y)}`).join('L')}Z" fill="${cssColor(q.color)}"${q.opacity < 1 ? ` fill-opacity="${num(q.opacity)}"` : ''} stroke="${cssColor(q.color)}" stroke-width="0.25"/>`).join(''));
+      case 'mesh': return this.wrap(n, this.mesh(n));
     }
     return '';
+  }
+
+  private mesh(n: MeshNode): string {
+    const cells = meshQuads(n, Math.max(4, Math.min(16, Math.round(64 / Math.max(n.rows, n.cols))))).map((q) => `<path d="M${q.pts.map((v) => `${num(v.x)} ${num(v.y)}`).join('L')}Z" fill="${cssColor(q.color)}"${q.opacity < 1 ? ` fill-opacity="${num(q.opacity)}"` : ` stroke="${cssColor(q.color)}" stroke-width="0.25"`}/>`).join('');
+    if (strayPatches(n).length) return `<g shape-rendering="crispEdges">${cells}</g>`;
+    const id = this.id('clip');
+    this.defs.push(`<clipPath id="${id}"><path d="${this.d(meshRim(n))}"/></clipPath>`);
+    return `<g shape-rendering="crispEdges" clip-path="url(#${id})">${cells}</g>`;
   }
 }
 
@@ -448,6 +458,24 @@ function dataUrlToBlob(u: string): Blob | null {
   } catch { return null; }
 }
 
+/** A gradient that mirrors or repeats, with its turns written out as stops as far as the box `b` reaches. */
+function spreadOver(g: Gradient, spread: string | null, b: Rect): Gradient {
+  const q = g.geom, radial = g.kind === 'radial';
+  if (!q || (spread !== 'reflect' && spread !== 'repeat')) return g;
+  const dx = q.x2 - q.x1, dy = q.y2 - q.y1, r2 = dx * dx + dy * dy;
+  if (r2 < 1e-9 || isEmptyRect(b)) return g;
+  const at = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => (radial ? Math.hypot(x - q.x1, y - q.y1) / Math.sqrt(r2) : ((x - q.x1) * dx + (y - q.y1) * dy) / r2));
+  const lo = radial ? 0 : Math.floor(Math.min(...at) + 1e-6), n = Math.min(256, Math.ceil(Math.max(...at) - 1e-6) - lo);
+  if (n < 1 || (n === 1 && lo === 0)) return g;
+  const s = [...g.stops].sort((a, c) => a.offset - c.offset), first = s[0], last = s[s.length - 1];
+  const turn = [...(first.offset > 0 ? [{ ...first, offset: 0 }] : []), ...s, ...(last.offset < 1 ? [{ ...last, offset: 1 }] : [])];
+  const stops = Array.from({ length: n }, (_, i) => {
+    const back = spread === 'reflect' && Math.abs(lo + i) % 2 === 1;
+    return (back ? [...turn].reverse() : turn).map((p) => ({ ...p, offset: (i + (back ? 1 - p.offset : p.offset)) / n }));
+  }).flat().filter((p, i, all) => !i || p.offset !== all[i - 1].offset || p.color !== all[i - 1].color || p.opacity !== all[i - 1].opacity);
+  return { ...g, stops, geom: { x1: q.x1 + dx * lo, y1: q.y1 + dy * lo, x2: q.x1 + dx * (lo + n), y2: q.y1 + dy * (lo + n) } };
+}
+
 export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImport> {
   const dom = new DOMParser().parseFromString(text, 'image/svg+xml');
   const svg = dom.documentElement;
@@ -519,11 +547,11 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
       const c = P(attr('cx'), attr('cy'), 0.5, 0.5), rr = attr('r'), rv = rr === null ? 0.5 : rr.endsWith('%') ? parseFloat(rr) / 100 : parseFloat(rr);
       const edge = user ? (() => { const q = apply(gt, parseFloat(attr('cx') ?? '0') + rv, parseFloat(attr('cy') ?? '0')); return apply(m, q.x, q.y); })() : ub ? P(String(fr(attr('cx'), 0.5) + rv), String(fr(attr('cy'), 0.5)), 0, 0) : { x: c.x + rv * b.w, y: c.y };
       const g = radialGradient(stops);
-      return { type: 'gradient', gradient: { ...g, geom: { x1: c.x, y1: c.y, x2: edge.x, y2: edge.y } } };
+      return { type: 'gradient', gradient: spreadOver({ ...g, geom: { x1: c.x, y1: c.y, x2: edge.x, y2: edge.y } }, attr('spreadMethod'), b) };
     }
     const a = P(attr('x1'), attr('y1'), 0, 0), z = P(attr('x2'), attr('y2'), 1, 0);
     const g = linearGradient(stops);
-    return { type: 'gradient', gradient: { ...g, geom: { x1: a.x, y1: a.y, x2: z.x, y2: z.y } } };
+    return { type: 'gradient', gradient: spreadOver({ ...g, geom: { x1: a.x, y1: a.y, x2: z.x, y2: z.y } }, attr('spreadMethod'), b) };
   };
   const paintOf = (v0: string | undefined, m: Mat, bbox: () => Rect, ubox?: () => Rect | null): Paint | null => {
     let v = v0;

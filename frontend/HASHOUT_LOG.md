@@ -1687,6 +1687,15 @@ A key used only by linked images is written as its cached preview (at most 1024 
 
 ## src/io/svg.ts
 
+### src/io/svg.ts · smooth meshes out, mirrored and repeated gradients in
+- refers-to: src/io/svg.ts :: Writer.mesh, spreadOver, importSvg gradPaint
+- kind: fix
+- logged: unreleased · 2026-12-26
+
+A gradient mesh left as four by four squares to a cell, which showed, and with steps along its edge. It now leaves nearly the way formvector's own `docSvg` draws it: up to 16 by 16 to a cell, crisp edges, cut to the mesh's outline by a clip path. Solid squares keep their thin stroke, since FormDesign and other readers that go through PDF ignore crisp edges and showed white lines between them; see-through ones have none, or the overlaps would draw a grid.
+
+Type now names Inter and sans-serif after its own font. The canvas and the PDF export set missing fonts in Inter, and a drawing sent to FormDesign came out in its serif. On import `spreadMethod` reflect and repeat were dropped, since a gradient here only holds its end colors; `spreadOver` writes the turns out as stops as far as the object's box reaches, at most 256. formvector's `io/svg.ts` has the same function; both go when FormPath takes the library's reader.
+
 ### src/io/svg-refs.ts · patterns, masks, clip paths and markers on import
 - refers-to: src/io/svg-refs.ts :: patternPaint, maskOf, clipOf, markers, fitViewBox, userBox; src/io/svg.ts :: importSvg paintOf
 - kind: rationale
