@@ -20,8 +20,18 @@ Draw barcodes, outlines and block shadows, and pass artwork to the other Form ap
 - DWG export keeps line weights. With Scale lineweights off, a 3 pt line came back as 0.71 pt.
 - Dialogs with a Preview box, such as Offset Path and Simplify, no longer darken and blur the drawing they preview.
 - AI agents have two more tools, `form_apps` and `send_to_app`, 95 in all. An outside agent asks before each send.
-- formvector 0.7.0, from 0.6.0, and formlink 0.1.0, the family's library for Send To.
+- formvector 0.8.0, from 0.6.1, and formlink 0.1.0, the family's library for Send To.
 - Not verified: macOS, Windows, Android, and an installed package.
+
+## 0.78.1 · 2026-12-26
+
+Fixes in the shared drawing tools: formvector 0.6.1.
+
+- **The Blob Brush, Pencil and Paintbrush no longer shoot lines across the artboard** while you draw or when you let go.
+- **The Pencil starts where you press.** It could jump to the edge or the middle of another object, and pink guides stood on the artboard while the line was drawn.
+- **The turning point stays where it is** while you rotate, size or slant, and with Undo and Redo. It moved a little with every turn, so the next one went round another place.
+- Rotate and Shear in Properties go round the turning point when you have moved it.
+- Not verified: a pen tablet, macOS, Windows, and an installed package.
 
 ## 0.78.0 · 2026-12-25
 
