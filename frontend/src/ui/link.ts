@@ -96,7 +96,7 @@ export class FormLinks {
     if (kind === 'layout') return [file('pdf', await exportPdf(q, { artboards: [0], preserve: false, ppi: q.doc.rasterPpi || 300, version: VERSION, notes: (n) => toast(n) }))];
     if (kind === 'picture') { const a = q.doc.artboards[0]; return [file('png', await exportRaster(q, { region: { x: a.x, y: a.y, w: a.w, h: a.h }, scale: 2, format: 'png', quality: 1, transparent: true, bg: a.bg ?? null }))]; }
     const out: FilePart[] = [];
-    if (wants('svg')) out.push(file('svg', new Blob([await exportSvg(q, { artboard: 0, outlineText: false, preserve: false, precision: 3 })], { type: 'image/svg+xml' })));
+    if (wants('svg')) out.push(file('svg', new Blob([await exportSvg(q, { artboard: 0, outlineText: false, preserve: false, precision: 3, points: true })], { type: 'image/svg+xml' })));
     if (wants('fpth')) out.push(file('fpth', await this.deps.zip(q)));
     return out;
   }

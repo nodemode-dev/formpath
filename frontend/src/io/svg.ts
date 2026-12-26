@@ -22,7 +22,7 @@ import { cssFilterEffects, filterChain, filterEffects, filterPrimitives, type Fi
 import { clipOf, fitViewBox, markers, maskOf, patternPaint, refId, userBox, type MarkerOut, type RefCtx } from './svg-refs';
 import { importText, textFromHint, type TextEnv } from './svg-text';
 
-export interface SvgOptions { artboard: number | 'all' | 'art'; outlineText: boolean; preserve: boolean; precision: number; ids?: string[]; swapped?: Set<string> }
+export interface SvgOptions { artboard: number | 'all' | 'art'; outlineText: boolean; preserve: boolean; precision: number; ids?: string[]; swapped?: Set<string>; points?: boolean }
 const BLEND_CSS = new Map(BLEND_MODES.map((b) => [b.id, b.css === 'source-over' ? 'normal' : b.css]));
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -407,7 +407,7 @@ export async function exportSvg(src: Project, o: SvgOptions): Promise<string> {
   }
   const bg = typeof o.artboard === 'number' ? p.doc.artboards[o.artboard]?.bg : null;
   const bgRect = bg ? `<rect x="${num(r.x)}" y="${num(r.y)}" width="${num(r.w)}" height="${num(r.h)}" fill="${hex(bg)}"/>` : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="${num(r.w)}" height="${num(r.h)}" viewBox="${num(r.x)} ${num(r.y)} ${num(r.w)} ${num(r.h)}">\n<title>${esc(p.doc.title || p.name)}</title>${meta}${w.defsXml()}${bgRect}${body}\n</svg>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="${num(r.w)}${o.points ? 'pt' : ''}" height="${num(r.h)}${o.points ? 'pt' : ''}" viewBox="${num(r.x)} ${num(r.y)} ${num(r.w)} ${num(r.h)}">\n<title>${esc(p.doc.title || p.name)}</title>${meta}${w.defsXml()}${bgRect}${body}\n</svg>\n`;
 }
 
 type Style = Record<string, string>;
