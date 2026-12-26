@@ -559,7 +559,7 @@ export function startApp(): void {
       let file: DxfFile, how = '';
       if (isDwg) {
         const bytes = new Uint8Array(await f.arrayBuffer());
-        try { file = parseDwg(bytes); how = ' natively'; }
+        try { file = parseDwg(bytes); }
         catch (e) {
           // only a version the native reader does not cover goes to the installed converter; a damaged file reports its own error
           if (!(e instanceof DwgUnsupportedError)) throw e;

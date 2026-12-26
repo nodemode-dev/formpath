@@ -5989,3 +5989,12 @@ Text in Chat can be copied but not typed, so the module alone would take Copy aw
 - logged: v0.77.1, before its release · 2026-12-23 · no version change
 
 Six advisories (high) cover domutils 4.0.2 and older, and `npm audit` failed CI on them. domutils comes with linkedom, which only `tests/` uses; nothing of it is in the window or the installers. linkedom 0.18.14 and the newer 0.18.15 ask for htmlparser2 10, which holds the old domutils 3, so `overrides` gives linkedom htmlparser2 12.0.0. The lockfile is npm's output: domutils 4.1.2, dom-serializer 3.2.0 with entities 9.0.0 under it, and the six packages nested under htmlparser2 10 are gone. `npm update domutils` changes nothing, because dom-serializer has to move with it; both entries were taken out of the lockfile and `npm install --package-lock-only` wrote them again. The override can go once linkedom asks for a newer htmlparser2 itself. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm test` (71 passed, 1 skipped, as before), `npm run build`, `python setup/notices.py --check`.
+
+### src/io/dwg-write.ts, src/app.ts · DWG export keeps line weights
+- refers-to: dwg-write.ts :: DwgOut, writeDwg, dwgFromDxf, exportDwg; app.ts :: readForeign
+- kind: fix
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+"Scale lineweights" was read as "write lineweights": with it off, the default, every entity and layer went out by layer and the header said weights were not shown, so a 3 pt stroke came back as 0.71 pt. The DXF model already holds the scaled or unscaled weight, as the DXF writer uses it, so the DWG writer now writes what it is given and sets the header's display flag, as DXF sets `$LWDISPLAY`. The option keeps its meaning. Driven in the window: a 3 pt stroke exported and opened again reads 3.005 pt (the nearest standard weight, 1.06 mm).
+
+The toast for a DWG read by formpath itself said "Opened out.dwg through natively". It now uses the plain "Opened {0}: {1}." sentence; a file that went through a converter still names it.

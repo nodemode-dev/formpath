@@ -18,7 +18,7 @@ export type DwgEnt = Look & (
   | { k: 'MTEXT'; text: string; at: V3; height: number; width: number; rot: number }
   | { k: 'HATCH'; loops: DwgVertex[][]; style: number }
 );
-export interface DwgOut { layers: DwgLayerOut[]; ents: DwgEnt[]; units: DxfUnit; metric: boolean; lineweights: boolean }
+export interface DwgOut { layers: DwgLayerOut[]; ents: DwgEnt[]; units: DxfUnit; metric: boolean }
 
 const INSUNITS_OUT: Partial<Record<DxfUnit, number>> = { in: 1, ft: 2, mi: 3, mm: 4, cm: 5, m: 6, km: 7, yd: 10 };
 const LW_TABLE = [0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211];
@@ -157,7 +157,7 @@ export function writeDwg(doc: DwgOut): Uint8Array {
     put(o);
   };
   layerRec('0', ID.layer0, 7, false, false, undefined);
-  for (const l of layers) layerRec(l.name, layerIds.get(l.name) as number, l.color, !!l.off, !!l.frozen, doc.lineweights ? l.lw : undefined);
+  for (const l of layers) layerRec(l.name, layerIds.get(l.name) as number, l.color, !!l.off, !!l.frozen, l.lw);
 
   const style = record(53, ID.standard, ID.styleCtl, 'Standard');
   style.d.bit(0); style.d.bit(0); style.d.bd(0); style.d.bd(1); style.d.bd(0); style.d.rc(0); style.d.bd(0.2); style.d.tv('arial.ttf'); style.d.tv('');
@@ -295,7 +295,7 @@ export function writeDwg(doc: DwgOut): Uint8Array {
   // entities, chained in order inside model space
   doc.ents.forEach((e, i) => {
     const prev = i > 0 ? entIds[i - 1] : 0, nxt = i + 1 < entIds.length ? entIds[i + 1] : 0;
-    const look = { layer: layerOf(e.layer), color: e.color, lw: doc.lineweights ? e.lw : undefined };
+    const look = { layer: layerOf(e.layer), color: e.color, lw: e.lw };
     const h = entIds[i];
     switch (e.k) {
       case 'LINE': {
@@ -432,7 +432,7 @@ export function writeDwg(doc: DwgOut): Uint8Array {
   hv.bs(1); hv.bs(70);
   hv.tv(''); hv.tv('');
   hv.h(5, ID.layoutDict); hv.h(5, ID.plotSettings); hv.h(5, ID.plotDict);
-  hv.bl(doc.lineweights ? 0x281d : 0x2a1d);
+  hv.bl(0x281d);
   hv.bs(INSUNITS_OUT[doc.units] ?? 0);
   hv.bs(0);
   hv.tv(GUID()); hv.tv(GUID());
@@ -549,7 +549,7 @@ const all = (e: Pair[], code: number): number[] => e.filter(([k]) => k === code)
 const has = (e: Pair[], code: number): boolean => e.some(([k]) => k === code);
 
 // Turns the entities of the DXF the exporter wrote into the writer's own list. Layers take the colour most of their entities use.
-export function dwgFromDxf(f: DxfFile, lineweights: boolean): DwgOut {
+export function dwgFromDxf(f: DxfFile): DwgOut {
   const ents: DwgEnt[] = [];
   const seen = new Map<string, Map<number, number>>();
   const look = (c: Pair[]): Look => {
@@ -621,11 +621,11 @@ export function dwgFromDxf(f: DxfFile, lineweights: boolean): DwgOut {
     layers.push({ name, color: color === 0 || color === 256 ? 7 : color, off: L.off, lw: L.lw >= 0 ? L.lw : undefined });
   }
   for (const e of ents) if (!f.layers.has(e.layer) && e.layer !== '0' && !layers.some((l) => l.name === e.layer)) layers.push({ name: e.layer, color: 7 });
-  return { layers, ents, units: f.units, metric: f.metric, lineweights };
+  return { layers, ents, units: f.units, metric: f.metric };
 }
 
 export async function exportDwg(p: Project, o: DxfExportOptions, outline: (n: TextNode) => Promise<PathData | null>): Promise<Blob> {
   const dxf = await exportDxf(p, { ...o, version: '2000' }, outline);
   const file = parseDxf(await dxf.text());
-  return new Blob([writeDwg(dwgFromDxf(file, o.lineweights)) as BlobPart], { type: 'application/acad' });
+  return new Blob([writeDwg(dwgFromDxf(file)) as BlobPart], { type: 'application/acad' });
 }
