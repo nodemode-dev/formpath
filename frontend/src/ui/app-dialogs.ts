@@ -100,7 +100,7 @@ export class OpenDialog extends Dialog {
   private readonly list = el('<div class="cv-list" role="listbox" aria-label="Saved projects"></div>');
   private readonly empty = el('<div class="cv-list-empty" hidden>No saved projects yet.</div>');
   private readonly status = el('<p class="cv-note">Projects saved in the formpath library.</p>');
-  private readonly fileInput = el<HTMLInputElement>('<input type="file" accept=".fpth,.svg,.svgz,.pdf,.ai,.eps,.epsf,.ps,.dxf,.dwg,.obj,.mtl,.glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,.gif,.bmp,.psd,.psb,.tif,.tiff" multiple hidden>');
+  private readonly fileInput = el<HTMLInputElement>('<input type="file" accept=".fpth,.svg,.svgz,.pdf,.ai,.eps,.epsf,.ps,.dxf,.dwg,.cdr,.cmx,.obj,.mtl,.glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,.gif,.bmp,.psd,.psb,.tif,.tiff" multiple hidden>');
   private readonly openBtn: HTMLButtonElement;
   private readonly deleteBtn: HTMLButtonElement;
   private items: LibraryItem[] = [];

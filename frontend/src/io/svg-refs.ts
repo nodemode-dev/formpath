@@ -4,6 +4,7 @@ import { ARROWHEADS, arrowGeometry } from '@formai/vector/engine/effects';
 import { anchor, apply, bezTangent, emptyRect, invert, isEmptyRect, mul, pathBounds, rectPath, segments, transformPath, unionRect } from '@formai/vector/engine/geometry';
 import { hex, NONE, solid } from '@formai/vector/engine/paint';
 import type { Anchor, Doc, FillRule, GroupNode, Mat, OpacityMask, Paint, PathData, PathNode, PatternDef, Pt, Rect, StrokeItem, VNode } from '@formai/vector/engine';
+import { numberList } from './svg-numbers';
 
 export type Style = Record<string, string>;
 
@@ -36,7 +37,6 @@ function prop(e: Element, name: string): string | null {
 
 const group = (children: VNode[], clip = false, name?: string): GroupNode => ({ id: newId('g'), kind: 'group', clip, children, opacity: 1, blend: 'normal', ap: { items: [], effects: [] }, ...(name ? { name } : {}) });
 const pathNode = (d: PathData, rule: FillRule = 'nonzero'): PathNode => ({ id: newId('p'), kind: 'path', d, rule, opacity: 1, blend: 'normal', ap: { items: [], effects: [] } });
-const nums = (v: string | null | undefined): number[] => (v ?? '').trim().split(/[\s,]+/).filter(Boolean).map(Number);
 
 function chainOf(c: RefCtx, first: Element, tag: string): Element[] {
   const chain: Element[] = [first];
@@ -101,7 +101,7 @@ export function patternPaint(c: RefCtx, el: Element, m: Mat, ubox: Rect | null, 
       }
     }
     const unitsBox = (attr('patternUnits') ?? 'objectBoundingBox') === 'objectBoundingBox', contentBox = (attr('patternContentUnits') ?? 'userSpaceOnUse') === 'objectBoundingBox';
-    const vbRaw = attr('viewBox') ? nums(attr('viewBox')) : null, vb = vbRaw && vbRaw.length === 4 && vbRaw.every(Number.isFinite) && vbRaw[2] > 0 && vbRaw[3] > 0 ? vbRaw : null;
+    const vbRaw = attr('viewBox') ? numberList(attr('viewBox')) : null, vb = vbRaw && vbRaw.length === 4 && vbRaw.every(Number.isFinite) && vbRaw[2] > 0 && vbRaw[3] > 0 ? vbRaw : null;
     const needBox = unitsBox || (contentBox && !vb);
     if (needBox && (!ubox || !(ubox.w > 0) || !(ubox.h > 0))) { c.note('A pattern that depends on the bounding box was left out on an object without one.'); return null; }
     const f = (k: string, d: number): number => { const v = attr(k); if (v === null) return d; const q = parseFloat(v); if (!Number.isFinite(q)) return d; return unitsBox ? (v.trim().endsWith('%') ? q / 100 : q) : c.len(v, d); };
@@ -268,7 +268,7 @@ export function markers(c: RefCtx, inp: MarkerInput, depth: number): MarkerOut {
     if (!mk || local(mk) !== 'marker' || c.stack.includes(mk)) continue;
     const mw = c.len(mk.getAttribute('markerWidth') ?? undefined, 3), mh = c.len(mk.getAttribute('markerHeight') ?? undefined, 3);
     if (!(mw > 0 && mh > 0)) continue;
-    const vbRaw = nums(mk.getAttribute('viewBox')), vb = vbRaw.length === 4 && vbRaw.every(Number.isFinite) && vbRaw[2] > 0 && vbRaw[3] > 0 ? vbRaw : null;
+    const vbRaw = numberList(mk.getAttribute('viewBox')), vb = vbRaw.length === 4 && vbRaw.every(Number.isFinite) && vbRaw[2] > 0 && vbRaw[3] > 0 ? vbRaw : null;
     const V: Mat = vb ? fitViewBox(vb, mw, mh, mk.getAttribute('preserveAspectRatio')) : IDENT;
     const ref = apply(V, c.len(mk.getAttribute('refX') ?? undefined), c.len(mk.getAttribute('refY') ?? undefined));
     const units = mk.getAttribute('markerUnits') === 'userSpaceOnUse' ? 1 : inp.strokeWidth;

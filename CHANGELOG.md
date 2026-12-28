@@ -2,6 +2,46 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.79.0 · 2026-12-26
+
+Draw barcodes, outlines and block shadows, and pass artwork to the other Form apps and back.
+
+- **Object > Barcode** draws a QR Code, EAN-13, EAN-8, UPC-A or Code 128 as paths, with its clear margin. The check digit is worked out, or checked when you type it. Select a code and choose Barcode again to change it.
+- **Object > Path > Contour** draws stepped outlines around closed shapes and type, or inside them. **Block Shadow** puts one solid shape behind them, as a cutter or a press can take it. Both make ordinary paths that do not follow later changes to the shape.
+- **File > Send To** sends the selection or the artboard to another Form app on the same computer: FormVis can edit it as a vector artwork layer, FormDesign as artwork on its page. Both apps must be running a version that has Send To; an installed one that is closed opens first. Nothing leaves your computer.
+- What another Form app sends waits in a notice with **Open**, **Place** and **Decline**. **Send Back** returns art to the app it came from, and **Replace Original** puts what comes back in the original's place in one undo step.
+- `.cdr` and `.cmx` drawings open with each page as an artboard, or are placed as a group. formpath offers to install the separate program that reads them with the first such file. That program does not exist for every system until its first release, and formpath says so when there is none for your computer. In testing it opened files up to version 15 of the format; newer ones are untested. formpath does not write these formats.
+- Gradient meshes are smooth at every zoom and in SVG, where they were written as coarse squares. Add Mesh Line works anywhere on a large mesh.
+- SVG: gradients that mirror or repeat are read. They came in as plain ones.
+- The Gradient tool works on strokes, also over a freeform fill, and reaches into groups. A radial gradient's Aspect shows on the canvas.
+- Editing a global swatch reaches type, masks, symbols and patterns. Deleting one keeps its tints.
+- Interlace weaves at once where objects cross more than once, Smooth reaches every corner of a closed path, and the Effect Gallery looks the same at every zoom and export size.
+- Locking an object deselects it.
+- DWG export keeps line weights. With Scale lineweights off, a 3 pt line came back as 0.71 pt.
+- Dialogs with a Preview box, such as Offset Path and Simplify, no longer darken and blur the drawing they preview.
+- AI agents have two more tools, `form_apps` and `send_to_app`, 95 in all. An outside agent asks before each send.
+- formvector 0.8.0, from 0.6.1, and formlink 0.1.0, the family's library for Send To.
+- Not verified: macOS, Windows, Android, and an installed package.
+
+## 0.78.2 · 2026-12-25
+
+A fix release: saving, copying, undo and what goes through SVG, PDF, EPS and DWG. formvector 0.8.0, from 0.6.1.
+
+- Documents with Vector Brush strokes save into the library, package and reopen. Before, each of these stopped with a message about an unknown kind of object.
+- Placing the same formpath SVG or EPS twice gives two separate objects. Before, they shared their ids: an edit could reach the wrong copy and the document could not be saved into the library. Documents that already have the fault are repaired when they open.
+- Art pasted into another document brings the pictures inside symbols and masks, the patterns of type and custom styles along. Before, they were missing and the new document could not be saved into the library.
+- Undo after typing in two texts takes back only the last one. Before, it emptied both.
+- Type in several colours keeps them all in Create Outlines, in 3D effects and when it is exported as outlines (SVG, EPS, PDF, .ai, DXF and DWG). Before, all of it took the first colour.
+- Export for Screens, Asset Export and an EPS of every artboard write one file for each, also when names repeat, and a new artboard never gets a name that is taken. Before, files were missing from the unpacked ZIP.
+- Simplify keeps arcs curved and corners sharp. Before, an arc of two anchors became a straight line and a rectangle a blob. Outline Stroke and Offset Path keep small round shapes in place.
+- The Inside drawing mode (Shift+D) draws inside the selected shape. Before, new art landed beside it.
+- Object > Path > **Clean Up** removes stray points, unpainted objects and empty text in one undo step and says how many. Clipping paths, guides, objects a variable or an export asset names, and hidden or locked objects stay. Before, it did nothing, for agents as well.
+- A Repeat Grid scales its gaps and turns in place, and a copied Interlace keeps its weave. Before, the gaps kept their size, a rotated grid jumped away and the copy was plain.
+- Opening an SVG: icons that set their paint on the svg element open as strokes, not as black shapes; numbers written without a space before a minus sign or a point no longer lose the shape; stylesheets apply by class, id, element and combined selectors in CSS order; dash offsets, oval radial gradients and off-centre highlights come in.
+- An exported SVG leaves out template layers and layers with Print off, as PDF, EPS and picture exports do, and with type as outlines the type inside symbols is outlined too.
+- Strokes aligned outside or inside come back from a PDF or EPS with their width and alignment, also from files made before. An outside stroke no longer adds an invisible object 20,000 pt wide.
+- A DWG keeps the weight of every line, also when Scale lineweights is off.
+
 ## 0.78.1 · 2026-12-26
 
 Fixes in the shared drawing tools: formvector 0.6.1.

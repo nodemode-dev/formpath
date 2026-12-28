@@ -6,7 +6,7 @@ import { liveChildren } from '@formai/vector/engine/live';
 import { liveFaceNodes } from '@formai/vector/engine/livepaint';
 import { fxNode } from '@formai/vector/engine/groupfx';
 import { derivedArt } from '@formai/vector/engine/shaper';
-import { meshQuads } from '@formai/vector/engine/mesh';
+import { meshQuads, meshRim, strayPatches } from '@formai/vector/engine/mesh';
 import { isMeshMime } from '@formai/vector/engine/modelmesh';
 import { latticeCopies, patternLattice } from '@formai/vector/engine/pattern';
 import { instanceArt } from '@formai/vector/engine/symbolism';
@@ -14,18 +14,21 @@ import { cssColor, fill, freeformPixels, gradientAt, hex, NONE, perceptualStops,
 import { clipGeometry, docArtBounds, gradientGeom, knockoutShape, knocksOut, renderNode } from '@formai/vector/engine/render';
 import { gradientStrokeArt, strokeRegion, type GradientStrokeArt, type StrokePiece } from '@formai/vector/engine/stroke-gradient';
 import { glyphBox, glyphMat, glyphOutline, glyphShape, layoutText, weightOf, DEFAULT_CHAR } from '@formai/vector/engine/text';
-import { BLEND_MODES, type AppearanceItem, type Doc, type Effect, type Gradient, type GroupNode, type ImageNode, type LayerNode, type Mat, type OpacityMask, type Paint, type PathData, type PathNode, type PatternDef, type Project, type Rect, type StrokeItem, type TextNode, type VNode } from '@formai/vector/engine';
-import { outlineText } from './fonts';
+import { BLEND_MODES, type AppearanceItem, type Doc, type Effect, type Gradient, type GroupNode, type ImageNode, type LayerNode, type Mat, type MeshNode, type OpacityMask, type Paint, type PathData, type PathNode, type PatternDef, type Project, type Rect, type StrokeItem, type TextNode, type VNode } from '@formai/vector/engine';
+import { outlineTextRuns, type OutlineRun } from './fonts';
 import { docFromManifest, serialize } from './project-io';
 import { lowered } from './lower';
 import { cssFilterEffects, filterChain, filterEffects, filterPrimitives, type FilterScale } from './svg-filter';
+import { lengthList, numberList } from './svg-numbers';
 import { clipOf, fitViewBox, markers, maskOf, patternPaint, refId, userBox, type MarkerOut, type RefCtx } from './svg-refs';
 import { importText, textFromHint, type TextEnv } from './svg-text';
 
-export interface SvgOptions { artboard: number | 'all' | 'art'; outlineText: boolean; preserve: boolean; precision: number; ids?: string[]; swapped?: Set<string> }
+export interface SvgOptions { artboard: number | 'all' | 'art'; outlineText: boolean; preserve: boolean; precision: number; ids?: string[]; swapped?: Set<string>; points?: boolean }
 const BLEND_CSS = new Map(BLEND_MODES.map((b) => [b.id, b.css === 'source-over' ? 'normal' : b.css]));
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** A reader without the font takes Inter, which the canvas and the PDF export take too. */
+const families = (font: string): string => esc([...new Set([/^[a-z][\w-]*( [a-z][\w-]*)*$/i.test(font) ? font : `'${font.replace(/['\\]/g, '')}'`, 'Inter', 'sans-serif'])].join(', '));
 const num = (v: number, p = 3): string => String(Math.round(v * 10 ** p) / 10 ** p);
 const mat = (m: Mat, p: number): string => `matrix(${m.map((v) => num(v, p + 2)).join(' ')})`;
 
@@ -42,7 +45,7 @@ class Writer {
   private patArts = new Map<string, string>();
   private ko = false;
   readonly emitted = new Set<string>();
-  constructor(private readonly p: Project, private readonly o: SvgOptions, private readonly images: Map<string, string>, private readonly outlines: Map<string, PathData>) {}
+  constructor(private readonly p: Project, private readonly o: SvgOptions, private readonly images: Map<string, string>, private readonly outlines: Map<string, OutlineRun[]>) {}
   get doc(): Doc { return this.p.doc; }
   id(prefix: string): string { this.n++; return `${prefix}${this.n}`; }
   defsXml(): string { return this.defs.length ? `<defs>${this.defs.join('')}</defs>` : ''; }
@@ -234,9 +237,12 @@ class Writer {
   text(n: TextNode): string {
     const outlined = this.outlines.get(n.id);
     if (outlined) {
-      const st = n.spans[0]?.style ?? DEFAULT_CHAR, b = selectionBounds(this.doc, [n]);
-      const f = this.paint(st.fill, b), s = st.stroke.type !== 'none' ? ` stroke="${this.paint(st.stroke, b).v}" stroke-width="${num(st.strokeWidth)}"` : '';
-      return `<path d="${this.d(outlined)}" fill="${f.v}"${s}/>`;
+      const b = selectionBounds(this.doc, [n]);
+      const parts = outlined.map(({ d, style: st }) => {
+        const f = this.paint(st.fill, b), s = st.stroke.type !== 'none' ? ` stroke="${this.paint(st.stroke, b).v}" stroke-width="${num(st.strokeWidth)}"` : '';
+        return `<path d="${this.d(d)}" fill="${f.v}"${s}/>`;
+      });
+      return parts.length > 1 ? `<g>${parts.join('')}</g>` : parts.join('');
     }
     const lay = layoutText(n), b = selectionBounds(this.doc, [n]), pr = this.o.precision;
     const runs: string[] = [];
@@ -259,7 +265,7 @@ class Writer {
       if (shape && shape.length) parts.push(`<path d="${this.d(transformPath(shape, mul(m, [g.size, 0, 0, g.size, 0, 0])))}" fill="${f.v}"${stroked ? ` stroke="${sv}" stroke-width="${num(st.strokeWidth)}" stroke-linejoin="round"` : ''}/>`);
       else {
         const deco = g.up ? '' : [st.underline ? 'underline' : '', st.strike ? 'line-through' : ''].filter(Boolean).join(' ');
-        parts.push(`<text transform="${mat(m, pr)}" font-family="${esc(st.font)}" font-size="${num(g.size)}"${face(st)} fill="${f.v}"${stroked ? ` stroke="${sv}" stroke-width="${num(st.strokeWidth)}" stroke-linejoin="round"` : ''}${deco ? ` text-decoration="${deco}"` : ''}${css(st, false)}>${esc(g.mir ?? g.ch)}</text>`);
+        parts.push(`<text transform="${mat(m, pr)}" font-family="${families(st.font)}" font-size="${num(g.size)}"${face(st)} fill="${f.v}"${stroked ? ` stroke="${sv}" stroke-width="${num(st.strokeWidth)}" stroke-linejoin="round"` : ''}${deco ? ` text-decoration="${deco}"` : ''}${css(st, false)}>${esc(g.mir ?? g.ch)}</text>`);
       }
       if (g.up && (st.underline || st.strike)) {
         const bx = glyphBox(g), t = Math.max(0.5, g.size * 0.06), gm = mat(glyphMat(g), pr);
@@ -276,7 +282,7 @@ class Writer {
         const st = cur[0].style;
         const f = this.paint(st.fill, b), s = st.stroke.type !== 'none' && st.strokeWidth > 0 ? ` stroke="${this.paint(st.stroke, b).v}" stroke-width="${num(st.strokeWidth)}"` : '';
         const deco = [st.underline ? 'underline' : '', st.strike ? 'line-through' : ''].filter(Boolean).join(' ');
-        parts.push(`<tspan x="${cur.map((g) => num(g.x)).join(' ')}" y="${num(cur[0].y)}" font-family="${esc(st.font)}" font-size="${num(cur[0].size)}"${face(st)} fill="${f.v}"${s}${deco ? ` text-decoration="${deco}"` : ''}${css(st, true)}>${esc(cur.map((g) => g.mir ?? g.ch).join(''))}</tspan>`);
+        parts.push(`<tspan x="${cur.map((g) => num(g.x)).join(' ')}" y="${num(cur[0].y)}" font-family="${families(st.font)}" font-size="${num(cur[0].size)}"${face(st)} fill="${f.v}"${s}${deco ? ` text-decoration="${deco}"` : ''}${css(st, true)}>${esc(cur.map((g) => g.mir ?? g.ch).join(''))}</tspan>`);
         cur = [];
       };
       const loose: string[] = [];
@@ -323,6 +329,7 @@ class Writer {
 
   node(n: VNode): string {
     if (n.hidden) return '';
+    if (n.kind === 'layer' && (n.printable === false || n.template)) return '';
     if (n.ap.effects.length) n = fxNode(this.doc, n) ?? n;
     const baked = this.baked(n);
     if (baked !== null) return n.kind === 'layer' ? `<g id="${esc(n.id)}" data-name="${esc(n.name ?? 'Layer')}">${baked}</g>` : baked;
@@ -357,9 +364,17 @@ class Writer {
         if (!sid) { sid = this.id('sym'); this.symbolArts.set(art, sid); this.defs.push(`<symbol id="${sid}" data-name="${esc(s.name)}" overflow="visible">${this.node(art)}</symbol>`); }
         return this.wrap(n, `<use href="#${sid}" transform="${mat(n.xf, this.o.precision)}"/>`);
       }
-      case 'mesh': return this.wrap(n, meshQuads(n, 4).map((q) => `<path d="M${q.pts.map((v) => `${num(v.x)} ${num(v.y)}`).join('L')}Z" fill="${cssColor(q.color)}"${q.opacity < 1 ? ` fill-opacity="${num(q.opacity)}"` : ''} stroke="${cssColor(q.color)}" stroke-width="0.25"/>`).join(''));
+      case 'mesh': return this.wrap(n, this.mesh(n));
     }
     return '';
+  }
+
+  private mesh(n: MeshNode): string {
+    const cells = meshQuads(n, Math.max(4, Math.min(16, Math.round(64 / Math.max(n.rows, n.cols))))).map((q) => `<path d="M${q.pts.map((v) => `${num(v.x)} ${num(v.y)}`).join('L')}Z" fill="${cssColor(q.color)}"${q.opacity < 1 ? ` fill-opacity="${num(q.opacity)}"` : ` stroke="${cssColor(q.color)}" stroke-width="0.25"`}/>`).join('');
+    if (strayPatches(n).length) return `<g shape-rendering="crispEdges">${cells}</g>`;
+    const id = this.id('clip');
+    this.defs.push(`<clipPath id="${id}"><path d="${this.d(meshRim(n))}"/></clipPath>`);
+    return `<g shape-rendering="crispEdges" clip-path="url(#${id})">${cells}</g>`;
   }
 }
 
@@ -376,10 +391,11 @@ export async function exportSvg(src: Project, o: SvgOptions): Promise<string> {
   const images = new Map<string, string>();
   for (const key of Object.keys(p.doc.images)) { const b = p.assets.get(key); if (b && !isMeshMime(p.doc.images[key].mime)) images.set(key, await blobToDataUrl(b)); }
   for (const key of textureImageKeys(p.doc)) { const b = p.assets.get(key); if (b && !p.bitmaps.has(key)) try { p.bitmaps.set(key, await createImageBitmap(b)); } catch { } }
-  const outlines = new Map<string, PathData>();
+  const outlines = new Map<string, OutlineRun[]>();
   if (o.outlineText) {
-    const swapped = o.swapped ?? new Set<string>(), visit = async (n: VNode): Promise<void> => { if (n.kind === 'text') { const d = await outlineText(n, swapped); if (d) outlines.set(n.id, d); } for (const c of childrenOf(n) ?? []) await visit(c); };
+    const swapped = o.swapped ?? new Set<string>(), visit = async (n: VNode): Promise<void> => { if (n.kind === 'text') { const d = await outlineTextRuns(n, swapped); if (d) outlines.set(n.id, d); } for (const c of childrenOf(n) ?? []) await visit(c); };
     for (const l of p.doc.layers) await visit(l);
+    for (const s of p.doc.symbols) await visit(s.art);
   }
   const w = new Writer(p, o, images, outlines);
   const picked = o.ids?.map((id) => findNode(p.doc, id)).filter((n): n is VNode => !!n) ?? null;
@@ -397,7 +413,7 @@ export async function exportSvg(src: Project, o: SvgOptions): Promise<string> {
   }
   const bg = typeof o.artboard === 'number' ? p.doc.artboards[o.artboard]?.bg : null;
   const bgRect = bg ? `<rect x="${num(r.x)}" y="${num(r.y)}" width="${num(r.w)}" height="${num(r.h)}" fill="${hex(bg)}"/>` : '';
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="${num(r.w)}" height="${num(r.h)}" viewBox="${num(r.x)} ${num(r.y)} ${num(r.w)} ${num(r.h)}">\n<title>${esc(p.doc.title || p.name)}</title>${meta}${w.defsXml()}${bgRect}${body}\n</svg>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="${num(r.w)}${o.points ? 'pt' : ''}" height="${num(r.h)}${o.points ? 'pt' : ''}" viewBox="${num(r.x)} ${num(r.y)} ${num(r.w)} ${num(r.h)}">\n<title>${esc(p.doc.title || p.name)}</title>${meta}${w.defsXml()}${bgRect}${body}\n</svg>\n`;
 }
 
 type Style = Record<string, string>;
@@ -410,7 +426,7 @@ function parseTransform(s: string | null): Mat {
   const re = /(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/g;
   let k: RegExpExecArray | null;
   while ((k = re.exec(s))) {
-    const a = k[2].split(/[\s,]+/).filter(Boolean).map(Number);
+    const a = numberList(k[2]);
     let t: Mat = [1, 0, 0, 1, 0, 0];
     switch (k[1]) {
       case 'matrix': t = [a[0], a[1], a[2], a[3], a[4], a[5]]; break;
@@ -436,6 +452,12 @@ function alphaOf(v: string | undefined): number {
   return Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1;
 }
 
+const cssBlocks = (css: string): RegExpMatchArray[] => [...css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@[^{};]+(?:;|\{(?:[^{}]*\{[^{}]*\})*[^{}]*\})/g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+function cssRank(sel: string): number {
+  const s = sel.trim().replace(/\[[^\]]*\]/g, '.a'), n = (re: RegExp): number => s.match(re)?.length ?? 0;
+  return n(/#[\w-]+/g) * 1e6 + n(/[.:][\w-]+/g) * 1e3 + n(/(?:^|[\s>+~])[a-z][\w-]*/gi);
+}
+
 export interface SvgImport { doc: Doc; assets: Map<string, Blob>; native: boolean; title: string; leftOut: string[] }
 
 function dataUrlToBlob(u: string): Blob | null {
@@ -446,6 +468,24 @@ function dataUrlToBlob(u: string): Blob | null {
     if (m[2]) { const bin = atob(m[3]); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: mime }); }
     return new Blob([decodeURIComponent(m[3])], { type: mime });
   } catch { return null; }
+}
+
+/** A gradient that mirrors or repeats, with its turns written out as stops as far as the box `b` reaches. */
+function spreadOver(g: Gradient, spread: string | null, b: Rect): Gradient {
+  const q = g.geom, radial = g.kind === 'radial';
+  if (!q || (spread !== 'reflect' && spread !== 'repeat')) return g;
+  const dx = q.x2 - q.x1, dy = q.y2 - q.y1, r2 = dx * dx + dy * dy;
+  if (r2 < 1e-9 || isEmptyRect(b)) return g;
+  const at = [[b.x, b.y], [b.x + b.w, b.y], [b.x, b.y + b.h], [b.x + b.w, b.y + b.h]].map(([x, y]) => (radial ? Math.hypot(x - q.x1, (y - q.y1) / (g.aspect || 1)) / Math.sqrt(r2) : ((x - q.x1) * dx + (y - q.y1) * dy) / r2));
+  const lo = radial ? 0 : Math.floor(Math.min(...at) + 1e-6), n = Math.min(256, Math.ceil(Math.max(...at) - 1e-6) - lo);
+  if (n < 1 || (n === 1 && lo === 0)) return g;
+  const s = [...g.stops].sort((a, c) => a.offset - c.offset), first = s[0], last = s[s.length - 1];
+  const turn = [...(first.offset > 0 ? [{ ...first, offset: 0 }] : []), ...s, ...(last.offset < 1 ? [{ ...last, offset: 1 }] : [])];
+  const stops = Array.from({ length: n }, (_, i) => {
+    const back = spread === 'reflect' && Math.abs(lo + i) % 2 === 1;
+    return (back ? [...turn].reverse() : turn).map((p) => ({ ...p, offset: (i + (back ? 1 - p.offset : p.offset)) / n }));
+  }).flat().filter((p, i, all) => !i || p.offset !== all[i - 1].offset || p.color !== all[i - 1].color || p.opacity !== all[i - 1].opacity);
+  return { ...g, stops, geom: { x1: q.x1 + dx * lo, y1: q.y1 + dy * lo, x2: q.x1 + dx * (lo + n), y2: q.y1 + dy * (lo + n) } };
 }
 
 export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImport> {
@@ -463,7 +503,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
       return { doc: docFromManifest(manifest), assets: imgAssets, native: true, title: name, leftOut: [] };
     } catch { }
   }
-  const vb = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number);
+  const vb = numberList(svg.getAttribute('viewBox'));
   const dim = (s: string | null, d: number): number => (s && !/(%|em|ex)\s*$/.test(s) ? len(s, d) : d);
   const W = dim(svg.getAttribute('width'), vb[2] || 612), H = dim(svg.getAttribute('height'), vb[3] || 792);
   let root: Mat = [1, 0, 0, 1, 0, 0];
@@ -472,18 +512,18 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
   const assets = new Map<string, Blob>();
   const ids = new Map<string, Element>();
   for (const e of Array.from(svg.querySelectorAll('[id]'))) ids.set(e.getAttribute('id') ?? '', e);
-  const cssRules = new Map<string, Style>();
+  const cssRules = new Map<Element, Array<{ rank: number; decls: Style }>>();
   for (const st of Array.from(svg.querySelectorAll('style'))) {
-    const re = /([^{}]+)\{([^}]*)\}/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(st.textContent ?? ''))) for (const sel of m[1].split(',')) { const k = sel.trim(); if (/^\.[\w-]+$/.test(k)) cssRules.set(k.slice(1), { ...(cssRules.get(k.slice(1)) ?? {}), ...styleOf(m[2]) }); }
+    for (const m of cssBlocks(st.textContent ?? '')) for (const sel of m[1].split(',')) for (const e of selected(sel.trim())) cssRules.set(e, [...(cssRules.get(e) ?? []), { rank: cssRank(sel), decls: styleOf(m[2]) }]);
   }
-  function styleOf(s: string): Style { const o: Style = {}; for (const part of s.split(';')) { const i = part.indexOf(':'); if (i > 0) o[part.slice(0, i).trim()] = part.slice(i + 1).trim(); } return o; }
+  for (const list of cssRules.values()) list.sort((a, b) => a.rank - b.rank);
+  function selected(sel: string): Element[] { try { return Array.from(dom.querySelectorAll(sel)); } catch { return []; } }
+  function sheetStyle(e: Element): Style { return Object.assign({}, ...(cssRules.get(e) ?? []).map((r) => r.decls)) as Style; }
+  function styleOf(s: string): Style { const o: Style = {}; for (const part of s.split(';')) { const i = part.indexOf(':'); if (i > 0) o[part.slice(0, i).trim()] = part.slice(i + 1).replace(/!\s*important\s*$/i, '').trim(); } return o; }
   const own = (e: Element): Style => {
     const s: Style = {};
     for (const a of Array.from(e.attributes)) if (INHERITED.has(a.name) || OWN_ONLY.has(a.name)) s[a.name] = a.value;
-    for (const c of (e.getAttribute('class') ?? '').split(/\s+/)) if (c && cssRules.has(c)) Object.assign(s, cssRules.get(c));
-    Object.assign(s, styleOf(e.getAttribute('style') ?? ''));
+    Object.assign(s, sheetStyle(e), styleOf(e.getAttribute('style') ?? ''));
     if (s.marker) { for (const k of ['marker-start', 'marker-mid', 'marker-end']) if (s[k] === undefined) s[k] = s.marker; }
     return s;
   };
@@ -504,7 +544,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     while (true) { const h: string = (el0.getAttribute('href') ?? el0.getAttribute('xlink:href') ?? '').replace(/^#/, ''); const nx: Element | null = h ? ids.get(h) ?? null : null; if (!nx || chain.includes(nx)) break; chain.push(nx); el0 = nx; }
     const attr = (k: string): string | null => { for (const c of chain) { const v = c.getAttribute(k); if (v !== null) return v; } return null; };
     const stopsEl = chain.map((c) => Array.from(c.querySelectorAll('stop'))).find((s) => s.length) ?? [];
-    const stops = stopsEl.map((s) => { const st = { ...styleOf(s.getAttribute('style') ?? '') }; const off = s.getAttribute('offset') ?? '0'; const c = parseColor(st['stop-color'] ?? s.getAttribute('stop-color') ?? '#000') ?? { kind: 'rgb' as const, r: 0, g: 0, b: 0 }; return stop(off.endsWith('%') ? parseFloat(off) / 100 : parseFloat(off) || 0, c, parseFloat(st['stop-opacity'] ?? s.getAttribute('stop-opacity') ?? '1') * alphaOf(st['stop-color'] ?? s.getAttribute('stop-color') ?? undefined)); });
+    const stops = stopsEl.map((s) => { const st = { ...sheetStyle(s), ...styleOf(s.getAttribute('style') ?? '') }; const off = s.getAttribute('offset') ?? '0'; const c = parseColor(st['stop-color'] ?? s.getAttribute('stop-color') ?? '#000') ?? { kind: 'rgb' as const, r: 0, g: 0, b: 0 }; return stop(off.endsWith('%') ? parseFloat(off) / 100 : parseFloat(off) || 0, c, parseFloat(st['stop-opacity'] ?? s.getAttribute('stop-opacity') ?? '1') * alphaOf(st['stop-color'] ?? s.getAttribute('stop-color') ?? undefined)); });
     if (stops.length < 2) return stops[0] ? solid(stops[0].color) : null;
     const user = attr('gradientUnits') === 'userSpaceOnUse', gt = parseTransform(attr('gradientTransform'));
     const b = bboxOf(), ub = user ? null : uboxOf?.() ?? null;
@@ -518,12 +558,16 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     if (chain[0].nodeName === 'radialGradient') {
       const c = P(attr('cx'), attr('cy'), 0.5, 0.5), rr = attr('r'), rv = rr === null ? 0.5 : rr.endsWith('%') ? parseFloat(rr) / 100 : parseFloat(rr);
       const edge = user ? (() => { const q = apply(gt, parseFloat(attr('cx') ?? '0') + rv, parseFloat(attr('cy') ?? '0')); return apply(m, q.x, q.y); })() : ub ? P(String(fr(attr('cx'), 0.5) + rv), String(fr(attr('cy'), 0.5)), 0, 0) : { x: c.x + rv * b.w, y: c.y };
+      const [ma, mb, mc, md] = mul(user ? m : ub ? mul(m, [ub.w, 0, 0, ub.h, 0, 0]) : [b.w, 0, 0, b.h, 0, 0], gt), sx = Math.hypot(ma, mc), sy = Math.hypot(mb, md);
+      const oval = rv > 0 && sx > 0 && sy > 0 && Math.abs(ma * mb + mc * md) < 1e-3 * sx * sy && Math.abs(sy / sx - 1) > 1e-4, aspect = oval ? sy / sx : 1;
+      const rim = oval ? { x: c.x + rv * sx, y: c.y } : edge, R = Math.hypot(rim.x - c.x, rim.y - c.y);
+      const hot = attr('fx') !== null || attr('fy') !== null ? P(attr('fx') ?? attr('cx'), attr('fy') ?? attr('cy'), 0.5, 0.5) : c, hx = hot.x - c.x, hy = (hot.y - c.y) / aspect, off = Math.hypot(hx, hy), pull = Math.min(1, (0.99 * R) / off);
       const g = radialGradient(stops);
-      return { type: 'gradient', gradient: { ...g, geom: { x1: c.x, y1: c.y, x2: edge.x, y2: edge.y } } };
+      return { type: 'gradient', gradient: spreadOver({ ...g, aspect, geom: { x1: c.x, y1: c.y, x2: rim.x, y2: rim.y, ...(off > R * 1e-3 ? { fx: c.x + hx * pull, fy: c.y + hy * pull } : {}) } }, attr('spreadMethod'), b) };
     }
     const a = P(attr('x1'), attr('y1'), 0, 0), z = P(attr('x2'), attr('y2'), 1, 0);
     const g = linearGradient(stops);
-    return { type: 'gradient', gradient: { ...g, geom: { x1: a.x, y1: a.y, x2: z.x, y2: z.y } } };
+    return { type: 'gradient', gradient: spreadOver({ ...g, geom: { x1: a.x, y1: a.y, x2: z.x, y2: z.y } }, attr('spreadMethod'), b) };
   };
   const paintOf = (v0: string | undefined, m: Mat, bbox: () => Rect, ubox?: () => Rect | null): Paint | null => {
     let v = v0;
@@ -552,7 +596,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
       case 'circle': { const r = A('r'); return r > 0 ? ellipsePath(A('cx') - r, A('cy') - r, 2 * r, 2 * r) : null; }
       case 'ellipse': { const rx = A('rx'), ry = A('ry'); return rx > 0 && ry > 0 ? ellipsePath(A('cx') - rx, A('cy') - ry, 2 * rx, 2 * ry) : null; }
       case 'line': return linePath(A('x1'), A('y1'), A('x2'), A('y2'));
-      case 'polyline': case 'polygon': { const v = (e.getAttribute('points') ?? '').trim().split(/[\s,]+/).map(Number); const pts = []; for (let i = 0; i + 1 < v.length; i += 2) pts.push({ x: v[i], y: v[i + 1] }); return pts.length > 1 ? polyToPath(pts, n === 'polygon') : null; }
+      case 'polyline': case 'polygon': { const v = numberList(e.getAttribute('points')); const pts = []; for (let i = 0; i + 1 < v.length; i += 2) pts.push({ x: v[i], y: v[i + 1] }); return pts.length > 1 ? polyToPath(pts, n === 'polygon') : null; }
     }
     return null;
   };
@@ -639,8 +683,8 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     const items: VNode['ap']['items'] = [];
     if (fillP.type !== 'none' && !(tag === 'line' || tag === 'polyline' && st.fill === undefined)) items.push(fill(fillP, (st['fill-opacity'] ? parseFloat(st['fill-opacity']) : 1) * alphaOf(st.fill)));
     if (strokeP.type !== 'none') {
-      const dash = st['stroke-dasharray'] && st['stroke-dasharray'] !== 'none' ? st['stroke-dasharray'].split(/[\s,]+/).map((v) => len(v) * scale).filter((v) => Number.isFinite(v)) : [];
-      items.push(stroke(strokeP, len(st['stroke-width'], 1) * scale, { cap: st['stroke-linecap'] === 'round' ? 'round' : st['stroke-linecap'] === 'square' ? 'square' : 'butt', join: st['stroke-linejoin'] === 'round' ? 'round' : st['stroke-linejoin'] === 'bevel' ? 'bevel' : 'miter', miter: parseFloat(st['stroke-miterlimit'] ?? '4') || 4, dash, opacity: (st['stroke-opacity'] ? parseFloat(st['stroke-opacity']) : 1) * alphaOf(st.stroke) }));
+      const dash = st['stroke-dasharray'] && st['stroke-dasharray'] !== 'none' ? lengthList(st['stroke-dasharray']).map((v) => len(v) * scale) : [];
+      items.push(stroke(strokeP, len(st['stroke-width'], 1) * scale, { cap: st['stroke-linecap'] === 'round' ? 'round' : st['stroke-linecap'] === 'square' ? 'square' : 'butt', join: st['stroke-linejoin'] === 'round' ? 'round' : st['stroke-linejoin'] === 'bevel' ? 'bevel' : 'miter', miter: parseFloat(st['stroke-miterlimit'] ?? '4') || 4, dash, dashOffset: len(st['stroke-dashoffset']) * scale, opacity: (st['stroke-opacity'] ? parseFloat(st['stroke-opacity']) : 1) * alphaOf(st.stroke) }));
     }
     let mk: MarkerOut | null = null;
     if ((st['marker-start'] || st['marker-mid'] || st['marker-end']) && ['path', 'line', 'polyline', 'polygon'].includes(tag)) {
@@ -667,7 +711,7 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
   };
   const rawD = new WeakMap<VNode, string>();
   const vbMat = (el: Element, w: string | null, h: string | null, m: Mat): Mat => {
-    const v = (el.getAttribute('viewBox') ?? '').trim().split(/[\s,]+/).map(Number);
+    const v = numberList(el.getAttribute('viewBox'));
     if (v.length !== 4 || !v.every(Number.isFinite) || !(v[2] > 0 && v[3] > 0)) return m;
     const L = (s: string | null, d: number): number => (s && !s.trim().endsWith('%') ? len(s, d) : d);
     return mul(m, fitViewBox(v, L(w, v[2]), L(h, v[3]), el.getAttribute('preserveAspectRatio')));
@@ -716,8 +760,8 @@ export async function importSvg(text: string, name = 'Untitled'): Promise<SvgImp
     if (solo && !(mask && solo.mask) && !(fx && solo.ap.effects.length)) { out.push({ ...solo, ...(mask ? { mask } : {}), ap: { ...solo.ap, effects: fx ?? solo.ap.effects } } as VNode); return; }
     out.push({ id: newId('g'), kind: 'group', clip: false, children: tmp, opacity: 1, blend: 'normal', ap: { items: [], effects: fx ?? [] }, ...(mask ? { mask } : {}) });
   };
-  const top: VNode[] = [];
-  for (const c of Array.from(svg.children)) walk(c, {}, root, top, 0);
+  const top: VNode[] = [], rootStyle = own(svg);
+  for (const c of Array.from(svg.children)) walk(c, rootStyle, root, top, 0);
   const groups = top.filter((n) => n.kind === 'group');
   const layers: LayerNode[] = [];
   const bare = (g: VNode): boolean => g.kind === 'group' && !g.clip && g.opacity === 1 && g.blend === 'normal' && !g.mask && !g.ap.effects.length;

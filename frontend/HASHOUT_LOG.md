@@ -22,6 +22,7 @@ frontend/
     ├── app.ts                  composition root: panels, dock, stage, files, commands, menus, keys
     ├── version.ts              VERSION constant
     ├── dock-tour.ts            whether the agent dock's tour is due, kept by the engine
+    ├── clean-up.ts             Object > Path > Clean Up through the library's cleanDoc, with the count
     ├── automation/
     │   └── agent-bridge.ts     runs every MCP tool against the engine
     ├── (engine/, extensions/registry.ts, tools/, ui/cursors.ts, ui/icons-vector.ts moved to formvector in v0.74.0:
@@ -36,6 +37,7 @@ frontend/
     │   ├── svg-refs.ts         SVG import: patterns, masks, clip paths and markers
     │   ├── svg-filter.ts       SVG import: filter chains to live effects
     │   ├── svg-text.ts         SVG import: text, tspans and text on a path to live type
+    │   ├── svg-numbers.ts      SVG import: lists of numbers and lengths, also without separators
     │   ├── text-decode.ts      bytes of a text file to a string: byte order marks, UTF-8, then a legacy charset
     │   ├── pdf.ts              PDF writer and native reader
     │   ├── raster.ts           region rendering, PNG, JPEG, WebP, screens zip
@@ -50,6 +52,8 @@ frontend/
     │   ├── generative.ts       Generative Shape Fill and Text to Pattern on the Assistant's model, SVG sanitising
     │   ├── retype.ts           Retype: letter masks, font ranking by shape overlap, live text in place
     │   ├── fonts.ts            bundled and installed fonts, outlines
+    │   ├── fresh-ids.ts        new ids for objects that share one, in a document that opens
+    │   ├── stroke-clip.ts      the clip of an outside stroke in PDF and EPS, and reading it back as alignment
     │   ├── recovery.ts         crash recovery store
     │   └── zip.ts              zip read and write
     ├── plugins/
@@ -237,6 +241,13 @@ Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside fo
 - logged: v0.78.1 · 2026-12-26
 
 The lines that shot out of a brush stroke, the Pencil's jump to other objects and the wandering turning point sat in the shared library, so formpath had them too. The third part of that release, turns inside a stretched block, does nothing here: formpath shows its document as it is, and `Engine.shown` stays null.
+
+### formvector.json, src/app.ts, src/clean-up.ts, src/io/fresh-ids.ts, src/automation/agent-bridge.ts · formvector 0.8.0, from 0.6.1
+- refers-to: formvector.json; src/app.ts :: makeOutlines, placeFile; src/clean-up.ts :: cleanUp; src/io/fresh-ids.ts :: distinctIds; src/automation/agent-bridge.ts :: path_operation; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt; ../docs/MANUAL.md
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+The library's half of this release: undo by text object, pictures and patterns inside copied symbols and masks, Simplify, the Inside drawing mode, names of new artboards, grid repeats, copied Interlace groups. FormPath takes three things from it by hand: Create Outlines passes runs, Clean Up uses `cleanDoc`, placed art uses `cloneNodes`. Simplify now returns false when a path has no anchor to spare, so the agent tool says that and not that the objects may not be paths. No new strings. The clip shape stays the last child here (`engine.clipStyle` is `top`), which is what the exporters read; `clipUnder` groups are FormMorpheus's.
 
 ### formvector.json, src/app.ts, src/i18n, ../setup/i18n.py · formvector 0.6.0, from 0.3.4
 - refers-to: formvector.json; src/app.ts :: contextMenu, BrushesPanel, brush-new, brush-options, brush-style-new; src/ui/panels/stroke.ts :: BrushesPanel (removed); src/i18n/keys.json, locales; ../setup/i18n.py :: VECTOR_UNUSED, harvest; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt; ../docs/MANUAL.md; ../.docs/wiki
@@ -1694,6 +1705,17 @@ A key used only by linked images is written as its cached preview (at most 1024 
 
 ## src/io/svg.ts
 
+### src/io/svg.ts · smooth meshes out, mirrored and repeated gradients in
+- refers-to: src/io/svg.ts :: Writer.mesh, spreadOver, importSvg gradPaint
+- kind: fix
+- logged: v0.79.0 · 2026-12-26
+
+A gradient mesh left as four by four squares to a cell, which showed, and with steps along its edge. It now leaves nearly the way formvector's own `docSvg` draws it: up to 16 by 16 to a cell, crisp edges, cut to the mesh's outline by a clip path. Solid squares keep their thin stroke, since FormDesign and other readers that go through PDF ignore crisp edges and showed white lines between them; see-through ones have none, or the overlaps would draw a grid.
+
+Type now names Inter and sans-serif after its own font. The canvas and the PDF export set missing fonts in Inter, and a drawing sent to FormDesign came out in its serif.
+
+What Send To writes has its size in points (`points`). A plain number is a CSS pixel to every other reader, so an A4 artboard arrived in FormDesign at three quarters of its size. Export keeps plain numbers. On import `spreadMethod` reflect and repeat were dropped, since a gradient here only holds its end colors; `spreadOver` writes the turns out as stops as far as the object's box reaches, at most 256. formvector's `io/svg.ts` has the same function; both go when FormPath takes the library's reader.
+
 ### src/io/svg-refs.ts · patterns, masks, clip paths and markers on import
 - refers-to: src/io/svg-refs.ts :: patternPaint, maskOf, clipOf, markers, fitViewBox, userBox; src/io/svg.ts :: importSvg paintOf
 - kind: rationale
@@ -2901,6 +2923,13 @@ A corner is an optional `corner: { type, r, mode? }` on an anchor, stored in the
 The Direct Selection tool draws a circle-and-dot widget inside every corner of the selected paths, on the bisector at the centre of the fillet and never closer than 14 pixels, from frames cached per `PathData`. A drag previews through `beginDrag` and `dragTo` and commits once, so it is one undo step; when the dragged anchor is part of the anchor selection, every selected corner takes the radius, otherwise only that one does. Alt-click without movement cycles round, inverted, chamfer on the same targets and keeps a zero radius so the type is remembered. Double-click runs the `corners-dialog` command, which edits through `previewEdit`; with `type`, `radius` or `mode` parameters it applies them directly, which is the route the agent bridge uses through run_command. The radius is in document units (percent when relative). `expand-corners` replaces the anchors with the derived ones in one step. The existing Selection tool widgets for live rectangles and polygons are untouched.
 
 ## src/i18n/index.ts
+
+### src/i18n · formvector 0.8.0's strings
+- refers-to: src/i18n/keys.json and every locale; src/i18n/ignore.json; ../setup/i18n.py :: harvest
+- kind: rationale
+- logged: v0.79.0 · 2026-12-26
+
+The harvester found 16 strings in formvector 0.8.0 that had no row. Three are sentences or names a person can read: the Gradient tool's hint for strokes and the history step Nudge, whose rows come from the library's own tables, and the note about a picture an SVG only links to, which the library's tables do not have and which is translated here. The other 13 are key names, selectors, style and SVG fragments and two errors for the code that calls the library's embedded editor, so they are in `ignore.json`, as in the library's own list.
 
 ### src/i18n/index.ts · labels with and without "...", a canvas's label, names the harvest takes for code
 - refers-to: src/i18n/index.ts :: lookup (the "..." fallbacks), attrs and walk (CANVAS); src/ui/app-dialogs.ts :: the New dialog's preset names; src/i18n/keep.json; ../setup/i18n.py :: KEEP, harvest; src/app.ts :: the perspective plane labels
@@ -5996,3 +6025,148 @@ Text in Chat can be copied but not typed, so the module alone would take Copy aw
 - logged: v0.77.1, before its release · 2026-12-23 · no version change
 
 Six advisories (high) cover domutils 4.0.2 and older, and `npm audit` failed CI on them. domutils comes with linkedom, which only `tests/` uses; nothing of it is in the window or the installers. linkedom 0.18.14 and the newer 0.18.15 ask for htmlparser2 10, which holds the old domutils 3, so `overrides` gives linkedom htmlparser2 12.0.0. The lockfile is npm's output: domutils 4.1.2, dom-serializer 3.2.0 with entities 9.0.0 under it, and the six packages nested under htmlparser2 10 are gone. `npm update domutils` changes nothing, because dom-serializer has to move with it; both entries were taken out of the lockfile and `npm install --package-lock-only` wrote them again. The override can go once linkedom asks for a newer htmlparser2 itself. Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npm test` (71 passed, 1 skipped, as before), `npm run build`, `python setup/notices.py --check`.
+
+### src/ui/link.ts, src/io/form-link.ts, src/automation/form-apps.ts, src/ui/toast.ts, src/app.ts, src/io/recovery.ts · Send To, Send Back and what other Form apps send
+- refers-to: src/ui/link.ts :: FormLinks; src/io/form-link.ts :: outgoing, bring, replaceSent, placeArrived, boardNow, writeAddress; src/automation/form-apps.ts :: sendToApp, describeFormApps; src/ui/toast.ts :: holdNotice; src/app.ts :: formLinks, send-to-0 to send-to-11, send-back
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+What is sent is a part of the document: a Project with one artboard (the selection's visible bounds, or the artboard) and only the objects on it, with their ids and coordinates kept. The SVG, .fpth, PNG and PDF writers then work on it unchanged. Symbols, swatches and brushes stay whole; pictures nobody uses are left out.
+
+The return address is formlink's `back`: the document id, and JSON with the object ids and the region. formlink allows 512 characters, so a longer list of ids is kept in localStorage under a short name (the last 40). When a document was closed and opened again its id is new, so the home is then any open document that still holds one of the objects. With none open the notice offers Open and Place in place of Replace Original.
+
+replaceSent matches by the answer's artboard corner, never by the art's bounds, so art that grew does not shift. Objects that come back with their own id go where they were in the stack, new ones above their neighbour. An answer without our ids (another app's SVG or a PNG) becomes one object that takes the id of the topmost original, so a second answer still finds it. Ids, definitions and pictures that clash with what stays are renamed by walking plain values, and only definitions the art names are merged. All of it is one edit.
+
+A placed parcel has no artboard of its own, so placeArrived keeps where the sender's artboard lay and the places of up to eight children; boardNow follows whichever child is left. Bounds alone failed: art that did not start at the artboard's corner came back moved to it.
+
+A parcel is taken only when the person chooses Open, Place or Replace Original, and is put back if that fails. The notice is a toast with `is-held`, which neither the timer nor the limit of four removes. It is prepended, so passing toasts do not move it.
+
+The window asks the engine every 4 s while it is visible. The agents' wording is in src/automation, which the translation harvest skips.
+
+### src/app.ts, src/io/form-link.ts · .cdr and .cmx
+- refers-to: src/app.ts :: readForeign; src/io/form-link.ts :: joinPages
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+The engine gives one SVG per page and its size in inches. joinPages puts the pages side by side, 36 pt apart, one artboard and one layer each, and scales each to the size the program reported. They go through readForeign, so opening, placing and dropping are the same path as DXF.
+### src/io/dwg-write.ts, src/app.ts · DWG export keeps line weights
+- refers-to: dwg-write.ts :: DwgOut, writeDwg, dwgFromDxf, exportDwg; app.ts :: readForeign
+- kind: fix
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+"Scale lineweights" was read as "write lineweights": with it off, the default, every entity and layer went out by layer and the header said weights were not shown, so a 3 pt stroke came back as 0.71 pt. The DXF model already holds the scaled or unscaled weight, as the DXF writer uses it, so the DWG writer now writes what it is given and sets the header's display flag, as DXF sets `$LWDISPLAY`. The option keeps its meaning. Driven in the window: a 3 pt stroke exported and opened again reads 3.005 pt (the nearest standard weight, 1.06 mm).
+
+The toast for a DWG read by formpath itself said "Opened out.dwg through natively". It now uses the plain "Opened {0}: {1}." sentence; a file that went through a converter still names it.
+
+### src/shapes/barcode.ts, src/ui/shape-dialogs.ts, src/app.ts · Object > Barcode
+- refers-to: barcode.ts (new) :: qrGrid, gridPath, barsOf, checkDigit, BarcodeError; shape-dialogs.ts (new) :: barcodeDialog, barcodeNode, specOf, NAME; app.ts :: the barcode command, menus; ../NOTICE.md :: Trademarks
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+`src/shapes/` is new: geometry that only formpath offers so far and that needs nothing from the engine but its public functions, so it can move to formvector whole. The encoder is written here from the published rules; no outside code. A QR code uses one mode for the whole text (digits, capitals or UTF-8 bytes) and no ECI header, the smallest version that holds it, and the mask with the lowest penalty. `gridPath` walks the edges of the dark modules, because a rectangle per module leaves hairlines between them when it is drawn or printed. EAN and UPC work out the check digit or refuse a wrong one; Code 128 switches between sets B and C.
+
+A code is a plain group. Its name ("QR Code M: text") is what the command reads to change it again, so nothing new is stored in the document, but a code whose layer name was changed is only a drawing. While the contents are not valid the preview shows the page without the code, and the reason comes as a notice on OK, since a notice for every key would be noise. In a CMYK document #000000 becomes 100 K.
+
+Checked with zxing-cpp, which shares nothing with this code: all 160 pairs of version and error correction, digits, capitals and Unicode, the ten first digits of EAN-13, EAN-8, UPC-A (read as EAN-13 with a leading 0, the same code) and Code 128 over every value. Then five codes made in the window, exported to PDF and read from the page.
+
+### src/shapes/solids.ts, src/ui/shape-dialogs.ts · Object > Path > Contour and Block Shadow
+- refers-to: solids.ts (new) :: shapesOf, contour, offset, refit, blockShadow, sweep, facing, NUDGES; shape-dialogs.ts :: contourDialog, blockShadowDialog; app.ts :: outlineType
+- kind: feat
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+Both make ordinary paths through the live-preview form, as one undo step. Type is outlined first, once, so the preview does not load a font for every change.
+
+Block Shadow first united a piece for every edge, and the union lost whole letters: the pieces share edges with the shape and each other. Now only the runs of the outline that face the direction are swept, each as one piece that starts 0.02 pt inside the shape, letter by letter. Edges exactly along the direction still broke it at 0 and 90 degrees, so the direction is turned by 0.02 degrees or a little more. Covering every point that must be covered was not proof enough: 2 of 40 cases still came out wrong. A result now also needs a second turn to give the same area. Against a pixel by pixel sweep of 40 cases (four words of type and a ring with a hole, at eight angles each) no pixel differed.
+
+Contour does not use `offsetPath` as it is. On a closed ring with no corner the library's curve fit goes wrong where the ring starts: a 6 pt offset of a 109 pt circle was up to 3.2 pt off, and Object > Path > Offset Path shows the same bump. That is in formvector (`kernel.ts :: simplifyKeepingCorners`, the branch with no corners) and should be fixed there. Here curves are offset as points and fitted as open runs, which keeps a circle within 0.14 pt; leftover rings that are too near the shape are dropped.
+
+### src/styles/formpath.css · a form with a preview does not blur the drawing
+- refers-to: formpath.css :: .cv-scrim:has(.cv-form-preview:not([hidden]))
+- kind: fix
+- logged: after v0.78.0 · 2026-12-26 · no version change
+
+Every dialog darkens and blurs the window behind it, also Offset Path, Simplify and the others whose Preview box shows the result on the drawing, so the preview could not be made out. For forms with a Preview box the scrim is now clear. The dialog still stands in the middle and can cover part of the art.
+
+### src/app.ts · placed documents get new object ids
+- refers-to: src/app.ts :: placeFile; vendor/formvector/engine/doc.ts :: cloneNodes
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+A FormPath SVG or EPS carries its whole document, and `placeFile` put those nodes in with the ids they had. Placing the file twice, or into the document it came from, gave two objects one id: an edit reached only one of them and the engine refused to save. The library's `cloneNodes` gives them new ids and follows those in what points at them: text threads (`next`), Interlace zones and Shape Crafter merges, across all the nodes of one call, which `cloneNode` on each would not. Symbols and patterns are added once by id, as paste does. Open, recovery and the library keep the saved ids, because `view.activeLayer` points at them.
+
+### src/io/svg-numbers.ts, src/io/svg.ts, src/io/svg-refs.ts, src/io/svg-text.ts, src/io/generative.ts, src/io/gen-repair.ts · number lists without separators
+- refers-to: src/io/svg-numbers.ts :: lengthList, numberList; src/io/svg.ts :: parseTransform, shapeD, vbMat, importSvg (vb, dash)
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+SVG lets a number follow another with nothing between them when it starts with a sign or a point (`translate(10-5)`, `rotate(.5.5.5)`), and optimisers write it that way. The lists were split on spaces and commas, so such a pair became NaN and the shape had no geometry. Every list now goes through one matcher, the pattern `parseSvgD` uses plus an optional unit. gen-repair still refuses `points` that hold anything but numbers.
+
+### src/io/svg.ts · paint on the root svg element
+- refers-to: src/io/svg.ts :: importSvg (rootStyle)
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+The walk started at the root's children with an empty inherited style, so `fill="none" stroke="currentColor"` on `<svg>`, which is how outline icon sets are written, was never read and every line icon came in as black shapes. The children now inherit what the root carries. `walkNode` keeps only `INHERITED` when it goes down, so opacity, clip and filter on the root do not become properties of each child; those stay unread, as before.
+
+### src/io/svg.ts · stylesheet rules by selector, rank and order
+- refers-to: src/io/svg.ts :: importSvg (cssRules, selected, sheetStyle, styleOf, own), cssBlocks, cssRank, gradPaint stops
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+The sheet was a map from one class name to its declarations, applied in the order of the element's class attribute: with two classes the wrong one won, and id, element and combined selectors were dropped, so art styled by them came in black. Each rule is now matched once with the parser's own `querySelectorAll` (which does the combinators), and an element's rules are applied by rank (ids, then classes, then element names) and then in sheet order; the `style` attribute still comes last. A selector the parser refuses is skipped, as CSS asks. Comments and at-rules are cut out first: a comment or `@charset` before a rule hid that rule, and rules inside `@media (prefers-color-scheme: dark)` must not apply. `!important` is dropped from the value, not given its extra weight. Gradient stops read the sheet too.
+
+### src/io/svg.ts · template and Print-off layers stay out of an SVG
+- refers-to: src/io/svg.ts :: Writer.node
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+The PDF, EPS and raster writers leave out a layer that is a template or has Print off; the SVG writer wrote both, often with a large traced photo. It has the same test now. With Preserve on, the editing data still holds those layers and their pictures, because reopening gives the exact document. DXF and DWG leave out templates only: a cut line kept on a Print-off layer is a reason to export one of those.
+
+### src/io/svg.ts · dash offset, oval radial gradients and their focal point on import
+- refers-to: src/io/svg.ts :: importSvg (stroke item), gradPaint
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+The writer had all three, the reader none of them. The gradient's circle goes through `gradientTransform`, the bounding box and the element's matrix; when the ellipse that comes out has its axes along the page, the ratio of its half axes is `aspect` and the rim point is put on the horizontal axis, because `aspect` squashes along the page's vertical. A tilted ellipse has no place in the model and stays a circle, as before. `fx` and `fy` live before the squash, so the page position is divided by `aspect`; one that lies on the centre (Inkscape always writes both) is dropped, since a gradient with a focal point is not dithered, and one outside the rim is pulled in to 99 percent of the radius (SVG 1.1 puts it on the circle, and a canvas gradient needs it inside). formvector draws `aspect` on the canvas only for a dithered gradient (0.6.1), and the PDF and EPS writers do not write it: the value is kept, shows in the Gradient panel and goes out again as SVG.
+
+### src/io/stroke-clip.ts, src/io/pdf.ts, src/io/eps.ts, src/io/pdf-read.ts, src/io/ps-read.ts · outside strokes through PDF and EPS
+- refers-to: src/io/stroke-clip.ts :: outsideFrame, tidyClip, alignedStroke; src/io/pdf.ts :: Painter.shape; src/io/eps.ts :: PsPainter.shape; src/io/pdf-read.ts :: prune; src/io/ps-read.ts :: readEpsVector
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+PDF and PostScript have no stroke alignment, so an outside stroke is drawn at double width under an even-odd clip of a frame and the shape. The frame was 20,000 pt across, and both readers kept it as an unpainted path, so Fit All shrank the art to a dot. The frame is now the shape's own bounds plus the furthest a mitre can reach. On reading, a clip group that holds one centred stroke under its own outline becomes that path with the stroke inside, and under a frame around the outline outside, at half the width; it draws the same and older files come back right too. A frame that is too tight for the stroke is a real crop and stays. Any other clip rectangle over four times the page on both sides is cut back to the page and the art under it, which changes nothing that shows.
+
+### src/io/raster.ts, src/app.ts · one file for each artboard, asset and size in an export ZIP
+- refers-to: src/io/raster.ts :: exportForScreens, exportAssetsZip; src/app.ts :: exportBlob (EPS, every artboard); src/io/file-names.ts :: claimFileName
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+Artboard names need not be unique, and two entries of one name in a ZIP leave one file once it is unpacked. Each artboard now claims a name of its own first, so "Card 2.png" and "Card 2@2x.png" still pair up by their suffix; then each file claims its full name, for two rows with the same format and suffix. Names are compared without case, for Windows and macOS. Assets keep their "-2" style.
+
+### src/clean-up.ts, src/app.ts, src/automation/agent-bridge.ts · Clean Up removes clutter and says how much
+- refers-to: src/clean-up.ts :: cleanUp; vendor/formvector/engine/ops/objects.ts :: cleanDoc; src/app.ts :: clean-up; src/automation/agent-bridge.ts :: path_operation; ../backend/app/routers/mcp.py :: path_operation
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+`pathOp('clean_up')` returned the document unchanged up to formvector 0.6.0, and nothing said so. The rule is the library's `cleanDoc(doc, ids)`, which since 0.8.0 leaves alone whatever has no paint for a reason: clipping paths, guides, shapes that type wraps around, the edges inside Fill Regions, Interlace, Shape Crafter, graph and compound shape groups, the children of a group painted as one, shapes with an effect, empty frames of a text thread, objects a variable or an export asset names, and everything hidden or locked. A fill whose eye is off counts as paint. This module exists for the count, which `pathOp` does not give. The menu cleans the whole document; an agent that passes `ids` cleans those objects and what is in them. The toast says "Cleaned up", because "Removed {0} objects." would be caught by the older sentence "Removed {0} {1}." and come out half translated.
+
+### src/io/fonts.ts, src/io/svg.ts, src/io/pdf.ts, src/io/pdf-plates.ts, src/io/eps.ts, src/io/ai-private.ts, src/io/dxf.ts, src/io/dwg-write.ts · outlined type keeps every colour
+- refers-to: src/io/fonts.ts :: OutlineRun, outlineTextRuns, sameInk, outlineText; Writer.text; Painter.body, Painter.node (multi); PsPainter.body; Emit.object; exportDxf, exportDwg (outline)
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+One path stood for a whole text object, painted with the style of its first span. `outlineTextRuns` gives a run for each stretch of glyphs with the same fill, stroke and stroke weight, and every writer paints run by run; gradients still span the whole text, because the box is the text's. Type in one ink is one run, and its SVG, EPS and PDF are byte for byte what they were. In a PDF, translucent type of more than one run goes into a group, so letters that touch do not darken. An outlined SVG now visits the art of symbols too, as PDF and EPS did; type inside one stayed live. `outlineText` stays for one path (the page information line). Create Outlines hands the same runs to `Engine.createOutlines`, which takes them since formvector 0.8.0: more than one makes a group with a compound path for each, one makes a compound path as before.
+
+### src/io/dwg-write.ts · a DWG always holds the lineweights
+- refers-to: src/io/dwg-write.ts :: exportDwg, dwgFromDxf
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+`dwgFromDxf` asks whether lineweights are written at all; `exportDwg` handed it the export option "Scale lineweights", which only says whether they grow with the drawing scale. With the option off, its default, every line of a DWG came out in the default weight while the DXF had the real ones. The scaling itself is done before, in `exportDxf`.
+
+### src/io/fresh-ids.ts, src/io/project-io.ts · repeated ids are repaired when a document opens
+- refers-to: src/io/fresh-ids.ts :: distinctIds; src/io/project-io.ts :: docFromManifest
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+Documents that got repeated ids from placing one file twice were still refused by Save into the library and Package, and an edit still reached the wrong copy. `docFromManifest`, the one door for every saved or recovered document, now keeps the first object of an id and gives the later ones new ids through the library's `cloneNodes`, all repeats of one list together so that their threads and weaves stay joined; a symbol listed twice is kept once. A document without repeats keeps every id, so `view.activeLayer` and export assets still match.

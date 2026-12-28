@@ -9,4 +9,5 @@ if not exist venv ( %PY% -m venv venv || exit /b 1 )
 if not exist venv\Scripts\activate.bat ( echo [formpath] the engine venv could not be made, delete backend\venv and run formpath.bat install again & exit /b 1 )
 call venv\Scripts\activate.bat
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements.txt || exit /b 1
+python ..\setup\formlink.py

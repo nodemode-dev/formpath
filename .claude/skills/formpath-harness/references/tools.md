@@ -5,7 +5,7 @@ Generated from the engine's catalogue by `./formpath agents sync`; do not edit b
 ## Contents
 
 - Look: `get_document`, `get_image`, `get_svg`, `get_object`
-- Files and documents: `new_document`, `open_file`, `save_project`, `export_file`, `switch_document`, `place_image`, `links`, `document_setup`
+- Files and documents: `new_document`, `open_file`, `save_project`, `export_file`, `switch_document`, `place_image`, `links`, `form_apps`, `send_to_app`, `document_setup`
 - Selecting: `select`, `select_same`, `select_similar`
 - Drawing: `draw_path`, `draw_shape`, `edit_shape`, `add_text`, `edit_anchors`, `add_dimension`, `perspective`
 - Paint and appearance: `set_paint`, `set_stroke`, `set_appearance`, `add_swatch`, `swatch_library`, `swatch_group`, `color_harmony`, `graphic_style`
@@ -72,7 +72,7 @@ Opens a new document with one or more artboards.
 
 ## open_file
 
-Opens a file at an absolute path: a formpath project (.fpth), SVG, PDF or a PDF-compatible .ai, EPS (formpath EPS reopens fully editable; other EPS is read by running its PostScript paths), an AutoCAD DXF (ASCII, R12 to 2018), or an image (PNG, JPEG, WebP, GIF, TIFF, or a Photoshop PSD with its layers as objects) as a new document sized from the image at its resolution, or a 3D model (.obj with its .mtl and textures from the same folder, .glb or .gltf) as a new document holding an editable 3D object (see three_d). DWG (R2000, R2004, R2010, R2013 and R2018) is read by formpath itself; other DWG versions open through a DWG converter on this computer (ODA File Converter or LibreDWG dwg2dxf), and without one the call says how to get it.
+Opens a file at an absolute path: a formpath project (.fpth), SVG, PDF or a PDF-compatible .ai, EPS (formpath EPS reopens fully editable; other EPS is read by running its PostScript paths), an AutoCAD DXF (ASCII, R12 to 2018), a .cdr or .cmx drawing (each page an artboard; needs the vectorimport program on this computer, and without it the call says so), or an image (PNG, JPEG, WebP, GIF, TIFF, or a Photoshop PSD with its layers as objects) as a new document sized from the image at its resolution, or a 3D model (.obj with its .mtl and textures from the same folder, .glb or .gltf) as a new document holding an editable 3D object (see three_d). DWG (R2000, R2004, R2010, R2013 and R2018) is read by formpath itself; other DWG versions open through a DWG converter on this computer (ODA File Converter or LibreDWG dwg2dxf), and without one the call says how to get it.
 
 - `path`: string; required
 - `units`: string (mm | cm | m | km | in | ft | yd | mi | pt | px); DXF only: what one drawing unit is; default the file's own units, else mm for metric drawings and in otherwise.
@@ -142,7 +142,7 @@ Makes another open document the active one, by its index or name from get_docume
 
 ## place_image
 
-Places an image file (absolute path: PNG, JPEG, WebP, GIF, or SVG, EPS and DXF as editable vector groups) into the document at x, y, embedded; width scales it in proportion. A 3D model (.obj, with the .mtl and texture images beside it, .glb or .gltf) is placed as a live 3D object, width points across, that three_d turns, lights and ray traces and that exports to SVG and PDF as vector faces. A PDF or an Illustrator file (.pdf, .ai) places one page (page, 1-based, default 1) cropped to the crop box (bounding, art, crop, trim, bleed or media; default bounding, the bounds of the page's art): embedded it becomes an editable group of paths, type and images, width points across; with link true it stays a linked high-resolution picture of the page, not vector. A Photoshop file (.psd) places flattened (psd_import flatten) or with each pixel layer as an image object in groups (psd_import objects, the default, with names, opacity, visibility and blend modes); a TIFF (.tif, .tiff; page picks one of several) is placed at its resolution. With link true (raster images, PDF, AI, PSD and TIFF) the image stays linked to its file: formpath reads it again when it changes (see the links tool).
+Places an image file (absolute path: PNG, JPEG, WebP, GIF, or SVG, EPS, DXF, .cdr and .cmx as editable vector groups) into the document at x, y, embedded; width scales it in proportion. A 3D model (.obj, with the .mtl and texture images beside it, .glb or .gltf) is placed as a live 3D object, width points across, that three_d turns, lights and ray traces and that exports to SVG and PDF as vector faces. A PDF or an Illustrator file (.pdf, .ai) places one page (page, 1-based, default 1) cropped to the crop box (bounding, art, crop, trim, bleed or media; default bounding, the bounds of the page's art): embedded it becomes an editable group of paths, type and images, width points across; with link true it stays a linked high-resolution picture of the page, not vector. A Photoshop file (.psd) places flattened (psd_import flatten) or with each pixel layer as an image object in groups (psd_import objects, the default, with names, opacity, visibility and blend modes); a TIFF (.tif, .tiff; page picks one of several) is placed at its resolution. With link true (raster images, PDF, AI, PSD and TIFF) the image stays linked to its file: formpath reads it again when it changes (see the links tool).
 
 - `path`: string; required
 - `x`: number
@@ -164,6 +164,25 @@ Placed images and their files, as in the Links panel. list gives every placed im
 - `all`: boolean; default false
 
 Note: replaces or removes.
+
+## form_apps
+
+The other Form apps on this computer that take artwork from formpath: each app's id, name, whether it is running and the kinds it takes (vector, picture, layout). Also says which parcels wait here for the person to open, place or decline (only the person can do that), and which app the open document or the selected object came from. send_to_app uses the ids.
+
+- no parameters
+
+Note: read-only.
+
+## send_to_app
+
+Sends objects or an artboard to another Form app that is running on this computer. The person there is asked before anything opens, and can send the result back to replace the original here in one undo step. With back true it returns the document, or the placed object, that came from another app to that app instead. Nothing leaves this computer.
+
+- `app`: string; The app's id from form_apps. Leave out with back.
+- `kind`: string (vector | picture | layout); vector sends SVG and an editable .fpth, picture a PNG at twice the size in points, layout a one-page PDF. Default the first kind the app takes.
+- `scope`: string (selection | artboard); Default the selection when ids are given or something is selected, else the active artboard.
+- `ids`: array; Object ids from get_document; the selection when left out.
+- `artboard`: integer; Which artboard, from 0, with scope artboard. Default the active one.
+- `back`: boolean; default false; true returns art that came from another app to that app.
 
 ## document_setup
 
@@ -604,7 +623,7 @@ Combines the selected shapes into new curved paths with the Pathfinder operation
 
 ## path_operation
 
-A path command on the objects: offset (by offset points, joins), outline_stroke, simplify (precision 0..100), smooth, join, average (axis), reverse, add_anchors, remove_anchors, divide_objects_below, split_into_grid (rows, columns, gutter), clean_up, close or open.
+A path command on the objects: offset (by offset points, joins), outline_stroke, simplify (precision 0..100), smooth, join, average (axis), reverse, add_anchors, remove_anchors, divide_objects_below, split_into_grid (rows, columns, gutter), clean_up (removes stray points, unpainted objects and empty text; the whole document without ids), close or open.
 
 - `ids`: array; Object ids from get_document; the selection when left out.
 - `operation`: string (offset | outline_stroke | simplify | smooth | join | average | reverse | add_anchors | remove_anchors | divide_objects_below | split_into_grid | clean_up | close | open); required

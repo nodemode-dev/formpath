@@ -45,6 +45,8 @@ File, **Place...** (Shift+Ctrl+P) takes images, PDF and `.ai` pages (crop to bou
 - File, **Print...** (Ctrl+P): paper, orientation, scaling (fit, percent or tiled pages), printer's marks and bleed.
 - File, **Package...** copies the document, its linked images and its fonts into one folder with a report.
 - View, **Overprint Preview** (Alt+Shift+Ctrl+Y), Window, **Separations Preview** and **Ink Manager...** check print output.
+- File, **Send To** sends the selection or the active artboard to another Form app on this computer as vector artwork, a picture or a page layout. Apps that run come first; an installed one that does not run opens first. What another app sends waits in a notice with **Open**, **Place** and **Decline**. **Send Back** returns art to the app it came from, and there **Replace Original** puts it in place of the original in one undo step.
+- `.cdr` and `.cmx` drawings open with each page as an artboard, or are placed as a group, through a small separate program, vectorimport. The first such file offers to install it into the data folder; `VECTORIMPORT_BIN` names your own build instead.
 - File, **Send to NodeMode** sends the active artboard as an image to a NodeMode canvas (its address is in Preferences, Plugins, Connected Apps).
 
 ## Color management

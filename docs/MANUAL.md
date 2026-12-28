@@ -278,7 +278,17 @@ ask it questions.
   (thin overlapping strips between touching colours, for print).
 - Object > Path: Join (Ctrl+J), Average, Outline Stroke, Offset Path, Reverse Path Direction, Simplify, Smooth, Add
   Anchor Points, Remove Anchor Points, Close, Divide Objects Below, Split into Grid and Clean Up (stray points,
-  unpainted objects, empty text).
+  unpainted objects, empty text; clipping paths, guides and hidden or locked objects stay).
+- Object > Path > Contour draws a group of stepped outlines around closed shapes and type, or inside them. Set the
+  steps, the distance between them, the joins and the last colour; the steps blend from the object's own fill to it.
+- Object > Path > Block Shadow puts one solid shape behind closed shapes and type, swept a distance at an angle, as a
+  cutter or a press can take it. Keep Holes leaves the counters open. The contour and the shadow are ordinary paths:
+  they do not follow later changes to the shape they came from.
+- Object > Barcode draws a QR Code, EAN-13, EAN-8, UPC-A or Code 128 as paths in the middle of the artboard, with its
+  clear margin. For the numbered codes the check digit is worked out, or checked when you type it. Error correction
+  sets how much of a QR code can be damaged and still read. Select a code and choose Object > Barcode again to change
+  it; formpath knows it by its name in the Layers panel. In a CMYK document black is black ink alone. Scan a printed
+  proof before you print many.
 - Live Corners: with the Direct Selection tool, every corner point of a selected path shows a small circle inside the
   corner. Drag it to round the corner; with several points selected, the drag rounds all of them. Alt-click it to cycle
   Round, Inverted Round and Chamfer; double-click it, or choose Object > Path > Corners..., for Type, Radius and
@@ -551,9 +561,10 @@ ask it questions.
   View > Show Text Threads draws the links. Area type in a circle or any closed shape flows inside the shape.
 - Text wrap: select an object above area type in the same layer and choose Object > Text Wrap > Make; the paragraphs
   run around it. Text Wrap Options sets the offset and Invert Wrap, which flows the type inside the object.
-- Type > Create Outlines turns type into paths, letter by letter, in a group. Change Case sets upper, lower, title or
-  sentence case. Find and Replace searches every text object. Find Font lists the fonts the document uses, selects
-  the type that uses one, and replaces a family and style everywhere.
+- Type > Create Outlines turns type into a compound path; type in several colours becomes a group with one for each
+  run of letters painted alike. Change Case sets upper, lower, title or sentence case. Find and Replace searches every
+  text object. Find Font lists the fonts the document uses, selects the type that uses one, and replaces a family and
+  style everywhere.
 - Font Match (Type > Font Match) finds the font of outlined type or of text in a placed image and makes it live type again.
   Select the outlines (or an image, plus a rectangle over it to read only that region) and click Find Fonts. If your
   language model reads images, it reads the words and describes the typeface first; without it, formpath reads
@@ -725,7 +736,7 @@ ask it questions.
 - SVG export keeps gradients, patterns, clipping, masks, symbols (as symbol and use; an instance with overrides or
   9-slice scaling gets its own symbol) and type (as text or outlined), and can embed
   formpath's editing data so formpath reopens it fully editable. SVG import reads paths, shapes, transforms, CSS
-  classes, gradients, clip paths, use and symbol, text and embedded images, with top-level groups becoming layers.
+  rules, gradients, clip paths, use and symbol, text and embedded images, with top-level groups becoming layers.
 - PDF export writes every artboard as a page with real vector paths, gradients as smooth shadings, transparency and
   blend modes, outlined type and images; effects a PDF cannot express are rasterised at the document's resolution.
   It carries formpath's editing data, so formpath reopens its own PDFs fully editable.
@@ -786,6 +797,15 @@ ask it questions.
   glow, feather, round corners, offset path or transform effect kept editable with the effect live. formpath compares
   the result with the file's PDF page first; when they do not match, the file opens through its PDF page and the
   message says so. Placing an .ai embedded uses the same data.
+- `.cdr` and `.cmx` drawings open with each page as an artboard, and text stays text where the file holds it; File >
+  Place puts them in as a group. The first time, formpath offers to install the small separate program that reads
+  them; where there is no build of it for your computer, formpath says so. formpath does not write these formats.
+- File > Send To sends the selection or the active artboard to another Form app on this computer, as vector artwork,
+  a picture (PNG) or a page layout (PDF), whichever that app takes. An app that is installed and not running says Open
+  First: it opens, then gets the artwork. Nothing leaves your computer.
+- When another Form app sends you something, a notice at the bottom offers Open, Place and Decline. Nothing opens until
+  you choose. File > Send Back returns art that came from another app, as SVG and an editable .fpth. What comes back to
+  you offers Replace Original, which puts it where the original was in one undo step.
 - File > Send to NodeMode sends the active artboard as an image to a NodeMode canvas (Preferences > Plugins sets its
   address).
 

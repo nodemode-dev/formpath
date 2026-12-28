@@ -39,6 +39,12 @@ Paths are absolute, and the folder exists. When the person names a folder like D
 
 Each export call reported a path and a size in bytes, and the reply lists them.
 
+## Other Form apps
+
+`form_apps` lists the Form apps on this computer that take artwork, and what waits here; only the person can open, place or decline that. `send_to_app` sends the selection, the ids or an artboard to a running one (`kind` vector, picture or layout), and with `back` true returns art to the app it came from. The person is asked here each time, and in the other app before anything opens.
+
+`.cdr` and `.cmx` open with `open_file` (each page an artboard) and place with `place_image` when the vectorimport program is installed; without it the call says what is missing.
+
 ## Hands back
 
 Every file path written, with its format.

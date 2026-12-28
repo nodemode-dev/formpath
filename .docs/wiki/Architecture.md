@@ -22,7 +22,7 @@ formpath is three programs that share one document model. The **window** (vanill
 | `android/` | The Android shell; see [[Android]] |
 | `setup/` | One script per task behind `./formpath` and `formpath.bat` |
 | `.claude/skills/` | The `formpath-harness` and `formpath-skillset` skill packs for agents, mirrored to `.agents/skills/` |
-| `agents/manifest.json` | The MCP tool list (93 tools, stdio and HTTP) and the dock's tabs, written by `./formpath agents sync` |
+| `agents/manifest.json` | The MCP tool list (95 tools, stdio and HTTP) and the dock's tabs, written by `./formpath agents sync` |
 | `docs/` | `docs/MANUAL.md` (also the in-app help) and `docs/PARITY.md` |
 | `demo/`, `demos/` | Offline demos that run the real window from static files |
 

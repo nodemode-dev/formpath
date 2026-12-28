@@ -36,6 +36,9 @@ def selfcheck() -> int:
     from app import __version__
     from app.routers.mcp import TOOLS
 
+    from app.services import link
+
+    info["formlink"] = link.formlink.__version__ if link.formlink else "missing: run python3 setup/formlink.py"
     info["formpath"] = __version__
     info["mcp_tools"] = len(TOOLS)
     info["dist_bundled"] = os.path.isdir(os.path.join(resource_dir(), "frontend_dist"))

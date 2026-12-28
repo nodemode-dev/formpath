@@ -1,7 +1,7 @@
 import { childrenOf } from '@formai/vector/engine/doc';
 import { platesOf, type Plate } from '@formai/vector/engine/inks';
 import type { Mat, PathData, Project, VNode } from '@formai/vector/engine';
-import { outlineText } from './fonts';
+import { outlineTextRuns, type OutlineRun } from './fonts';
 import { deflate, Painter, PdfFile, PDF_MAX_SIDE } from './pdf';
 import { bleedFor, marksActive, marksContent, pageGeometry, pageInfoLine, type PdfMarks } from './pdf-marks';
 import { PlatePaint } from './pdf-plate-map';
@@ -23,10 +23,10 @@ export async function exportPlates(src: Project, o: PlateOptions): Promise<Blob>
   await document.fonts.ready.catch(() => undefined);
   const plates = platesOf(p.doc, true);
   if (!plates.length) throw new Error('Every ink is set not to print. Turn one on in the Ink Manager and try again.');
-  const pdf = new PdfFile(), outlines = new Map<string, PathData>(), live = new LiveFonts(), plans = new Map<string, LiveText>(), swapped = new Set<string>();
+  const pdf = new PdfFile(), outlines = new Map<string, OutlineRun[]>(), live = new LiveFonts(), plans = new Map<string, LiveText>(), swapped = new Set<string>();
   const visit = async (n: VNode, plain: boolean): Promise<void> => {
     if (n.kind === 'text') {
-      const d = await outlineText(n, swapped);
+      const d = await outlineTextRuns(n, swapped);
       if (d) {
         outlines.set(n.id, d);
         const plan = !plain ? await live.plan(p.doc, n, swapped) : null;

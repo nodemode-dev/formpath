@@ -6,6 +6,7 @@ import { transformNode } from '@formai/vector/engine/transform';
 import { BLEND_MODES } from '@formai/vector/engine/types';
 import type { Doc, GroupNode, Mat, Paint, PathNode, Project, Rect, StrokeItem, VNode } from '@formai/vector/engine';
 import { renderRegion } from './raster';
+import { numberList } from './svg-numbers';
 import type { Limits } from './gen-options';
 
 const ALLOWED = new Set(['svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'defs', 'lineargradient', 'radialgradient', 'stop', 'title', 'desc']);
@@ -185,7 +186,7 @@ function shapeProblem(e: Element, tag: string): string | null {
     case 'ellipse': return num(e.getAttribute('rx')) > 0 && num(e.getAttribute('ry')) > 0 ? null : 'ellipse without radii';
     case 'line': return null;
     default: {
-      const v = (e.getAttribute('points') ?? '').trim().split(/[\s,]+/).map(Number);
+      const pts = e.getAttribute('points') ?? '', v = /[^-+\d.eE\s,]/.test(pts) ? [] : numberList(pts);
       return v.length >= 4 && v.every(Number.isFinite) ? null : 'points that cannot be read';
     }
   }

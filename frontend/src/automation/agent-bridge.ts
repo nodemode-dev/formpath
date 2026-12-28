@@ -39,6 +39,7 @@ import { api, type BridgeItem } from '../io/api';
 import { bakeTraced } from '../io/raster';
 import { attachPlace, gridOf, leafPlaneBounds, planeLocalRect, presetGrid, vanishing } from '@formai/vector/engine/perspective';
 import type { BrushDef, Doc, PerspPlane } from '@formai/vector/engine/types';
+import { cleanUp } from '../clean-up';
 import { DXF_UNITS, type DxfImportOptions, type DxfUnit } from '../io/dxf';
 import type { CadChoice } from '../ui/app-dialogs';
 import { compressionFrom, pdfRefusal, securityFrom, standardFrom, type PdfCompression, type PdfSecurity, type PdfStandard } from '../io/pdf-std';
@@ -58,6 +59,7 @@ export interface AgentDeps {
   placeFile(file: File, at: Pt | null, width: number | null, dxf?: Partial<DxfImportOptions> | null, placing?: PlaceOptions): Promise<string | null>;
   placeLinked?(path: string, at: Pt | null, width: number | null, placing?: PlaceOptions): Promise<string | null>;
   links?(a: Record<string, unknown>): Promise<{ ok: boolean; text: string; data?: Record<string, unknown> }>;
+  formApps?(a: Record<string, unknown> | null): Promise<{ ok: boolean; text: string; data?: Record<string, unknown> }>;
   projectBlob(): Promise<Blob | null>;
   exportBlob(format: 'svg' | 'pdf' | 'ai' | 'png' | 'png8' | 'gif' | 'bmp' | 'psd' | 'tiff' | 'jpeg' | 'webp' | 'eps' | 'dxf' | 'dwg', o: { raster?: Partial<RasterExtra>; scope: string; artboard?: number; scale: number; quality: number; transparent: boolean; outlineText: boolean; liveText?: boolean; standard?: PdfStandard; layers?: boolean; compression?: PdfCompression; security?: PdfSecurity; cmyk?: boolean; cad?: CadChoice; notes?: (note: string) => void }): Promise<Blob | null>;
   image(scope: string, artboard: number | undefined, maxSize: number, outline: boolean): Promise<Blob | null>;
@@ -1213,8 +1215,9 @@ export class AgentBridge {
         }
         case 'path_operation': {
           const op = str('operation') as Parameters<Engine['pathOp']>[0];
+          if (op === 'clean_up') { const n = cleanUp(e, Array.isArray(a.ids) && a.ids.length ? this.ids(a) : undefined); return text(n ? `Removed ${n} ${n === 1 ? 'object' : 'objects'}: stray points, unpainted objects or empty text.` : 'Nothing to clean up: no stray points, unpainted objects or empty text.', { removed: n, selection: e.selectedIds() }); }
           const ok = e.pathOp(op, { offset: has('offset') ? num('offset', 10) : undefined, joins: has('joins') ? (str('joins') as 'miter') : undefined, miterLimit: has('miter_limit') ? num('miter_limit', 4) : undefined, precision: has('precision') ? num('precision', 50) : undefined, axis: has('axis') ? (str('axis') as 'both') : undefined, rows: has('rows') ? Math.round(num('rows', 2)) : undefined, columns: has('columns') ? Math.round(num('columns', 2)) : undefined, gutter: has('gutter') ? num('gutter', 10) : undefined }, this.ids(a));
-          return ok ? text(`${op.replace(/_/g, ' ')} done.`, { selection: e.selectedIds() }) : fail('Nothing changed: check that the objects are paths.');
+          return ok ? text(`${op.replace(/_/g, ' ')} done.`, { selection: e.selectedIds() }) : fail(op === 'simplify' ? 'Nothing changed: at this precision the paths have no points to spare, or the objects are not paths.' : 'Nothing changed: check that the objects are paths.');
         }
         case 'shape_builder': {
           const pts = (Array.isArray(a.points) ? a.points : []).map((q) => (Array.isArray(q) ? { x: Number(q[0]), y: Number(q[1]) } : { x: Number((q as Pt).x), y: Number((q as Pt).y) }));
@@ -1411,6 +1414,12 @@ export class AgentBridge {
         case 'links': {
           if (!this.deps.links) return fail('Links are not available here.');
           const r = await this.deps.links(a);
+          return r.ok ? text(r.text, r.data) : fail(r.text);
+        }
+        case 'form_apps': case 'send_to_app': {
+          if (!this.deps.formApps) return fail('Other Form apps are not available here.');
+          if (name === 'send_to_app' && a.back !== true && (Array.isArray(a.ids) || a.scope === 'selection')) this.ids(a);
+          const r = await this.deps.formApps(name === 'form_apps' ? null : a);
           return r.ok ? text(r.text, r.data) : fail(r.text);
         }
         case 'image_trace': {

@@ -11,6 +11,7 @@ import { instanceArt } from '@formai/vector/engine/symbolism';
 import { fill as fillItem, gradientAt, linearGradient, resolvePaint, stop, stroke as strokeItem, toRgb } from '@formai/vector/engine/paint';
 import { DEFAULT_CHAR, DEFAULT_PARA, layoutText } from '@formai/vector/engine/text';
 import type { Anchor, Color, Doc, LayerNode, Mat, PathData, Pt, Project, Rect, SubPath, TextNode, VNode } from '@formai/vector/engine';
+import type { OutlineRun } from './fonts';
 import { cadEscapes, decodeText } from './text-decode';
 
 export type DxfUnit = 'unitless' | 'in' | 'ft' | 'yd' | 'mi' | 'mm' | 'cm' | 'm' | 'km' | 'pt' | 'px';
@@ -509,7 +510,7 @@ class DxfWriter {
   splice(at: number, lines: string[]): void { this.out.splice(at, 0, ...lines); }
 }
 
-export async function exportDxf(p: Project, o: DxfExportOptions, outline: (n: TextNode) => Promise<PathData | null>): Promise<Blob> {
+export async function exportDxf(p: Project, o: DxfExportOptions, outline: (n: TextNode) => Promise<OutlineRun[] | null>): Promise<Blob> {
   const doc = lowerDoc(p.doc), r = o.region, k = o.scale / ptPerUnit(o.units);
   const X = (x: number): number => (x - r.x) * k, Y = (y: number): number => (r.y + r.h - y) * k;
   const toD: Mat = [k, 0, 0, -k, -r.x * k, (r.y + r.h) * k];
@@ -542,8 +543,8 @@ export async function exportDxf(p: Project, o: DxfExportOptions, outline: (n: Te
       }
       case 'text': {
         if (!on) return;
-        const fillC = n.spans[0] ? solidOf(n.spans[0].style.fill) ?? { kind: 'rgb', r: 0, g: 0, b: 0 } as Color : { kind: 'rgb', r: 0, g: 0, b: 0 } as Color;
-        if (o.text === 'outlines' || n.mode === 'path' || layoutText(n).complex) { const d = await outline(n); if (d) shapes.push({ layer, d, stroke: null, fill: fillC, even: false }); return; }
+        const black: Color = { kind: 'rgb', r: 0, g: 0, b: 0 }, fillC = n.spans[0] ? solidOf(n.spans[0].style.fill) ?? black : black;
+        if (o.text === 'outlines' || n.mode === 'path' || layoutText(n).complex) { for (const r of await outline(n) ?? []) shapes.push({ layer, d: r.d, stroke: null, fill: solidOf(r.style.fill) ?? black, even: false }); return; }
         const lay = layoutText(n), lines: Label['lines'] = [];
         for (const ln of lay.lines) {
           const t = ln.glyphs.map((gl) => gl.ch).join('').replace(/\s+$/, '');

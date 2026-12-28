@@ -150,5 +150,19 @@
 "Zyyy",
 "Zzzz",
 "arrange the subject to follow the outline loosely and cover it; formpath then clips it to the outline",
-"compose freely: the outline only crops the art, so cover the whole viewBox"
+"compose freely: the outline only crops the art, so cover the whole viewBox",
+"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:",
+"A vector editor is already open: destroy it first.",
+"Key{0}",
+"PageDown",
+"PageUp",
+"Shift+BracketLeft",
+"Shift+BracketRight",
+"The document is closed.",
+"button, input, select, textarea, [tabindex=\"0\"]",
+"color-mix(in srgb, {0} 60%, var(--kit-text-primary, var(--text-primary)))",
+"color-mix(in srgb, {0} {1}%, transparent)",
+"gradientTransform=\"matrix(1 0 0 {0} 0 {1})\"",
+"textarea, [contenteditable=\"true\"], select, input:not([type=\"checkbox\"], [type=\"radio\"], [type=\"range\"], [type=\"color\"], [type=\"button\"], [type=\"file\"])",
+"{0} viewBox=\"0 0 {1} {2}\"{3}"
 ]

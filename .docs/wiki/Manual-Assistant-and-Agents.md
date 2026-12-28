@@ -32,7 +32,7 @@ formpath never bundles or signs in to these programs; they are yours.
 
 ## Outside agents over MCP
 
-An outside agent (Claude Code, Claude Desktop, Codex, Cursor, Antigravity, Grok Build and others) draws in the open window through formpath's MCP server, with 93 tools: reading the document, drawing, paint, structure, transforms, Pathfinder, effects, blends, envelopes, repeats, symbols, brushes, image trace, graphs, variables, actions, opening, saving, exporting and any menu command. Every change is one undo step.
+An outside agent (Claude Code, Claude Desktop, Codex, Cursor, Antigravity, Grok Build and others) draws in the open window through formpath's MCP server, with 95 tools: reading the document, drawing, paint, structure, transforms, Pathfinder, effects, blends, envelopes, repeats, symbols, brushes, image trace, graphs, variables, actions, opening, saving, exporting and any menu command. Every change is one undo step.
 
 1. Preferences, **Plugins**, **Outside agents (MCP)**: Ask each time (the default), Allowed, or Blocked.
 2. Connect the client to `./formpath mcp` (a stdio bridge; `formpath.bat mcp` on Windows), or run `./formpath agents install` to write the entries for Claude Code (whose file Grok Build reads too), Codex, Cursor, Antigravity and OpenCode for your user account. `./formpath claude` starts Claude Code with formpath's tools attached. The installed app answers the same way with `formpath-engine mcp`.

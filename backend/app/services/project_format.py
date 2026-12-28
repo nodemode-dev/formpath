@@ -8,7 +8,7 @@ from app.core import config
 FORMAT = "com.nodemode.formpath"
 SUPPORTED = {FORMAT: range(1, 2)}
 SAFE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
-KINDS = {"layer", "group", "path", "compound", "text", "image", "symbol", "blend", "envelope", "mesh", "repeat"}
+KINDS = {"layer", "group", "path", "compound", "stroke", "text", "image", "symbol", "blend", "envelope", "mesh", "repeat"}
 
 
 class ProjectError(Exception):
