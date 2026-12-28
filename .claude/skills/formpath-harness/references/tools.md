@@ -623,7 +623,7 @@ Combines the selected shapes into new curved paths with the Pathfinder operation
 
 ## path_operation
 
-A path command on the objects: offset (by offset points, joins), outline_stroke, simplify (precision 0..100), smooth, join, average (axis), reverse, add_anchors, remove_anchors, divide_objects_below, split_into_grid (rows, columns, gutter), clean_up, close or open.
+A path command on the objects: offset (by offset points, joins), outline_stroke, simplify (precision 0..100), smooth, join, average (axis), reverse, add_anchors, remove_anchors, divide_objects_below, split_into_grid (rows, columns, gutter), clean_up (removes stray points, unpainted objects and empty text; the whole document without ids), close or open.
 
 - `ids`: array; Object ids from get_document; the selection when left out.
 - `operation`: string (offset | outline_stroke | simplify | smooth | join | average | reverse | add_anchors | remove_anchors | divide_objects_below | split_into_grid | clean_up | close | open); required

@@ -1302,3 +1302,12 @@ start opens only what FormPortal's installed.json names and formlink found insid
 - logged: after v0.78.0 · 2026-12-26 · no version change
 
 The program runs as a child process with a time and memory limit and is looked for in VECTORIMPORT_BIN, then the data folder. It is not shipped. services/vectorimport.json is the release's own record, copied unchanged: 424 means this computer has a build, and the window asks before it calls /vector-import/install, which checks every file against the record; 501 means there is none. An agent's open_file never installs and gets the sentence. The record names Linux x86_64 only so far. TODO: copy the record again when vectorimport publishes the other builds.
+
+## app/services/project_format.py
+
+### app/services/project_format.py · KINDS holds the brush stroke
+- refers-to: app/services/project_format.py :: KINDS, _walk; ../frontend/vendor/formvector/engine/types.ts :: VNode
+- kind: fix
+- logged: v0.78.2 · 2026-12-25
+
+Brush strokes became the node kind `stroke` in formvector 0.3.2, but the list here was not extended, so Save into the library, Package, Import and opening a library project refused every document with one. `KINDS` must hold exactly the kinds of `VNode`: compare the two when the formvector pin moves, because nothing in the window checks them. A stroke has no children, so `_walk` is unchanged.

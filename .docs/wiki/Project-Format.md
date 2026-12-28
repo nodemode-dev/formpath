@@ -12,7 +12,7 @@ A zip with a manifest.json and an images folder:
 
 ## SVG
 
-Export writes gradients (user space), patterns, clip paths, masks, filters for raster effects, symbols as `use`, and type as `text` or outlines. It can embed formpath's editing data in `<metadata id="formpath-data">`, so formpath reopens its own SVG fully editable. Import reads paths, shapes, transforms, CSS classes, gradients with `href` chains, clip paths, `use` and `symbol`, text and embedded images; top-level named groups become layers.
+Export writes gradients (user space), patterns, clip paths, masks, filters for raster effects, symbols as `use`, and type as `text` or outlines. It can embed formpath's editing data in `<metadata id="formpath-data">`, so formpath reopens its own SVG fully editable. Import reads paths, shapes, transforms, CSS rules (class, id, element and combined selectors, in CSS order; `@media` blocks are skipped), gradients with `href` chains, clip paths, `use` and `symbol`, text and embedded images; top-level named groups become layers.
 
 ## PDF
 

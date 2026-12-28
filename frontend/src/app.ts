@@ -3,7 +3,7 @@ import { CORNER_TYPES } from '@formai/vector/engine/corners';
 import { firstCorner, setCornersOp } from '@formai/vector/engine/ops/corner-ops';
 import { CONVERT_KINDS } from '@formai/vector/engine/ops/live-shapes';
 import { Engine, UNIT_PT, type Color, type CornerSpec, type Doc, type ExportAsset, type ImageNode, type PathData, type Pt, type Rect, type TextNode, type TraceView, type Units, type VNode } from '@formai/vector/engine';
-import { allNodes, findNode, nodeLabel, newId, updateNodes } from '@formai/vector/engine/doc';
+import { allNodes, cloneNodes, findNode, nodeLabel, newId, updateNodes } from '@formai/vector/engine/doc';
 import { EFFECTS } from '@formai/vector/engine/effects';
 import { reflectAbout, rotateAbout, scaleAbout, shearAbout, translate, mul, rectPath } from '@formai/vector/engine/geometry';
 import { transformNodes } from '@formai/vector/engine/ops/objects';
@@ -15,7 +15,7 @@ import { fontsChanged, plainText, textNode } from '@formai/vector/engine/text';
 import { toolHost, toolList, type Tool } from '@formai/vector/tools/registry';
 import { setFontSource } from '@formai/vector/tools/host';
 import { api, ApiError, type Capabilities, type OpenedProject } from './io/api';
-import { aliasesOf, ensureFace, families, fontFor, installShaping, onFontsLoaded, outlineText, stylesOf, substituteNotes, systemFonts } from './io/fonts';
+import { aliasesOf, ensureFace, families, fontFor, installShaping, onFontsLoaded, outlineText, outlineTextRuns, stylesOf, substituteNotes, systemFonts } from './io/fonts';
 import { exportPdf, readPdfNative } from './io/pdf';
 import { buildPrintPdf, printPdf } from './io/print';
 import { PrintDialog } from './ui/print-dialog';
@@ -24,6 +24,7 @@ import { decodeText } from './io/text-decode';
 import { exportDwg } from './io/dwg-write';
 import { DwgUnsupportedError, parseDwg } from './io/dwg';
 import { exportEps, readEpsNative } from './io/eps';
+import { claimFileName } from './io/file-names';
 import { readEpsVector } from './io/ps-read';
 import { PdfPasswordError, PdfSession, readPdfVector } from './io/pdf-read';
 import { readAiModern } from './io/ai-modern';
@@ -115,6 +116,7 @@ import { StatusBar } from './ui/status';
 import { Dock as AgentDock } from './dock/dock';
 import { formpathDock, outsideAgents, type OwnKind } from './dock-adapter';
 import { loadDockTour, setDockTourSeen } from './dock-tour';
+import { cleanUp } from './clean-up';
 import { addDockTab, assistantTab, dockTabs } from './ui/dock-tabs';
 import { handOut, installAndroid, sendOut } from './ui/android';
 import { onAndroid } from './ui/platform';
@@ -703,14 +705,14 @@ export function startApp(): void {
     if (foreign || /\.svgz?$/i.test(f.name) || f.type === 'image/svg+xml') {
       const r = foreign ? await readForeign(f, dxf) : await importSvg(await svgText(f), f.name);
       if (!r) return null;
-      const kids = r.doc.layers.flatMap((l) => l.children);
+      const kids = cloneNodes(r.doc.layers.flatMap((l) => l.children));
       if (!kids.length) return null;
       for (const [k, b] of r.assets) p.assets.set(k, b);
       const g: VNode = { id: newId('g'), kind: 'group', clip: false, children: kids, opacity: 1, blend: 'normal', ap: { items: [], effects: [] }, name: f.name };
       const bounds = engine.boundsOf(g);
       const dx = (at ? at.x : center.x - bounds.w / 2) - bounds.x, dy = (at ? at.y : center.y - bounds.h / 2) - bounds.y;
       const moved = transformNodes({ ...p.doc, layers: [{ ...p.doc.layers[0], children: [g] }] }, [g.id], translate(dx, dy)).doc.layers[0].children[0];
-      engine.edit('Place', (d) => ({ ...d, images: { ...d.images, ...r.doc.images }, symbols: [...d.symbols, ...r.doc.symbols], patterns: [...d.patterns, ...r.doc.patterns] }));
+      engine.edit('Place', (d) => ({ ...d, images: { ...d.images, ...r.doc.images }, symbols: [...d.symbols, ...r.doc.symbols.filter((s) => !d.symbols.some((x) => x.id === s.id))], patterns: [...d.patterns, ...r.doc.patterns.filter((s) => !d.patterns.some((x) => x.id === s.id))] }));
       return engine.addNodes('Place', [moved])[0] ?? null;
     }
     const s = await imageSize(f), key = imageKey(f), w = width ?? s.w, h = (w / s.w) * s.h;
@@ -992,8 +994,8 @@ export function startApp(): void {
     if (c.format === 'eps') {
       const one = (region: Rect, title: string): Promise<Blob> => exportEps(p, { region, cmyk: c.cmyk ?? p.doc.colorMode === 'cmyk', preserve: c.preserve, ppi: p.doc.rasterPpi || 300, title, version: VERSION, swapped });
       if (scope === 'all' && p.doc.artboards.length > 1) {
-        const files: Array<{ name: string; blob: Blob }> = [];
-        for (const a of p.doc.artboards) files.push({ name: `${p.name}-${a.name}.eps`.replace(/[\\/:*?"<>|]+/g, '-'), blob: await one(a, `${p.name} ${a.name}`) });
+        const files: Array<{ name: string; blob: Blob }> = [], used = new Set<string>();
+        for (const a of p.doc.artboards) files.push({ name: claimFileName(`${p.name}-${a.name}.eps`.replace(/[\\/:*?"<>|]+/g, '-'), used), blob: await one(a, `${p.name} ${a.name}`) });
         return told(await zipFiles(files));
       }
       const r = scope === 'selection' ? regionOf(engine, 'selection') : scope === 'art' ? exportRegion(p, 'art') : exportRegion(p, ab);
@@ -1003,7 +1005,7 @@ export function startApp(): void {
       const cad = c.cad ?? { version: '2000', units: 'mm', scale: 1, text: 'text', lineweights: false };
       const region = scope === 'selection' ? regionOf(engine, 'selection') : scope === 'art' ? exportRegion(p, 'art') : scope === 'all' ? exportRegion(p, 'all') : exportRegion(p, ab);
       if (!region) return null;
-      return told(await (c.format === 'dwg' ? exportDwg : exportDxf)(p, { region, ...cad, ids: scope === 'selection' ? engine.targetIds() : undefined }, async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineText(n, swapped); }));
+      return told(await (c.format === 'dwg' ? exportDwg : exportDxf)(p, { region, ...cad, ids: scope === 'selection' ? engine.targetIds() : undefined }, async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineTextRuns(n, swapped); }));
     }
     const region = scope === 'selection' ? regionOf(engine, 'selection') : scope === 'art' ? exportRegion(p, 'art') : scope === 'all' ? exportRegion(p, 'all') : exportRegion(p, ab);
     if (!region) return null;
@@ -1098,7 +1100,7 @@ export function startApp(): void {
   const outlineType = async (n: TextNode): Promise<PathData | null> => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineText(n); };
 
   async function makeOutlines(ids?: string[]): Promise<boolean> {
-    return engine.task(() => engine.createOutlines(outlineType, ids));
+    return engine.task(() => engine.createOutlines(async (n) => { await ensureFace(n.spans[0]?.style.font ?? 'Inter', n.spans[0]?.style.style ?? 'Regular'); return outlineTextRuns(n); }, ids));
   }
 
   const traceRuns = new Map<string, AbortController>();
@@ -1902,7 +1904,7 @@ export function startApp(): void {
     { id: 'remove-anchors', label: 'Remove Anchor Points', enabled: () => !!engine.current?.anchors.size, run: () => engine.deleteAnchors() },
     { id: 'divide-below', label: 'Divide Objects Below', enabled: sel, run: () => engine.pathOp('divide_objects_below') },
     { id: 'split-grid', label: 'Split Into Grid...', enabled: sel, run: () => void splitGridDialog() },
-    { id: 'clean-up', label: 'Clean Up', enabled: has, run: () => engine.pathOp('clean_up', {}, allNodes(engine.doc as Doc).filter((n) => n.kind !== 'layer').map((n) => n.id)) },
+    { id: 'clean-up', label: 'Clean Up', enabled: has, run: () => { const n = cleanUp(engine); toast(n ? count(n, 'Cleaned up {0} object.', 'Cleaned up {0} objects.') : 'Nothing to clean up.'); } },
     { id: 'close-path', label: 'Close Path', enabled: sel, run: () => engine.pathOp('close') },
     { id: 'make-pattern', label: 'Make Pattern', enabled: () => sel() && !engine.patternSession, run: () => { if (engine.enterPatternEdit(null)) showPanel('pattern-options'); } },
     { id: 'generate-patterns', label: 'AI Patterns...', enabled: has, run: () => showPanel('generate-patterns') },

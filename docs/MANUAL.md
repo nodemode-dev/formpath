@@ -278,7 +278,7 @@ ask it questions.
   (thin overlapping strips between touching colours, for print).
 - Object > Path: Join (Ctrl+J), Average, Outline Stroke, Offset Path, Reverse Path Direction, Simplify, Smooth, Add
   Anchor Points, Remove Anchor Points, Close, Divide Objects Below, Split into Grid and Clean Up (stray points,
-  unpainted objects, empty text).
+  unpainted objects, empty text; clipping paths, guides and hidden or locked objects stay).
 - Object > Path > Contour draws a group of stepped outlines around closed shapes and type, or inside them. Set the
   steps, the distance between them, the joins and the last colour; the steps blend from the object's own fill to it.
 - Object > Path > Block Shadow puts one solid shape behind closed shapes and type, swept a distance at an angle, as a
@@ -561,9 +561,10 @@ ask it questions.
   View > Show Text Threads draws the links. Area type in a circle or any closed shape flows inside the shape.
 - Text wrap: select an object above area type in the same layer and choose Object > Text Wrap > Make; the paragraphs
   run around it. Text Wrap Options sets the offset and Invert Wrap, which flows the type inside the object.
-- Type > Create Outlines turns type into paths, letter by letter, in a group. Change Case sets upper, lower, title or
-  sentence case. Find and Replace searches every text object. Find Font lists the fonts the document uses, selects
-  the type that uses one, and replaces a family and style everywhere.
+- Type > Create Outlines turns type into a compound path; type in several colours becomes a group with one for each
+  run of letters painted alike. Change Case sets upper, lower, title or sentence case. Find and Replace searches every
+  text object. Find Font lists the fonts the document uses, selects the type that uses one, and replaces a family and
+  style everywhere.
 - Font Match (Type > Font Match) finds the font of outlined type or of text in a placed image and makes it live type again.
   Select the outlines (or an image, plus a rectangle over it to read only that region) and click Find Fonts. If your
   language model reads images, it reads the words and describes the typeface first; without it, formpath reads
@@ -735,7 +736,7 @@ ask it questions.
 - SVG export keeps gradients, patterns, clipping, masks, symbols (as symbol and use; an instance with overrides or
   9-slice scaling gets its own symbol) and type (as text or outlined), and can embed
   formpath's editing data so formpath reopens it fully editable. SVG import reads paths, shapes, transforms, CSS
-  classes, gradients, clip paths, use and symbol, text and embedded images, with top-level groups becoming layers.
+  rules, gradients, clip paths, use and symbol, text and embedded images, with top-level groups becoming layers.
 - PDF export writes every artboard as a page with real vector paths, gradients as smooth shadings, transparency and
   blend modes, outlined type and images; effects a PDF cannot express are rasterised at the document's resolution.
   It carries formpath's editing data, so formpath reopens its own PDFs fully editable.

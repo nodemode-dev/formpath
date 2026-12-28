@@ -3,6 +3,7 @@ import { mul, parseSvgD, pathLength, transformPath } from '@formai/vector/engine
 import { NONE, parseColor, solid } from '@formai/vector/engine/paint';
 import { DEFAULT_CHAR, DEFAULT_PARA, glyphBox, layoutText } from '@formai/vector/engine/text';
 import type { BlendMode, CharStyle, CharTouch, GroupNode, Mat, Paint, PathData, Rect, Span, TextAlign, TextNode, VNode } from '@formai/vector/engine';
+import { lengthList } from './svg-numbers';
 
 type Style = Record<string, string>;
 
@@ -68,9 +69,7 @@ function familyOf(v: string | undefined): string {
 }
 
 const attrList = (e: Element, k: string): string[] | null => {
-  const v = e.getAttribute(k);
-  if (v === null) return null;
-  const a = v.trim().split(/[\s,]+/).filter(Boolean);
+  const a = lengthList(e.getAttribute(k));
   return a.length ? a : null;
 };
 

@@ -1,6 +1,7 @@
 import { BitsOut, crc16, mcS, mcU, msBytes } from './dwg-out';
 import { exportDxf, parseDxf, type DxfExportOptions, type DxfFile, type DxfUnit } from './dxf';
-import type { PathData, Project, TextNode } from '@formai/vector/engine';
+import type { OutlineRun } from './fonts';
+import type { Project, TextNode } from '@formai/vector/engine';
 
 export type V3 = [number, number, number];
 export interface DwgLayerOut { name: string; color: number; off?: boolean; frozen?: boolean; lw?: number }
@@ -624,7 +625,7 @@ export function dwgFromDxf(f: DxfFile): DwgOut {
   return { layers, ents, units: f.units, metric: f.metric };
 }
 
-export async function exportDwg(p: Project, o: DxfExportOptions, outline: (n: TextNode) => Promise<PathData | null>): Promise<Blob> {
+export async function exportDwg(p: Project, o: DxfExportOptions, outline: (n: TextNode) => Promise<OutlineRun[] | null>): Promise<Blob> {
   const dxf = await exportDxf(p, { ...o, version: '2000' }, outline);
   const file = parseDxf(await dxf.text());
   return new Blob([writeDwg(dwgFromDxf(file)) as BlobPart], { type: 'application/acad' });
