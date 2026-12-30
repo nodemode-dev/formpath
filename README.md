@@ -133,6 +133,21 @@ Twenty-six themes, light and dark, and an interface size from 50 to 200% are in 
 - **Size:** about 38,200 lines of TypeScript, 2,500 of CSS, 12,500 of Python and 1,300 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
 - **Tested:** Vitest suites for `.fpth`, SVG, PDF, Pathfinder and type outlines, plus pytest suites for the engine guard, consent, MCP, versions and project files.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formpath/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formpath/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formpath/score.svg" alt="FormPath's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormPath compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formpath](https://formai.tools/benchmarks/formpath/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
