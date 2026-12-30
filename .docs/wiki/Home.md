@@ -4,7 +4,7 @@ formpath is the vector illustration editor of the NodeMode form family. It draws
 
 It runs in a browser against a small Python engine service, as a desktop app on macOS, Windows and Linux, and as an Android app, and agents draw in it through an MCP server with 95 tools.
 
-**Current version:** v0.73.0 · **Stack:** vanilla TypeScript and Vite, Python 3.12 and FastAPI, Tauri 2 (Rust), Kotlin and Chaquopy on Android · **Platforms:** macOS, Windows, Linux, Android (experimental), web (development and the offline demos)
+**Current version:** v0.79.0 · **Stack:** vanilla TypeScript and Vite, Python 3.12 and FastAPI, Tauri 2 (Rust), Kotlin and Chaquopy on Android · **Platforms:** macOS, Windows, Linux, Android (experimental), web (development and the offline demos)
 
 ## Status at a glance
 
@@ -13,10 +13,11 @@ It runs in a browser against a small Python engine service, as a desktop app on 
 | Desktop app on macOS, Windows and Linux | Stable, released through formcompiler |
 | Drawing, Pathfinder, type, effects, symbols, live objects, SVG, PDF, `.fpth` | Stable, covered by the vitest suites in `frontend/tests/` |
 | EPS, DXF, DWG, PSD, TIFF, `.ai` import | Working; some files come in partly, with a message naming what was left out |
-| Default color profiles and preferences kept in the desktop app (v0.73.0) | New |
+| Default color profiles and preferences kept in the desktop app (v0.73.0) | Working |
+| Brushes of your own (v0.78.0); Barcode, Contour, Block Shadow and Send To (v0.79.0) | Working; v0.79.0 is not verified on macOS, Windows or Android |
 | MCP server, terminal dock, Assistant, providers | Working on the desktop; covered by the engine's pytest suites |
 | Android APK (v0.72.0) | **Experimental**: built by formcompiler's extra, not run on a device by any check here · see [[Android]] |
-| Parity with the leading vector editor | Row by row in `docs/PARITY.md` · see [[Parity]]; some rows partial |
+| Parity with the leading vector editor | Check by check on https://formai.tools/benchmarks/formpath/; this project's own older audit is on [[Parity]] |
 | Known bug | Shift+Ctrl+O is bound to both Open from Disk... and Create Outlines · see [[Troubleshooting]] |
 
 ## Where to go
