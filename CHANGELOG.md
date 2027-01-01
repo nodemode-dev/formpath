@@ -2,6 +2,21 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.80.0 · 2027-01-01
+
+Strokes and fills work on groups, on formvector 0.9.1.
+
+- **The Stroke options work on a group.** Weight, Cap, Corner, Align Stroke, Dashed Line, Arrowheads and Profile change the group's own stroke, or the strokes inside it when it has none, and every panel shows what they change. Before, a value went back at once and the buttons did nothing. The same for the fill, Swap, and a targeted layer.
+- **A group's own stroke and fill are drawn on type too,** along the outlines of the letters, and in SVG, PDF and EPS files. Before, a group of text looked as if it had none. A document that holds such a group shows it now: a white fill on a group covers the color of the text in it, and the eye in Appearance turns it off.
+- Selecting a group shows the colors of what is in it, and choosing a Profile for a group no longer adds a black stroke to it.
+- For type, the stroke options it cannot take (all but weight and color) are dimmed.
+- **Number fields in the panels follow the arrow keys,** in Stroke, Properties and the others. Before, the object changed while the field kept its old number, and leaving the field could bring the old value back.
+- **The Blob Brush has the options of the Vector Brush:** Preset, Brush Style, New Style, Steadying, Smoothing, Taper, Auto Close, Auto Fill and Snap, with settings of its own. It starts as it always painted.
+- **A fill reaches the middle of its lines.** The Fill tool no longer leaves a gap when line and fill are stretched or the line is made thinner. It also fills a shape that runs over the edge of the artboard.
+- **A stroke with width points keeps its Cap and Corner.** Before, every cap became flat and every corner narrow.
+- A line painted by the Blob Brush and the fill inside it are selected together.
+- The Handles option of Direct Selection is translated into all 25 languages.
+
 ## 0.79.0 · 2026-12-26
 
 Draw barcodes, outlines and block shadows, and pass artwork to the other Form apps and back.

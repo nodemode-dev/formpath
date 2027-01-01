@@ -116,7 +116,8 @@ ask it questions.
 - Paintbrush (B) draws strokes with the current brush. Brush, in its options bar, has Basic and the document's brushes,
   the ones in the Brushes panel. The Pencil, the Paintbrush and the Blob Brush show the line as it will be while you
   draw, with a ring of its width at the pointer. Blob Brush (Shift+B) draws filled shapes that merge with
-  overlapping shapes of the same fill. Vector Brush (Shift+F, in the Paintbrush slot) draws a brush stroke that stays
+  overlapping shapes of the same fill; its options bar has the Vector Brush's options, such as Steadying, Taper, Auto
+  Close and Auto Fill, with settings of its own. Vector Brush (Shift+F, in the Paintbrush slot) draws a brush stroke that stays
   a stroke: its width follows the pen (or the mouse's speed), the ends taper, Smooth or Rope steadies the line, and a
   stroke that ends where it began closes. Moving, scaling or turning it with any tool keeps it a stroke; Convert to
   Path in the options bar (or Draw as Paths) turns it into one smooth closed path. Brush Style in its options bar draws
@@ -434,7 +435,10 @@ ask it questions.
   Selected Item copies the targeted fill, stroke or effect, and the arrows move it. 3D effects always apply to the
   whole object.
 - Groups and layers have their own appearance. Select a group to add fills, strokes and effects to it: they draw
-  over its contents (the Contents row shows where). Click a layer's target circle in the Layers panel to target the
+  over its contents (the Contents row shows where), along the outlines of any type in it. With a group selected, the
+  Stroke options and the fill and stroke colors change the group's own fill or stroke if it has one, and those of the
+  objects inside if it has none. Type takes a stroke's color and weight only, so the other options are dimmed for it;
+  a stroke on the group takes them all. Click a layer's target circle in the Layers panel to target the
   layer itself; the Appearance panel then shows Layer, and fills, strokes, effects and graphic styles apply to the
   whole layer.
 - Graphic Styles panel: New Graphic Style keeps the targeted object's appearance and links the object to it; click a

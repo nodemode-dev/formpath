@@ -34,7 +34,7 @@ Combining paths, painting them, and the appearance stack with its live effects. 
 
 - **Stroke panel**: weight, caps, corners, miter limit, alignment (center, inside, outside), dashes and gaps, arrowheads and width profiles.
 - **Transparency panel**: 16 blend modes, opacity, opacity masks (Object, **Opacity Mask**, Make Opacity Mask and the rest), Isolate Blending and Knockout Group.
-- **Appearance panel**: every fill, stroke and effect on an object, top to bottom. Add another fill or stroke, hide, reorder and duplicate them. Groups and layers have their own appearance.
+- **Appearance panel**: every fill, stroke and effect on an object, top to bottom. Add another fill or stroke, hide, reorder and duplicate them. Groups and layers have their own appearance, and their own fills and strokes run along the outlines of the type in them too. The Stroke options change a group's own stroke if it has one, else the strokes inside it.
 - **Graphic Styles panel**: keep an appearance as a style and apply it with a click; Window, **Graphic Style Libraries** has ready ones.
 - **Brushes panel**: calligraphic, scatter, art, bristle and pattern brushes on any stroke; Window, **Brush Libraries**. New Brush makes one from the selected artwork, and **Keep in My Brushes** gives it to every document. Save Brushes writes a file that FormMorpheus opens too.
 
