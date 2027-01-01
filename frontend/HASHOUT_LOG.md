@@ -235,6 +235,29 @@ Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside fo
 
 ## src/app.ts
 
+### formvector.json, src/io/svg.ts, pdf.ts, eps.ts, src/ui/paint-menu.ts · a group's own stroke, on formvector 0.9.1
+- refers-to: formvector.json; src/io/svg.ts :: node; src/io/pdf.ts, src/io/eps.ts :: body; src/ui/paint-menu.ts :: ControlBar.sync; src/i18n/keys.json, locales; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt; ../docs/MANUAL.md
+- kind: fix (two videos of a tester)
+- logged: v0.80.0 · 2027-01-01
+
+A group of two lines of type had a stroke of its own that was not drawn, and its weight, cap, corner and alignment could not be changed. The cause is in the shared library (its `HASHOUT_LOG.md`, `engine/own-paint.ts`): the controls read the group and wrote to the objects inside, and only paths took a group's fill and stroke.
+
+- The three exporters had a copy each of the loop that gathered the paths of a group. They ask `ownArt` now, so what they write is what the canvas shows. In SVG and PDF, type whose font gives no outlines is written as type in the group's color; EPS leaves that one out, since it writes outlines only.
+- The Control bar reads `strokeOf(engine.appearanceTarget())`, so a group shows the weight its field changes.
+- The pin went from 0.8.0 past 0.9.0, which brings the Blob Brush's options, fills that end on the path of their lines, and caps and corners on strokes with width points.
+- The Weight field kept its old number while the arrow keys changed the stroke, as did every number field of the panels (`ui/kit/HASHOUT_LOG.md` of the library, panels/kit.ts). Found in the check of this fix, and on 0.79.0 too.
+- `./formpath i18n check` failed on 0.79.0 too: five strings of the Handles option (formvector 0.7.0) had no rows here. They are the library's own rows.
+
+Verified in Chromium on 0.79.0 and on this version, with real clicks and typing: a group of type with a stroke of its own, one without, and a group of shapes; SVG, PDF and EPS of a stroked group of type.
+
+Removed, in `svg.ts`, and the same in `pdf.ts` and `eps.ts`:
+
+```ts
+const geo: PathData = []; const collect = (x: VNode): void => { if (x.kind === 'path') geo.push(...x.d); else if (x.kind === 'compound') x.children.forEach((c) => geo.push(...c.d)); else childrenOf(x)?.forEach(collect); }; collect(n); if (geo.length) extra = this.shape(n, geo, 'nonzero');
+```
+
+`src/ui/paint-menu.ts` had `const st = n && n.kind !== 'text' ? firstStroke(n.ap) : null;`.
+
 ### formvector.json · formvector 0.6.1
 - refers-to: formvector.json; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt
 - kind: fix (videos of a FormMorpheus tester)
