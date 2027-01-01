@@ -5,6 +5,7 @@ import { inflate, isEmptyRect, isLineSeg, segments } from '@formai/vector/engine
 import { liveChildren } from '@formai/vector/engine/live';
 import { liveFaceNodes } from '@formai/vector/engine/livepaint';
 import { fxNode } from '@formai/vector/engine/groupfx';
+import { ownArt } from '@formai/vector/engine/own-paint';
 import { derivedArt } from '@formai/vector/engine/shaper';
 import { isLive } from '@formai/vector/engine/pathfinder';
 import { instanceArt } from '@formai/vector/engine/symbolism';
@@ -237,9 +238,8 @@ class PsPainter {
         if (n.kind === 'group' && (n.shaper || n.intertwine || isLive(n))) return this.children(derivedArt(n) ?? []);
         const inner = await this.children(n.children);
         if (!n.ap.items.length) return inner;
-        const geo: PathData = [], collect = (x: VNode): void => { if (x.kind === 'path') geo.push(...x.d); else if (x.kind === 'compound') x.children.forEach((c) => geo.push(...c.d)); else childrenOf(x)?.forEach(collect); };
-        collect(n);
-        return geo.length ? [inner, this.shape(n, geo, false)].filter(Boolean).join('\n') : inner;
+        const own = ownArt(n);
+        return own.d.length ? [inner, this.shape(n, own.d, false)].filter(Boolean).join('\n') : inner;
       }
       case 'blend': case 'envelope': case 'repeat': return this.children(liveChildren(this.doc, n));
       case 'path': return n.guide ? '' : this.shape(n, effectPath(n.d, n.ap.effects), n.rule === 'evenodd');

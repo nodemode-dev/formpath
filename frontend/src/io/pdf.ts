@@ -6,6 +6,7 @@ import { inflate, isEmptyRect, isLineSeg, pathBounds, segments, unionRect } from
 import { liveChildren } from '@formai/vector/engine/live';
 import { liveFaceNodes } from '@formai/vector/engine/livepaint';
 import { fxNode } from '@formai/vector/engine/groupfx';
+import { ownArt } from '@formai/vector/engine/own-paint';
 import { derivedArt } from '@formai/vector/engine/shaper';
 import { isLive } from '@formai/vector/engine/pathfinder';
 import { latticeCopies, patternLattice } from '@formai/vector/engine/pattern';
@@ -558,9 +559,8 @@ export class Painter {
         if (n.kind === 'group' && (n.shaper || n.intertwine || isLive(n))) return this.children(derivedArt(n) ?? [], page);
         const inner = await this.kids(n.children, page);
         if (!n.ap.items.length) return inner;
-        const geo: PathData = [], collect = (x: VNode): void => { if (x.kind === 'path') geo.push(...x.d); else if (x.kind === 'compound') x.children.forEach((c) => geo.push(...c.d)); else childrenOf(x)?.forEach(collect); };
-        collect(n);
-        return geo.length ? [inner, this.shape(n, geo, 'nonzero', page)].filter(Boolean).join('\n') : inner;
+        const own = ownArt(n);
+        return [inner, own.d.length ? this.shape(n, own.d, 'nonzero', page) : '', await this.children(own.type, page)].filter(Boolean).join('\n');
       }
       case 'blend': case 'envelope': case 'repeat': return this.children(liveChildren(this.doc, n), page);
       case 'mesh': return this.meshBody(n);

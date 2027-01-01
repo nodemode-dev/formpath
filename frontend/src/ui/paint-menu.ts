@@ -1,5 +1,5 @@
 import type { Color, Engine } from '@formai/vector/engine';
-import { firstStroke } from '@formai/vector/engine/paint';
+import { strokeOf } from '@formai/vector/engine/own-paint';
 import { el, setClass, setHidden, setStyleVar, setText } from './dom';
 import { icon } from './icons';
 import { t } from '../i18n';
@@ -123,7 +123,7 @@ export class ControlBar {
     const e = this.engine, n = e.selected()[0];
     setStyleVar(this.fill, '--paint', paintCss(e.fillPaint, e));
     setStyleVar(this.stroke, '--paint', paintCss(e.strokePaint, e));
-    const st = n && n.kind !== 'text' ? firstStroke(n.ap) : null;
+    const look = e.appearanceTarget(), st = look ? strokeOf(look) : null;
     this.weight.set(st ? st.width : e.strokeWidth);
     this.opacity.set(n ? Math.round(n.opacity * 1000) / 10 : 100);
     this.opacity.enable(!!n);
