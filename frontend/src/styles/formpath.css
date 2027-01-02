@@ -284,20 +284,12 @@
 .cv-sw-group.is-picked { background: var(--accent-tint); color: var(--text-primary); }
 .cv-swatchp-foot { margin: 0 -10px -8px; }
 
-.cv-gradp.is-inactive .cv-gradp-bar, .cv-gradp.is-inactive .cv-gradp-stoprow { opacity: 0.5; }
-.cv-gradp-top { flex-wrap: nowrap; }
-.cv-gradp-preview { flex: none; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-3); border-radius: 8px; background: var(--paint, var(--surface-2)); cursor: pointer; }
-.cv-gradp-bar { position: relative; height: 50px; margin: 2px 8px 0; }
-.cv-gradp-ramp { position: absolute; left: 0; right: 0; top: 12px; height: 18px; border: 1px solid var(--line-3); border-radius: 4px; background: var(--ramp, none), repeating-conic-gradient(#cccccc 0% 25%, #ffffff 0% 50%) 0 0 / 8px 8px; }
-.cv-gradp-stops { position: absolute; inset: 0; cursor: copy; touch-action: none; }
-.cv-gradp-stop { position: absolute; left: var(--at, 0%); top: 31px; width: 12px; height: 16px; margin-left: -6px; border: 1px solid var(--line-3); border-radius: 2px 2px 4px 4px; background: var(--sw, #000000); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); cursor: ew-resize; }
-.cv-gradp-stop.is-sel { border-color: var(--accent-color); box-shadow: 0 0 0 1px var(--accent-color), 0 1px 3px rgba(0, 0, 0, 0.5); }
-.cv-gradp-mid { position: absolute; left: var(--at, 50%); top: 2px; width: 7px; height: 7px; margin-left: -3.5px; transform: rotate(45deg); background: var(--text-secondary); cursor: ew-resize; }
-.cv-gradp-mid:hover { background: var(--text-primary); }
-.cv-gradp-stoprow { flex-wrap: nowrap; }
-.cv-gradp-stoprow > .cv-props-field { flex: 1 1 0; min-width: 0; }
-.cv-gradp-stoprow .cv-num { padding: 0 6px; }
-.cv-gradp-stoprow .cv-num input { width: 100%; }
+.cv-gradp { gap: 8px; }
+.cv-gradp .cv-gradp-hex input { width: 100%; text-align: left; }
+.cv-gradp .cv-kit-row.cv-gradp-labeled { flex-wrap: nowrap; }
+.cv-gradp :is(.cv-gradp-geo, .cv-gradp-stoprow) > .cv-props-field { flex: 1 1 auto; }
+.cv-gradp :is(.cv-gradp-geo, .cv-gradp-stoprow) > .cv-props-field > .cv-pf-label { flex: none; white-space: nowrap; }
+.cv-gradp :is(.cv-gradp-geo, .cv-gradp-stoprow) .cv-num { flex: 1 1 56px; min-width: 56px; }
 .cv-shapef, .cv-shapef-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .cv-shapef[hidden], .cv-shapef-group[hidden] { display: none; }
 .cv-shapef .cv-kit-row > .cv-props-field { flex: 1 1 0; min-width: 0; }
