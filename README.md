@@ -130,7 +130,7 @@ Twenty-six themes, light and dark, and an interface size from 50 to 200% are in 
 - **Desktop:** a Tauri 2 shell that starts the engine as a sidecar.
 - **Android:** a Kotlin shell where Chaquopy runs the same engine and a WebView shows the same window (`android/`).
 - **UI:** keyed DOM patching and a pre-paint theme boot, so changes do not flash or re-render.
-- **Size:** about 38,200 lines of TypeScript, 2,500 of CSS, 12,500 of Python and 1,300 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
+- **Size:** about 39,700 lines of TypeScript, 2,600 of CSS, 12,500 of Python and 1,300 of Rust (product code, tests excluded; `./formpath counts --check` verifies it).
 - **Tested:** Vitest suites for `.fpth`, SVG, PDF, Pathfinder and type outlines, plus pytest suites for the engine guard, consent, MCP, versions and project files.
 
 <!-- formbench:start -->
