@@ -51,6 +51,7 @@ import {
   saveGridPreset, slotTool, Stage, StrokePanel, SwatchesPanel, SwatchLibraryPanel, TextEditor, toolGroups, TransformPanel, typing as typingRef, userBrushLibraries, userSwatchLibraries, userSymbolLibraries, type FieldValue, type KitMenuItem,
 } from '@formai/vector/ui/kit';
 import { NewDocumentDialog } from './ui/new-document';
+import { characterSection, paragraphSection } from './ui/panels/type-fields';
 import { AboutDialog, ExportDialog, OpenDialog, ScreensDialog, SettingsDialog, ShortcutsDialog, type ExportChoice } from './ui/app-dialogs';
 import { brandMark } from './ui/brand';
 import { Commands } from './ui/commands';
@@ -312,7 +313,7 @@ export function startApp(): void {
   }
   const layersP = new LayersPanel(engine, contextMenu);
   const runCmd = (c: string): void => { commands.run(c); };
-  const propsP = new PropertiesPanel(engine, { run: runCmd });
+  const propsP = new PropertiesPanel(engine, { run: runCmd, sections: [characterSection(engine, runCmd), paragraphSection(engine, runCmd)] });
   const xformP = new TransformPanel(engine), alignP = new AlignPanel(engine), pfP = new PathfinderPanel(engine);
   const charP = new CharacterPanel(engine), paraP = new ParagraphPanel(engine), glyphsP = new GlyphsPanel(engine), tabsP = new TabsPanel(engine);
   typing.redraw = () => { stage.ctx.redraw(); glyphsP.caretMoved(); };
