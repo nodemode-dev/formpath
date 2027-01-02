@@ -2,6 +2,20 @@
 
 Versions follow `v*.*.*` with dots. Dates are UTC.
 
+## 0.81.0 · 2027-01-02
+
+Guides move over objects, a new New Document window, type settings in Properties and a new Gradient panel, on formvector 0.10.0.
+
+- **A ruler guide moves where you press it, also over an object.** Before, the object under it moved. The handles of the selection still come first, and a click on a guide selects the object under it.
+- **One click of the Eyedropper takes the color of a picture.** Before, only a press and drag did, and a click emptied the fill of the selection.
+- **New Document** has presets by use (Mobile, Web, Print, Film & Video, Art & Illustration, Branding, Social), your recent settings, and presets you save. It also sets orientation, bleed, Background Contents and the resolution of raster effects, and a double-click on a preset creates the document at once.
+- **Properties shows type settings** while type is selected or being typed: font, style, size, leading, kerning, tracking, alignment and Hyphenate, with a button to the whole Character or Paragraph panel.
+- **The Gradient panel is laid out anew,** with Fill and Stroke, presets, a hex field and Edit Gradient. A click on the ramp applies a gradient where there is none.
+- **The color menu in the options bar has a Gradient tab** when the fill or the stroke is a gradient.
+- **An eyedropper beside the color of a gradient stop** takes a color from anywhere in the window.
+- The Swatches and Color menus in the options bar have even margins.
+- The new texts are translated into all 25 languages.
+
 ## 0.80.0 · 2027-01-01
 
 Strokes and fills work on groups, on formvector 0.9.1.

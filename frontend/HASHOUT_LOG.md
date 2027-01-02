@@ -62,7 +62,7 @@ frontend/
     │   └── markdown.ts         manual sections, search, rendering
     ├── types/
     │   └── opentype.d.ts       opentype.js typings
-    ├── ui/                     shell modules (see TOC); menu-keys.ts and prefs-frame.ts are new in v0.77.0, browser-menu.ts in v0.77.1
+    ├── ui/                     shell modules (see TOC); menu-keys.ts and prefs-frame.ts are new in v0.77.0, browser-menu.ts in v0.77.1, new-document.ts, doc-presets.ts and panels/type-fields.ts in v0.81.0
     │   └── panels/             panel modules (see TOC)
     └── styles/                 tokens, shell, panels, dialogs, formpath, light mode, fonts, scrollbars
 ```
@@ -187,6 +187,7 @@ Scripts with entries, in folder order. Every other script is in the map above wi
 - src/ui/panels/attributes.ts
 - src/ui/form-dialog.ts
 - src/ui/app-dialogs.ts
+- src/ui/new-document.ts
 - src/ui/commands.ts
 - src/ui/palette.ts
 - src/ui/icons.ts
@@ -234,6 +235,20 @@ The owner asked that formpath have formvector from its first launch and follow n
 Ports 5230 (dev) and 5231 (preview) and 8230 (engine) so formpath runs beside formvis (5190, 8190). `host: false` keeps the dev server on localhost only; `strictPort` fails loudly instead of drifting.
 
 ## src/app.ts
+
+### formvector.json, src/app.ts, src/ui/paint-menu.ts, src/ui/panels/type-fields.ts, src/styles/formpath.css · issue 64, on formvector 0.10.0
+- refers-to: formvector.json; src/app.ts :: runCmd, propsP; src/ui/paint-menu.ts :: PaintMenu.syncGradient, PaintMenu.open, Popover.place; src/ui/panels/type-fields.ts :: characterSection, paragraphSection; src/ui/panels/type.ts :: texts, currentStyle, setChar; src/styles/formpath.css :: .cv-paint-menu, .cv-gradp, .cv-typef; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt; ../docs/MANUAL.md
+- kind: fix and feature (formpath issue 64)
+- logged: v0.81.0 · 2027-01-02
+
+The guide that moved the object under it, the Eyedropper's click on a picture and the new Gradient panel are the library's; the reasons are in formvector's own logs. What is formpath's:
+
+- **Properties, type.** The kit does not know formpath's fonts, so the Character and Paragraph fields are parts that formpath adds through `PropertiesHost.sections`. They read and write through the functions of `panels/type.ts`, so the two places cannot differ. They hold what is used most; the button beside the style and the alignment opens the whole panel.
+- **The color menu's Gradient tab** is there only while the fill or the stroke is a gradient. An open one stays when the paint changes under it, or the menu would jump to another page in the middle of an edit. It is not remembered as the last tab: Swatches or Color is, since a gradient is opened by what the slot holds.
+- `.cv-sample-veil` is among what an outside press does not close the menu for: the eyedropper's press lands on it, and the menu closed before the color came back.
+- The `.cv-gradp` rules formpath had were copies of the kit's from before the move and overrode the new ones. Only what formpath's own row rules break is left.
+
+Removed from formpath.css: every `.cv-gradp-*` rule that `kit.css` has (preview, bar, ramp, stops, stop, mid, stoprow, lin, ff, method, dither, chip), and `.cv-paint-menu { width: 264px; }`, which is 284 px now for the margins and the stop row.
 
 ### formvector.json, src/io/svg.ts, pdf.ts, eps.ts, src/ui/paint-menu.ts · a group's own stroke, on formvector 0.9.1
 - refers-to: formvector.json; src/io/svg.ts :: node; src/io/pdf.ts, src/io/eps.ts :: body; src/ui/paint-menu.ts :: ControlBar.sync; src/i18n/keys.json, locales; ../NOTICE.md; ../THIRD-PARTY-NOTICES.txt; ../docs/MANUAL.md
@@ -2784,6 +2799,24 @@ One reusable dialog for every exact-values dialog: number, select, check, text, 
 - logged: v0.20.0 · 2026-10-10
 
 formHooks.onResult receives every dialog's title and returned values (null when cancelled), which is how the Actions panel records dialog values. formHooks.supply is consumed by the next ask: its values replace the fields' starting values, and unless modal the promise resolves at once with them and no dialog opens. Values that do not fit a field (a select choice that no longer exists, a non-number for a number) keep the field's own value.
+
+## src/ui/new-document.ts
+
+### src/ui/new-document.ts, src/ui/doc-presets.ts · the New Document window
+- refers-to: src/ui/new-document.ts :: NewDocumentDialog; src/ui/doc-presets.ts :: PRESET_TABS, DOC_PRESETS, the recent and saved settings; src/styles/formpath.css :: .cv-ndoc-*; src/app.ts :: newDoc, the Home screen's presets
+- kind: feature (formpath issue 64)
+- logged: v0.81.0 · 2027-01-02
+
+The dialog moved out of `app-dialogs.ts` into a file of its own.
+
+- **A built-in preset starts from plain settings.** Chosen after a document with a black background and a bleed, Letter would otherwise have come with both.
+- **Recent and Saved are in `localStorage`** (`formpath.newDocRecent`, `formpath.newDocSaved`), per device like the other window settings. What is read back is checked field by field, and an entry that is not right is left out, so a damaged value cannot stop the window.
+- Lengths are kept in the document's units and turned into points on Create, so 210 mm stays 210 and does not come back as 209.97.
+- The tabs wrap to a second row where the words are long (Russian); cut off at the edge, the last one could not be found.
+- Presets have plain names (Phone, Tablet): a size is no device's trademark.
+- The envelope is "Mailing Envelope" because "Envelope" has a row already, as the distortion.
+
+Removed: the class `NewDocumentDialog` of `app-dialogs.ts` (a grid of `ARTBOARD_PRESETS` beside Name, Width, Height, Units, Artboards and Color Mode), its `UNIT_K`, and the `.cv-newdoc-*` rules of `formpath.css`.
 
 ## src/ui/app-dialogs.ts
 
