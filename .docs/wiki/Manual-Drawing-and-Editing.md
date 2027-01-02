@@ -45,6 +45,7 @@ Rectangle (M), Rounded Rectangle, Ellipse (L), Polygon, Star, Flare, Line Segmen
 - Object, **Align** and the Align panel align to the selection, a key object or the artboard, and distribute objects or spacing.
 - Object, **Object on Path** spreads objects along a path.
 - **Smart Guides** (Ctrl+U) show alignment, equal spacing, angles, path points and intersections.
+- **Ruler guides**: drag one out of a ruler, and drag it again with the Selection or Direct Selection Tool to move it, also over an object. Drag it back onto the ruler to remove it. A click on a guide selects the object under it.
 
 ## Measuring and dimensions
 

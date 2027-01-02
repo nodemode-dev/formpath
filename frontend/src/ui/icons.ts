@@ -212,6 +212,12 @@ export const ICONS: Record<string, string> = {
   pfGuides: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/></svg>`,
   pfPlugins: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v3"/></svg>`,
   pfFold: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>`,
+  docPortrait: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="1.5"/></svg>`,
+  docLandscape: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="7" width="16" height="10" rx="1.5"/></svg>`,
+  tySize: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.500 6.500V5H21v1.500M15.250 5v14M13 19h4.500"/><path d="M3 12.500V11.500h7v1M6.500 11.500V19M5 19h3"/></svg>`,
+  tyLeading: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18.500L7.500 6 12 18.500M4.600 14.200h5.800"/><path d="M18 4.500v15M15.500 7L18 4.500 20.500 7M15.500 17l2.500 2.500 2.500-2.500"/></svg>`,
+  tyKerning: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l4 10.500L11 6M13 16.500L17 6l4 10.500M14.400 13h5.200"/><path d="M12 3v2M12 18v3"/></svg>`,
+  tyTracking: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4l3.500 9.500L10 4M14 13.500L17.500 4 21 13.500M15.200 10.500h4.600"/><path d="M4 18.500h16M6.500 16L4 18.500 6.500 21M17.500 16l2.500 2.500-2.500 2.500"/></svg>`,
   ...VECTOR_ICONS,
 };
 

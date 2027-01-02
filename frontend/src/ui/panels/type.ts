@@ -11,7 +11,7 @@ import { typeDefaults } from '@formai/vector/tools/type';
 import { check, numField, row, section, seg, selectCtl, slider, type Ctl } from '@formai/vector/ui/kit';
 import { count as countOf } from '../../i18n';
 
-function texts(e: Engine): TextNode[] { return e.selected().filter((n): n is TextNode => n.kind === 'text'); }
+export function texts(e: Engine): TextNode[] { return e.selected().filter((n): n is TextNode => n.kind === 'text'); }
 
 const OT_TOGGLES: ReadonlyArray<readonly [string, string]> = [['liga', 'Ligatures'], ['calt', 'Contextual'], ['dlig', 'Discretionary'], ['swsh', 'Swash'], ['salt', 'Alternates'], ['titl', 'Titling'], ['ordn', 'Ordinals'], ['frac', 'Fractions'], ['zero', 'Slashed Zero'], ['case', 'Case Forms']];
 const FIGURES: ReadonlyArray<readonly [string, string]> = [['', 'Default Figure'], ['tnum+lnum', 'Tabular Lining'], ['pnum+onum', 'Proportional Oldstyle'], ['pnum+lnum', 'Proportional Lining'], ['tnum+onum', 'Tabular Oldstyle']];
@@ -55,13 +55,13 @@ export async function justificationDialog(engine: Engine): Promise<void> {
   });
 }
 
-function currentStyle(e: Engine): CharStyle | null {
+export function currentStyle(e: Engine): CharStyle | null {
   const ed = typing.editor, n = ed?.node();
   if (n) return styleAt(n.spans, Math.max(0, Math.min(ed?.caret ?? 0, ed?.anchor ?? 0)));
   return texts(e)[0]?.spans[0]?.style ?? null;
 }
 
-function setChar(e: Engine, patch: Partial<CharStyle>): void {
+export function setChar(e: Engine, patch: Partial<CharStyle>): void {
   Object.assign(typeDefaults, Object.fromEntries(Object.entries(patch).filter(([k]) => k === 'font' || k === 'style' || k === 'size')));
   if (patch.font || patch.style) void ensureFace(patch.font ?? currentStyle(e)?.font ?? 'Inter', patch.style ?? currentStyle(e)?.style ?? 'Regular');
   const ed = typing.editor, n = ed?.node();

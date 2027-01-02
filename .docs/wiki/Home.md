@@ -4,7 +4,7 @@ formpath is the vector illustration editor of the NodeMode form family. It draws
 
 It runs in a browser against a small Python engine service, as a desktop app on macOS, Windows and Linux, and as an Android app, and agents draw in it through an MCP server with 95 tools.
 
-**Current version:** v0.80.0 · **Stack:** vanilla TypeScript and Vite, Python 3.12 and FastAPI, Tauri 2 (Rust), Kotlin and Chaquopy on Android · **Platforms:** macOS, Windows, Linux, Android (experimental), web (development and the offline demos)
+**Current version:** v0.81.0 · **Stack:** vanilla TypeScript and Vite, Python 3.12 and FastAPI, Tauri 2 (Rust), Kotlin and Chaquopy on Android · **Platforms:** macOS, Windows, Linux, Android (experimental), web (development and the offline demos)
 
 ## Status at a glance
 

@@ -8,9 +8,12 @@ ask it questions.
 
 ## Getting started
 
-- New document: File > New (Ctrl+N) picks a preset (Letter, A4, A3, Tabloid, Web, Mobile, Post, Story, Icon and
-  more) or a custom size in points, pixels, millimetres, centimetres, inches or picas, with any number of artboards
-  and RGB or CMYK colour.
+- New document: File > New (Ctrl+N) has presets for Mobile, Web, Print, Film & Video, Art & Illustration, Branding and
+  Social. Click one to fill in the details beside it, or double-click it to create the document at once. The details
+  are the name, width, height and units (points, pixels, millimetres, centimetres, inches or picas), artboards,
+  orientation, bleed (the link keeps the four sides the same), Background Contents, and under Advanced Options the
+  colour mode and the resolution of raster effects. Recent lists the settings you used last; the button beside the
+  name keeps the settings as a preset under Saved.
 - Open: File > Open lists the projects saved in the library; Open File opens formpath projects (.fpth), SVG and SVGZ,
   any PDF and PDF-compatible .ai file, and images (PNG, JPEG, WebP, GIF) as a new document. Dropping files on the
   stage opens them; dropping them while a document is open places them.
@@ -38,7 +41,9 @@ ask it questions.
   them set the active one to a colour (,), a gradient (.) or none (/).
 - Each tool's options are in the bar along the top.
 - Properties (the column beside the stage) shows what matters for the selection: transform, fill, stroke, opacity
-  and quick actions; with nothing selected it shows the document's units, artboards, rulers and grids.
+  and quick actions; for type also font, style, size, leading, kerning, tracking, alignment and Hyphenate, with a
+  button that opens the whole Character or Paragraph panel. With nothing selected it shows the document's units,
+  artboards, rulers and grids.
 - Panels dock on the right in groups: Color, Swatches, Gradient, Color Guide, Swatch Library, Linked Palette; Stroke, Transparency, Brushes, Attributes, Brush Library, Brush Strokes, Style Palette; Appearance, Graphic
   Styles; Symbols, Artboards, Links, Image Trace; Navigator, Info, History, Actions, Variables; Layers; Properties, Transform,
   Align, Pathfinder, Pattern Options; Character, Paragraph, Glyphs. Drag a tab into another group or between groups; Window lists every
@@ -133,6 +138,9 @@ ask it questions.
 - Smart guides (Ctrl+U) show alignment to other objects' edges and centres, equal spacing between neighbours (the
   matched gaps are marked), and angles of 0, 45, 90 and 135 degrees; snapping to the grid, to points and to whole
   pixels is in the View menu.
+- Ruler guides: drag one out of a ruler, and drag it again with Selection or Direct Selection to move it, also where
+  it lies over an object. Dragged back onto the ruler or off the canvas it is removed. A click on a guide selects the
+  object under it, and the handles of a selected object come before a guide in the same place.
 
 ## Transforming
 
@@ -372,9 +380,12 @@ ask it questions.
 - Color Guide: harmony rules and tints and shades, warm and cool, or vivid and muted variations; Limit to snaps them
   to a swatch library.
 - Gradient panel and Gradient tool (G): linear and radial gradients with any number of stops and midpoints; drag a
-  stop off the bar to remove it, click under the bar to add one. The Gradient tool drags the direction on the art
-  and shows its annotator. Strokes take gradients within, along or across: with the stroke active (X), the Within,
-  Along and Across buttons under the ramp choose how. Within paints the gradient over the object's box; Along runs it
+  stop off the bar to remove it, click under the bar to add one. Presets has the document's gradient swatches and the
+  built-in ones. A selected stop has its Location, Opacity and colour; the eyedropper beside the colour takes one from
+  anywhere in the window with the next click (Escape leaves it). When the fill or the stroke is a gradient, the same
+  panel is a tab of the colour menu in the bar along the top. Edit Gradient chooses the Gradient tool, which drags the
+  direction on the art and shows its annotator. Strokes take gradients within, along or across: with the stroke
+  active (X), the Within, Along and Across buttons beside Stroke choose how. Within paints the gradient over the object's box; Along runs it
   from the path's start to its end, round every curve and corner (a closed path wraps back to its start point);
   Across runs it from one edge of the stroke to the other. Along and Across follow dashes, caps, corners, alignment
   and width profiles, and look the same on screen, in SVG and PDF, and after Expand Appearance or Outline Stroke,
@@ -394,6 +405,7 @@ ask it questions.
   (Shift keeps the colour already there). Click a point to select it: drag it, drag its handles to bend the lines,
   and set its colour and opacity in the options bar. Alt-click a point to remove its lines.
 - Eyedropper (I) picks up the fill, stroke and type attributes of what you click and applies them to the selection.
+  A click on a picture or a gradient mesh takes the colour under the pointer.
 - Patterns: Object > Pattern > Make opens pattern editing mode on a copy of the selection: the tile repeats around
   it, and Pattern Options sets the name, tile type (grid, brick by row or column with an offset, hex by column or
   row), the tile size (fitted to the art or exact), spacing, which neighbour overlaps in front, how many copies show

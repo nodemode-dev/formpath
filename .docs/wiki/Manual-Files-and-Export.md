@@ -13,7 +13,13 @@ Projects, opening and placing, saving, and every way out of formpath. The long f
 
 ## New documents
 
-File, **New...** (Ctrl+N): presets (Letter, Legal, Tabloid, A3, A4, A5, Web 1440 x 900, Web 1920 x 1080, iPhone 390 x 844, iPad 820 x 1180, Post 1080 x 1080, Story 1080 x 1920, Icon 512 x 512, Business card 252 x 144) or a custom size in points, pixels, millimetres, centimetres, inches or picas, any number of artboards, and RGB or CMYK. File, **Document Setup...** (Alt+Ctrl+P) changes units and bleed later; File, **Document Color Mode** switches RGB Color and CMYK Color.
+File, **New...** (Ctrl+N) has presets under **Mobile**, **Web**, **Print**, **Film & Video**, **Art & Illustration**, **Branding** and **Social**. Click one to fill in the details beside it, or double-click it to create the document at once.
+
+- **Preset Details**: name, width, height, units (points, pixels, millimetres, centimetres, inches or picas), number of artboards, orientation, bleed for each side (the link keeps them the same) and **Background Contents** (transparent, white, black or a color of your own).
+- **Advanced Options**: **Color Mode** (RGB or CMYK) and the resolution of raster effects.
+- **Recent** lists the settings you used last. The button beside the name keeps the settings as a preset under **Saved**, where you can delete it.
+
+File, **Document Setup...** (Alt+Ctrl+P) changes units and bleed later; File, **Document Color Mode** switches RGB Color and CMYK Color.
 
 ## Export
 

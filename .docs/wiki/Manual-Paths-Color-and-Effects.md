@@ -24,9 +24,9 @@ Combining paths, painting them, and the appearance stack with its live effects. 
 - **Spot colors** print on their own plate: PDF export writes each as a Separation color space.
 - **Recolor Art...** (Edit, **Edit Colors**, or Recolor in Properties): a color wheel, harmonies, Colors to reduce, a list that maps old to new, libraries and presets. Edit Colors also has Invert, Grayscale, Convert to CMYK and Convert to RGB.
 - **Color Guide**: harmony rules and tints and shades, warm and cool, vivid and muted.
-- **Gradient panel** and **Gradient Tool** (G): linear, radial and freeform gradients with any number of stops; strokes take gradients Within, Along or Across. Gradient Method: Classic or Perceptual, and Dither against banding.
+- **Gradient panel** and **Gradient Tool** (G): linear, radial and freeform gradients with any number of stops; strokes take gradients Within, Along or Across. Gradient Method: Classic or Perceptual, and Dither against banding. **Presets** has the document's gradient swatches and the built-in ones, and the eyedropper beside a stop's color takes a color from anywhere in the window. The color menu in the options bar has the same panel as a tab when the fill or the stroke is a gradient.
 - **Mesh Tool** (U): click into a shape to make a gradient mesh, then add lines and color points. Object, **Create Gradient Mesh...** makes one by rows and columns.
-- **Eyedropper Tool** (I) picks up fill, stroke and type attributes and applies them to the selection.
+- **Eyedropper Tool** (I) picks up fill, stroke and type attributes and applies them to the selection. A click on a picture or a gradient mesh takes the color under the pointer.
 - **Patterns**: Object, **Pattern**, Make Pattern opens pattern editing with Pattern Options (tile type, size, spacing, overlap); Done adds the swatch. Edit Pattern changes one.
 - Edit, **Color Settings...**, **Assign Profile...** and **Convert to Profile...** manage the document's RGB and CMYK profiles (see [[Manual-Files-and-Export]]).
 
