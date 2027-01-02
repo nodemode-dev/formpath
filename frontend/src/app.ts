@@ -50,7 +50,8 @@ import {
   installKit, invalidatePaint, keepUserBrushLibrary, keepUserSwatchLibrary, keepUserSymbolLibrary, LayersPanel, newBrush, newLineStyle, OptionsBar, paint as paintOf, PatternOptionsPanel, presetById, presetChoices, previewEdit, PropertiesPanel, Rail, RailDock,
   saveGridPreset, slotTool, Stage, StrokePanel, SwatchesPanel, SwatchLibraryPanel, TextEditor, toolGroups, TransformPanel, typing as typingRef, userBrushLibraries, userSwatchLibraries, userSymbolLibraries, type FieldValue, type KitMenuItem,
 } from '@formai/vector/ui/kit';
-import { AboutDialog, ExportDialog, NewDocumentDialog, OpenDialog, ScreensDialog, SettingsDialog, ShortcutsDialog, type ExportChoice } from './ui/app-dialogs';
+import { NewDocumentDialog } from './ui/new-document';
+import { AboutDialog, ExportDialog, OpenDialog, ScreensDialog, SettingsDialog, ShortcutsDialog, type ExportChoice } from './ui/app-dialogs';
 import { brandMark } from './ui/brand';
 import { Commands } from './ui/commands';
 import { anyDialogOpen, askPassword, askSaveChanges, confirmAction, Dialog, promptName } from './ui/dialogs';
@@ -310,7 +311,8 @@ export function startApp(): void {
     applyPrefs(engine, prefs);
   }
   const layersP = new LayersPanel(engine, contextMenu);
-  const propsP = new PropertiesPanel(engine, { run: (c) => { commands.run(c); } });
+  const runCmd = (c: string): void => { commands.run(c); };
+  const propsP = new PropertiesPanel(engine, { run: runCmd });
   const xformP = new TransformPanel(engine), alignP = new AlignPanel(engine), pfP = new PathfinderPanel(engine);
   const charP = new CharacterPanel(engine), paraP = new ParagraphPanel(engine), glyphsP = new GlyphsPanel(engine), tabsP = new TabsPanel(engine);
   typing.redraw = () => { stage.ctx.redraw(); glyphsP.caretMoved(); };

@@ -16,7 +16,6 @@ import { readScale, setScale, UI_SCALE_EVENT, UI_SCALE_MAX, UI_SCALE_MIN, UI_SCA
 import { outsideAgents } from '../dock-adapter';
 import { onAndroid } from './platform';
 import { prefsFrame, type PrefsFrame } from './prefs-frame';
-import { ARTBOARD_PRESETS } from '@formai/vector/tools/view';
 import { DXF_UNITS, type DxfUnit } from '../io/dxf';
 import type { TiffCompression } from '../io/tiff';
 import { parseScale, RASTER_EXTRA, type RasterExtra } from '../io/raster';
@@ -26,73 +25,9 @@ import type { ProfileRef } from '@formai/vector/engine/types';
 import { seg } from '@formai/vector/ui/kit';
 import { DEFAULT_COMPRESSION, DEFAULT_PERMISSIONS, pdfRefusal, securityActive, standardFrom, standardRules, STANDARD_LABELS, STANDARD_NOTES, type PdfChanges, type PdfCompression, type PdfPrinting, type PdfSecurity, type PdfStandard } from '../io/pdf-std';
 
-const UNIT_K: Record<Units, number> = { pt: 1, px: 1, mm: 72 / 25.4, cm: 72 / 2.54, in: 72, pc: 12 };
-
 export function row(label: string, ...controls: HTMLElement[]): HTMLElement { const r = el('<label class="cv-dialog-row"><span></span></label>'); setText(q(r, 'span'), label); r.append(...controls); return r; }
 export function numberInput(min: number, max: number, step = 1): HTMLInputElement { return el<HTMLInputElement>(`<input class="cv-input cv-input-num" type="number" min="${min}" max="${max}" step="${step}">`); }
 export function selectOf(choices: ReadonlyArray<readonly [string, string]>): HTMLSelectElement { const s = el<HTMLSelectElement>('<select class="cv-input"></select>'); for (const [v, t] of choices) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.appendChild(o); } return s; }
-
-export class NewDocumentDialog extends Dialog {
-  private readonly name = el<HTMLInputElement>('<input class="cv-input" type="text" value="Untitled-1">');
-  private readonly presets = el('<div class="cv-newdoc-presets" role="listbox" aria-label="Presets"></div>');
-  private readonly w = numberInput(1, 163440, 0.01);
-  private readonly h = numberInput(1, 163440, 0.01);
-  private readonly units = selectOf(UNIT_CHOICES);
-  private readonly boards = numberInput(1, 100);
-  private readonly mode = selectOf([['rgb', 'RGB Color'], ['cmyk', 'CMYK Color']]);
-  private units0: Units = 'pt';
-  private count = 1;
-
-  constructor(private readonly engine: Engine) {
-    super('New Document', 640);
-    for (const p of ARTBOARD_PRESETS) {
-      const b = el<HTMLButtonElement>(`<button class="cv-newdoc-preset" type="button" role="option"><span class="cv-newdoc-card"></span><span class="cv-newdoc-name"></span><span class="cv-newdoc-size"></span></button>`);
-      setText(q(b, '.cv-newdoc-name'), t(p.label).replace(/ \d.*$/, ''));
-      setText(q(b, '.cv-newdoc-size'), `${Math.round(p.w)} × ${Math.round(p.h)}`);
-      const card = q(b, '.cv-newdoc-card'), k = 44 / Math.max(p.w, p.h);
-      card.style.width = `${Math.max(8, Math.round(p.w * k))}px`; card.style.height = `${Math.max(8, Math.round(p.h * k))}px`;
-      b.dataset.preset = p.id;
-      b.addEventListener('click', () => this.preset(p.id));
-      this.presets.appendChild(b);
-    }
-    const side = el('<div class="cv-newdoc-side"></div>');
-    side.append(row('Name', this.name), row('Width', this.w), row('Height', this.h), row('Units', this.units), row('Artboards', this.boards), row('Color Mode', this.mode));
-    const wrap = el('<div class="cv-newdoc"></div>');
-    wrap.append(this.presets, side);
-    this.body.appendChild(wrap);
-    this.units.addEventListener('change', () => { const to = this.units.value as Units, k = UNIT_K[this.units0] / UNIT_K[to]; this.w.value = String(Math.round(Number(this.w.value) * k * 100) / 100); this.h.value = String(Math.round(Number(this.h.value) * k * 100) / 100); this.units0 = to; });
-    this.button('Cancel', 'ghost', () => this.close());
-    this.button('Create', 'primary', () => this.create());
-    this.scrim.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); this.create(); } });
-  }
-
-  preset(id: string): void {
-    const p = ARTBOARD_PRESETS.find((x) => x.id === id);
-    if (!p) return;
-    const px = /^(web|web-l|mobile|tablet|square|story|icon)$/.test(id);
-    this.units.value = px ? 'px' : 'pt'; this.units0 = this.units.value as Units;
-    this.w.value = String(Math.round(p.w * 100) / 100); this.h.value = String(Math.round(p.h * 100) / 100);
-    for (const b of Array.from(this.presets.children) as HTMLElement[]) setClass(b, 'is-on', b.dataset.preset === id);
-  }
-
-  show(): void {
-    this.count++;
-    this.name.value = `Untitled-${this.count}`;
-    if (!this.w.value) this.preset('letter');
-    this.boards.value = this.boards.value || '1';
-    this.open(this.name);
-    this.name.select();
-  }
-
-  createPreset(id: string): void { this.preset(id); this.create(); }
-
-  private create(): void {
-    const u = this.units.value as Units, k = UNIT_K[u];
-    const w = Math.max(1, Number(this.w.value) || 612) * k, h = Math.max(1, Number(this.h.value) || 792) * k;
-    this.engine.newDocument(w, h, { title: this.name.value.trim() || 'Untitled', units: u, colorMode: this.mode.value === 'cmyk' ? 'cmyk' : 'rgb', artboards: Math.max(1, Math.min(100, Math.round(Number(this.boards.value) || 1))) });
-    this.close();
-  }
-}
 
 export interface OpenActions { openLibrary(name: string): Promise<boolean>; openFiles(files: File[]): Promise<void> }
 
